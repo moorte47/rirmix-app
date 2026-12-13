@@ -1,11 +1,100 @@
 {
-  "_comentario": "Catálogo de ejercicios. 'animacion' es el nombre del archivo en la carpeta animaciones/ (sin .svg). Para cambiar una animación, sustituye el archivo manteniendo el nombre.",
+  "_comentario": "Catálogo de ejercicios. 'animacion' es el nombre del archivo en la carpeta animaciones/ (sin .svg). Para cambiar una animación, sustituye el archivo manteniendo el nombre. 'explicacion' es el texto que sale al elegir el ejercicio (qué músculo, qué parte y para qué).",
   "ejercicios": [
-    { "id": "press-inclinado-multipower", "nombre": "Press inclinado en multipower", "material": "Multipower", "musculo": "Pecho", "principal": "Pectoral superior", "secundarios": ["Deltoides anterior", "Tríceps"], "genero": ["hombre", "mujer"] },
-    { "id": "press-inclinado-mancuernas", "nombre": "Press inclinado con mancuernas", "material": "Mancuernas", "musculo": "Pecho", "principal": "Pectoral superior", "secundarios": ["Deltoides anterior", "Tríceps"], "genero": ["hombre", "mujer"] },
-    { "id": "aperturas-peck-deck", "nombre": "Aperturas en peck deck", "material": "Máquina", "musculo": "Pecho", "principal": "Pectoral mayor", "secundarios": ["Deltoides anterior"], "genero": ["hombre", "mujer"] },
-    { "id": "jalon-pecho-polea", "nombre": "Jalón al pecho en polea", "material": "Polea", "musculo": "Espalda", "principal": "Dorsal", "secundarios": ["Deltoides posterior", "Bíceps"], "genero": ["hombre", "mujer"] },
-    { "id": "remo-barra-libre", "nombre": "Remo con barra libre", "material": "Barra", "musculo": "Espalda", "principal": "Dorsal y zona media", "secundarios": ["Deltoides posterior", "Bíceps"], "genero": ["hombre", "mujer"] },
-    { "id": "curl-predicador-maquina", "nombre": "Curl predicador en máquina", "material": "Máquina", "musculo": "Bíceps", "principal": "Bíceps", "secundarios": ["Braquial", "Antebrazo"], "genero": ["hombre", "mujer"] }
+    {
+      "id": "press-inclinado-multipower",
+      "nombre": "Press inclinado en multipower",
+      "material": "Multipower",
+      "musculo": "Pecho",
+      "principal": "Pectoral superior",
+      "secundarios": [
+        "Deltoides anterior",
+        "Tríceps"
+      ],
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "explicacion": "EJEMPLO: trabaja la parte de arriba del pecho. La barra guiada te deja centrarte en empujar sin preocuparte del equilibrio."
+    },
+    {
+      "id": "press-inclinado-mancuernas",
+      "nombre": "Press inclinado con mancuernas",
+      "material": "Mancuernas",
+      "musculo": "Pecho",
+      "principal": "Pectoral superior",
+      "secundarios": [
+        "Deltoides anterior",
+        "Tríceps"
+      ],
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "explicacion": "EJEMPLO: parte de arriba del pecho, con más recorrido que la barra. Cada brazo trabaja por su cuenta."
+    },
+    {
+      "id": "aperturas-peck-deck",
+      "nombre": "Aperturas en peck deck",
+      "material": "Máquina",
+      "musculo": "Pecho",
+      "principal": "Pectoral mayor",
+      "secundarios": [
+        "Deltoides anterior"
+      ],
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "explicacion": "EJEMPLO: aísla el pecho estirándolo y juntando los brazos, sin que el tríceps ayude."
+    },
+    {
+      "id": "jalon-pecho-polea",
+      "nombre": "Jalón al pecho en polea",
+      "material": "Polea",
+      "musculo": "Espalda",
+      "principal": "Dorsal",
+      "secundarios": [
+        "Deltoides posterior",
+        "Bíceps"
+      ],
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "explicacion": "EJEMPLO: trabaja el dorsal, el músculo que da anchura a la espalda. Tira con los codos, no con las manos."
+    },
+    {
+      "id": "remo-barra-libre",
+      "nombre": "Remo con barra libre",
+      "material": "Barra",
+      "musculo": "Espalda",
+      "principal": "Dorsal y zona media",
+      "secundarios": [
+        "Deltoides posterior",
+        "Bíceps"
+      ],
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "explicacion": "EJEMPLO: dorsal y zona media de la espalda, que dan grosor. Mantén la espalda recta."
+    },
+    {
+      "id": "curl-predicador-maquina",
+      "nombre": "Curl predicador en máquina",
+      "material": "Máquina",
+      "musculo": "Bíceps",
+      "principal": "Bíceps",
+      "secundarios": [
+        "Braquial",
+        "Antebrazo"
+      ],
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "explicacion": "EJEMPLO: aísla el bíceps; el apoyo evita que balancees el cuerpo para hacer trampa."
+    }
   ]
 }

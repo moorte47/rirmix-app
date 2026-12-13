@@ -4,5 +4,8 @@
   "bienvenidaRIR": "RIR significa «repeticiones en reserva»: cuántas repeticiones más podrías hacer antes de no poder con el peso. Un RIR 2 quiere decir que acabas la serie sabiendo que te quedaban dos.",
   "inicioSinEntrenos": "Todavía no has entrenado. Empieza con la rutina guiada o crea tu propia rutina libre.",
   "proDescripcion": "Rutinas libres ilimitadas, rutinas guiadas de 4 y 5 días y todo tu historial de progresión.",
-  "avisoDatosLocales": "En esta versión de prueba tus datos se guardan solo en este móvil."
+  "avisoDatosLocales": "En esta versión de prueba tus datos se guardan solo en este móvil.",
+  "rirPregunta": "RIR: ¿cuántas repeticiones más podrías haber hecho?",
+  "avisoSubirPeso": "Has hecho {reps} repeticiones con {peso} kg. El próximo día podrías probar a subir {kg} kg.",
+  "porqueTitulo": "Por qué va aquí"
 }

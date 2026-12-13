@@ -1,5 +1,5 @@
 {
-  "_comentario": "Rutinas guiadas. Cada paso tiene un enfoque, una explicación y los ejercicios entre los que se puede elegir (ids del catálogo). Los textos marcados como EJEMPLO los tiene que escribir Marcos.",
+  "_comentario": "Rutinas guiadas. Cada paso tiene un enfoque, una explicación y los ejercicios entre los que se puede elegir (ids del catálogo). Los textos marcados como EJEMPLO los tiene que escribir Marcos. 'porque' explica por qué ese ejercicio va en ese lugar de la sesión.",
   "guiadas": [
     {
       "id": "hombre-3-dias",
@@ -12,17 +12,81 @@
           "id": "dia-1",
           "nombre": "Día 1: Torso",
           "pasos": [
-            { "enfoque": "Pecho, parte superior", "explicacion": "EJEMPLO: baja controlando y sube sin bloquear los codos.", "series": 3, "repeticiones": "8-10", "rir": 2, "opciones": ["press-inclinado-multipower", "press-inclinado-mancuernas"] },
-            { "enfoque": "Pecho, aperturas", "explicacion": "EJEMPLO: abre hasta notar estiramiento y junta apretando el pecho.", "series": 3, "repeticiones": "10-12", "rir": 1, "opciones": ["aperturas-peck-deck"] },
-            { "enfoque": "Espalda, dorsal", "explicacion": "EJEMPLO: lleva los codos hacia abajo y atrás, sin tirar con los brazos.", "series": 3, "repeticiones": "8-10", "rir": 2, "opciones": ["jalon-pecho-polea", "remo-barra-libre"] },
-            { "enfoque": "Bíceps", "explicacion": "EJEMPLO: no despegues los brazos del apoyo y baja despacio.", "series": 3, "repeticiones": "10-12", "rir": 1, "opciones": ["curl-predicador-maquina"] }
+            {
+              "enfoque": "Pecho, parte superior",
+              "explicacion": "EJEMPLO: baja controlando y sube sin bloquear los codos.",
+              "series": 3,
+              "repeticiones": "8-10",
+              "rir": 2,
+              "opciones": [
+                "press-inclinado-multipower",
+                "press-inclinado-mancuernas"
+              ],
+              "porque": "EJEMPLO: va el primero porque es el más pesado y lo haces con toda la energía."
+            },
+            {
+              "enfoque": "Pecho, aperturas",
+              "explicacion": "EJEMPLO: abre hasta notar estiramiento y junta apretando el pecho.",
+              "series": 3,
+              "repeticiones": "10-12",
+              "rir": 1,
+              "opciones": [
+                "aperturas-peck-deck"
+              ],
+              "porque": "EJEMPLO: después del press el pecho ya está caliente; ahora lo trabajamos sin que ayude el tríceps."
+            },
+            {
+              "enfoque": "Espalda, dorsal",
+              "explicacion": "EJEMPLO: lleva los codos hacia abajo y atrás, sin tirar con los brazos.",
+              "series": 3,
+              "repeticiones": "8-10",
+              "rir": 2,
+              "opciones": [
+                "jalon-pecho-polea",
+                "remo-barra-libre"
+              ],
+              "porque": "EJEMPLO: pasamos a espalda para que el pecho descanse mientras sigues entrenando."
+            },
+            {
+              "enfoque": "Bíceps",
+              "explicacion": "EJEMPLO: no despegues los brazos del apoyo y baja despacio.",
+              "series": 3,
+              "repeticiones": "10-12",
+              "rir": 1,
+              "opciones": [
+                "curl-predicador-maquina"
+              ],
+              "porque": "EJEMPLO: después del jalón el bíceps ya está caliente; ahora lo aislamos."
+            }
           ]
         },
-        { "id": "dia-2", "nombre": "Día 2: Pierna", "pasos": [] },
-        { "id": "dia-3", "nombre": "Día 3: Torso B", "pasos": [] }
+        {
+          "id": "dia-2",
+          "nombre": "Día 2: Pierna",
+          "pasos": []
+        },
+        {
+          "id": "dia-3",
+          "nombre": "Día 3: Torso B",
+          "pasos": []
+        }
       ]
     },
-    { "id": "hombre-4-dias", "genero": "hombre", "dias": 4, "nombre": "Rutina de 4 días", "descripcion": "Pendiente de escribir.", "sesiones": [] },
-    { "id": "hombre-5-dias", "genero": "hombre", "dias": 5, "nombre": "Rutina de 5 días", "descripcion": "Pendiente de escribir.", "sesiones": [] }
+    {
+      "id": "hombre-4-dias",
+      "genero": "hombre",
+      "dias": 4,
+      "nombre": "Rutina de 4 días",
+      "descripcion": "Pendiente de escribir.",
+      "sesiones": []
+    },
+    {
+      "id": "hombre-5-dias",
+      "genero": "hombre",
+      "dias": 5,
+      "nombre": "Rutina de 5 días",
+      "descripcion": "Pendiente de escribir.",
+      "sesiones": []
+    }
   ]
 }

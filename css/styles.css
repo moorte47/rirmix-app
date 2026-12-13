@@ -121,3 +121,4 @@ input:focus { outline: none; border-color: var(--coral); }
 .interruptor { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .interruptor input { width: 48px; height: 28px; accent-color: var(--coral); }
 .capitalizar::first-letter { text-transform: uppercase; }
+.aviso-peso { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: rgba(214,40,40,.15); border-left: 3px solid var(--coral); font-size: 14px; }
