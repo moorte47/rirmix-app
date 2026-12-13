@@ -2,6 +2,8 @@
 
 Web instalable (PWA) con las cuatro pestañas: Inicio, Rutina libre, Rutina guiada y Perfil.
 
+Pruébala en el móvil: https://moorte47.github.io/rirmix-app/
+
 ## Qué tocar para cambiar cosas (sin saber programar)
 
 | Quiero cambiar... | Archivo |
