@@ -1,6 +1,6 @@
 // Guarda los archivos para que la app abra sin conexión.
 // Sube el número de versión cuando cambies archivos para que los móviles se actualicen.
-const CACHE = 'rirmix-v7';
+const CACHE = 'rirmix-v8';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/styles.css', 'js/app.js',
   'datos/config.json', 'datos/catalogo.json', 'datos/rutinas.json', 'datos/textos.json',

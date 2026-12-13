@@ -1,10 +1,10 @@
 :root {
-  --fondo: #2C2C2A;
-  --tarjeta: #3A3A37;
-  --tarjeta-2: #45453F;
+  --fondo: #121212;
+  --tarjeta: #1F1F1F;
+  --tarjeta-2: #2B2B2B;
   --claro: #F1EFE8;
   --tenue: #B4B2A9;
-  --coral: #D85A30;
+  --coral: #D62828;
   --ambar: #E3A43B;
   --ok: #5DAE7B;
   --radio: 14px;
@@ -41,7 +41,7 @@ button:active { transform: scale(.98); }
 .icono-btn { background: transparent; padding: 8px 10px; font-size: 20px; line-height: 1; }
 .chip { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--tarjeta-2); font-size: 13px; margin: 2px 4px 2px 0; }
 .chip.coral { background: var(--coral); }
-.chip.ambar { background: var(--ambar); color: #2C2C2A; }
+.chip.ambar { background: var(--ambar); color: #121212; }
 .candado { opacity: .55; }
 input, select {
   font: inherit; color: var(--claro); background: var(--tarjeta-2);
@@ -57,7 +57,7 @@ input:focus { outline: none; border-color: var(--coral); }
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
   height: calc(var(--barra-alto) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
-  background: #232321; display: flex; border-top: 1px solid #3a3a37;
+  background: #0A0A0A; display: flex; border-top: 1px solid #1F1F1F;
 }
 #barra button {
   flex: 1; background: transparent; border-radius: 0; padding: 6px 2px;

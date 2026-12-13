@@ -322,9 +322,9 @@ function vistaProgresion(id) {
     const y = (v) => H - pad - (v / max) * (H - 2 * pad);
     const linea = dias.map((d, i) => `${x(i)},${y(porDia[d].peso)}`).join(' ');
     grafica = `<svg class="montana" viewBox="0 0 ${W} ${H}">
-      <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D85A30" stop-opacity=".8"/><stop offset="1" stop-color="#D85A30" stop-opacity=".05"/></linearGradient></defs>
+      <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D62828" stop-opacity=".8"/><stop offset="1" stop-color="#D62828" stop-opacity=".05"/></linearGradient></defs>
       <polygon points="${x(0)},${H - pad} ${linea} ${x(dias.length - 1)},${H - pad}" fill="url(#g)"/>
-      <polyline points="${linea}" fill="none" stroke="#D85A30" stroke-width="2.5"/>
+      <polyline points="${linea}" fill="none" stroke="#D62828" stroke-width="2.5"/>
       ${dias.map((d, i) => `<circle cx="${x(i)}" cy="${y(porDia[d].peso)}" r="3.5" fill="#F1EFE8"/>`).join('')}
       <text x="${pad}" y="14" fill="#B4B2A9" font-size="11">${max} kg</text></svg>`;
   }
