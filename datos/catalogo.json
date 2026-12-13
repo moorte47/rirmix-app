@@ -1,0 +1,11 @@
+{
+  "_comentario": "Catálogo de ejercicios. 'animacion' es el nombre del archivo en la carpeta animaciones/ (sin .svg). Para cambiar una animación, sustituye el archivo manteniendo el nombre.",
+  "ejercicios": [
+    { "id": "press-inclinado-multipower", "nombre": "Press inclinado en multipower", "material": "Multipower", "musculo": "Pecho", "principal": "Pectoral superior", "secundarios": ["Deltoides anterior", "Tríceps"], "genero": ["hombre", "mujer"] },
+    { "id": "press-inclinado-mancuernas", "nombre": "Press inclinado con mancuernas", "material": "Mancuernas", "musculo": "Pecho", "principal": "Pectoral superior", "secundarios": ["Deltoides anterior", "Tríceps"], "genero": ["hombre", "mujer"] },
+    { "id": "aperturas-peck-deck", "nombre": "Aperturas en peck deck", "material": "Máquina", "musculo": "Pecho", "principal": "Pectoral mayor", "secundarios": ["Deltoides anterior"], "genero": ["hombre", "mujer"] },
+    { "id": "jalon-pecho-polea", "nombre": "Jalón al pecho en polea", "material": "Polea", "musculo": "Espalda", "principal": "Dorsal", "secundarios": ["Deltoides posterior", "Bíceps"], "genero": ["hombre", "mujer"] },
+    { "id": "remo-barra-libre", "nombre": "Remo con barra libre", "material": "Barra", "musculo": "Espalda", "principal": "Dorsal y zona media", "secundarios": ["Deltoides posterior", "Bíceps"], "genero": ["hombre", "mujer"] },
+    { "id": "curl-predicador-maquina", "nombre": "Curl predicador en máquina", "material": "Máquina", "musculo": "Bíceps", "principal": "Bíceps", "secundarios": ["Braquial", "Antebrazo"], "genero": ["hombre", "mujer"] }
+  ]
+}

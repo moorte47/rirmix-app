@@ -1,0 +1,29 @@
+{
+  "_comentario": "Opciones de la app. Cambia valores aquí sin tocar el código.",
+  "nombreApp": "RIRmix",
+  "version": "0.1.0",
+  "pestanas": [
+    { "id": "inicio", "titulo": "Inicio", "icono": "casa" },
+    { "id": "libre", "titulo": "Rutina libre", "icono": "lista" },
+    { "id": "guiada", "titulo": "Rutina guiada", "icono": "brujula" },
+    { "id": "perfil", "titulo": "Perfil", "icono": "persona" }
+  ],
+  "preguntasBienvenida": [
+    { "id": "genero", "texto": "¿Cuál es tu género?", "tipo": "opciones", "opciones": ["Hombre", "Mujer"] },
+    { "id": "edad", "texto": "¿Cuántos años tienes?", "tipo": "numero", "min": 14, "max": 90, "unidad": "años" },
+    { "id": "altura", "texto": "¿Cuánto mides?", "tipo": "numero", "min": 120, "max": 230, "unidad": "cm" },
+    { "id": "objetivo", "texto": "¿Cuál es tu objetivo?", "tipo": "opciones", "opciones": ["Ganar músculo", "Perder grasa", "Ganar fuerza", "Mantenerme en forma"] }
+  ],
+  "planes": {
+    "limitesActivados": true,
+    "gratis": { "rutinasLibresMax": 3, "diasGuiadaPermitidos": [3], "diasProgresion": 30 },
+    "pro": { "rutinasLibresMax": null, "diasGuiadaPermitidos": [3, 4, 5], "diasProgresion": null }
+  },
+  "codigosProAmigos": ["AMIGO-RIRMIX"],
+  "rutinaGuiada": {
+    "mostrarPestanaMujer": true,
+    "textoMujer": "Trabajando en progreso",
+    "diasDisponibles": [3, 4, 5]
+  },
+  "descansoPorDefectoSegundos": 120
+}

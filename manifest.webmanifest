@@ -1,0 +1,17 @@
+{
+  "name": "RIRmix",
+  "short_name": "RIRmix",
+  "description": "Entrena con rutinas guiadas y registra tu progreso.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2C2C2A",
+  "theme_color": "#2C2C2A",
+  "icons": [
+    { "src": "iconos/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "iconos/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "iconos/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
