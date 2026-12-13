@@ -1,4 +1,4 @@
-// RIRmix: esqueleto de la app (versión 0.1)
+// RIRMix: esqueleto de la app (versión 0.1)
 // El contenido (ejercicios, rutinas, textos) y las opciones están en la carpeta datos/.
 // Este archivo solo sabe cómo mostrarlos.
 
@@ -371,7 +371,7 @@ function vistaPerfil() {
       <input type="checkbox" id="sin-limites" ${estado.sinLimites ? 'checked' : ''}></div>
     <p class="tenue aviso">${esc(textos.avisoDatosLocales)}</p>
     <button class="ancho" style="margin-top:16px;color:var(--ambar);background:transparent" data-accion="borrar-todo">Borrar todos mis datos</button>
-    <p class="tenue" style="text-align:center">RIRmix ${esc(config.version)}</p>`;
+    <p class="tenue" style="text-align:center">RIRMix ${esc(config.version)}</p>`;
 }
 
 // ---------- Acciones (un solo escuchador para toda la app) ----------

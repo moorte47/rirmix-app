@@ -1,6 +1,6 @@
 {
   "_comentario": "Opciones de la app. Cambia valores aquí sin tocar el código.",
-  "nombreApp": "RIRmix",
+  "nombreApp": "RIRMix",
   "version": "0.1.0",
   "pestanas": [
     { "id": "inicio", "titulo": "Inicio", "icono": "casa" },

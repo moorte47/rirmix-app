@@ -1,4 +1,4 @@
-# RIRmix: esqueleto de la app (versión 0.1)
+# RIRMix: esqueleto de la app (versión 0.1)
 
 Web instalable (PWA) con las cuatro pestañas: Inicio, Rutina libre, Rutina guiada y Perfil.
 
