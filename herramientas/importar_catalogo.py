@@ -24,7 +24,7 @@ def mayuscula(t):
 
 
 def convertir(e):
-    return {
+    d = {
         'id': e['id'],
         'nombre': e['nombre'],
         'material': e['material'],
@@ -38,10 +38,15 @@ def convertir(e):
         'variantes': e['variantes'],
         'comoSeHace': e['como_se_hace'],
         'anatomia': e['anatomia'],
-        'animacion': e['animacion'],
         'genero': ['hombre', 'mujer'],
         'revisado': e['estado'] != 'propuesta',
     }
+    # Solo se guarda «animacion» si el archivo no se llama como el ID: por defecto la app busca
+    # config.animaciones.carpeta + ID + '.' + formato, y así se puede cambiar de pack en un solo sitio.
+    archivo = (e.get('animacion') or '').strip()
+    if archivo and archivo.rsplit('.', 1)[0] != e['id']:
+        d['animacion'] = archivo
+    return d
 
 
 def main():
@@ -65,7 +70,8 @@ def main():
     ejercicios = sorted((convertir(e) for e in origen), key=lambda e: orden.get(e['musculo'], 99))
     salida = {
         '_comentario': ('Catálogo de ejercicios. NO lo edites a mano: sale de la plantilla del Excel con '
-                        'herramientas/importar_catalogo.py. «animacion» es el archivo dentro de animaciones/. '
+                        'herramientas/importar_catalogo.py. «animacion» solo aparece si el archivo de la animación no se llama '
+                        'como el ID; la carpeta y el formato están en config.json (animaciones). '
                         '«revisado» pasa a true cuando Marcos revisa el texto.'),
         'grupos': [g for g in ORDEN_GRUPOS if any(e['musculo'] == g for e in ejercicios)],
         'ejercicios': ejercicios,

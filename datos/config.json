@@ -97,5 +97,10 @@
   "avisoSubirPeso": {
     "repsDesde": 12,
     "subirKg": 2.5
+  },
+  "animaciones": {
+    "_comentario": "De dónde salen las animaciones. Cada ejercicio busca carpeta + ID + '.' + formato (por ejemplo animaciones/sentadilla-barra.mp4). Para cambiar a un pack de pago: copia sus vídeos con el ID de cada ejercicio como nombre y cambia aquí la carpeta (puede ser una URL) y el formato. Si un archivo se llama distinto, ponlo en el campo 'animacion' de ese ejercicio en catalogo.json.",
+    "carpeta": "animaciones/",
+    "formato": "mp4"
   }
 }
