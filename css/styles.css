@@ -157,3 +157,9 @@ h2.grupo .tenue { font-weight: 400; }
 .nota { font-size: 12px; margin-top: 8px; }
 .series.historial td { padding: 6px 4px; font-variant-numeric: tabular-nums; }
 .pie-elegir { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--fondo) 30%); }
+.pasos { list-style: none; counter-reset: paso; padding: 0; margin: 4px 0 14px; }
+.pasos li { counter-increment: paso; position: relative; padding: 0 0 10px 36px; }
+.pasos li::before {
+  content: counter(paso); position: absolute; left: 0; top: -1px; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--coral); color: var(--claro); font-size: 13px; font-weight: 700; display: grid; place-items: center;
+}
