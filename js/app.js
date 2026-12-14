@@ -3,6 +3,7 @@
 // Este archivo solo sabe cómo mostrarlos.
 
 const CLAVE = 'rirmix-estado';
+const CLAVE_ENTRENO = 'rirmix-entreno-en-curso'; // el entreno sin terminar, aparte para escribirlo en cada toque
 let config, catalogo, rutinas, textos;
 let estado;
 let pestanaActual = 'inicio';
@@ -22,6 +23,26 @@ function cargarEstado() {
   estado = Object.assign({ perfil: null, pro: false, sinLimites: false, rutinasLibres: [], historial: [] }, estado || {});
 }
 function guardar() { localStorage.setItem(CLAVE, JSON.stringify(estado)); }
+// Guarda el entreno en curso (y el descanso) en cada cambio, para no perderlo si se cierra la app.
+function guardarEntreno() {
+  try {
+    if (entreno) localStorage.setItem(CLAVE_ENTRENO, JSON.stringify({ ...entreno, descansoFin: temporizador.fin }));
+    else localStorage.removeItem(CLAVE_ENTRENO);
+  } catch { /* sin espacio: seguimos con el entreno en memoria */ }
+}
+function recuperarEntreno() {
+  try {
+    const g = JSON.parse(localStorage.getItem(CLAVE_ENTRENO));
+    if (!g || !Array.isArray(g.ejercicios)) return false;
+    const { descansoFin, ...resto } = g;
+    entreno = resto;
+    if (descansoFin > Date.now()) iniciarDescanso((descansoFin - Date.now()) / 1000);
+    return true;
+  } catch { localStorage.removeItem(CLAVE_ENTRENO); return false; }
+}
+function acabarEntreno() {
+  entreno = null; clearInterval(temporizador.id); temporizador.fin = 0; guardarEntreno();
+}
 
 // ---------- Plan Gratis / Pro ----------
 // La app solo mira si la cuenta es Pro, venga de donde venga el pago.
@@ -31,9 +52,15 @@ const puedeCrearRutinaLibre = () => plan().rutinasLibresMax == null || estado.ru
 const diaGuiadaPermitido = (d) => plan().diasGuiadaPermitidos.includes(d);
 
 // ---------- Animaciones ----------
+// Usa el archivo que diga el catálogo (svg, png, gif o vídeo mp4/webm). Si aún no existe, sale «Animación pendiente».
+const FALTA = "this.replaceWith(Object.assign(document.createElement('span'),{className:'falta',textContent:'Animación pendiente'}))";
 function anim(id, grande = false) {
-  return `<div class="anim${grande ? ' grande' : ''}"><img src="animaciones/${esc(id)}.svg" alt="" loading="lazy"
-    onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'falta',textContent:'Animación pendiente'}))"></div>`;
+  const archivo = ejercicio(id)?.animacion || `${id}.svg`;
+  const src = `animaciones/${esc(archivo)}`;
+  const medio = /\.(mp4|webm)$/i.test(archivo)
+    ? `<video src="${src}" autoplay loop muted playsinline preload="metadata" onerror="${FALTA}"></video>`
+    : `<img src="${src}" alt="" loading="lazy" onerror="${FALTA}">`;
+  return `<div class="anim${grande ? ' grande' : ''}">${medio}</div>`;
 }
 
 // ---------- Iconos de la barra ----------
@@ -58,7 +85,9 @@ $('#barra').addEventListener('click', (e) => {
 function pintar() {
   pintarBarra();
   const vistas = { inicio: vistaInicio, libre: vistaLibre, guiada: vistaGuiada, perfil: vistaPerfil };
-  $('#pantalla').innerHTML = (vistas[pestanaActual] || vistaInicio)();
+  $('#pantalla').innerHTML = (entreno ? `<button class="banner-entreno" data-accion="continuar-entreno">
+      <span class="punto"></span><span class="crece">Entreno en curso<br><b>${esc(entreno.nombre)}</b></span><span>Continuar ›</span></button>` : '')
+    + (vistas[pestanaActual] || vistaInicio)();
 }
 
 // ---------- Capa a pantalla completa ----------
@@ -195,35 +224,53 @@ function abrirCatalogo(titulo, ids, callback, paso = null) {
   catalogoActual = { titulo, ids, paso };
   abrirCapa(vistaCatalogo(titulo, ids));
 }
-// Ficha de un ejercicio: animación grande, músculos y explicación, antes de elegirlo.
-function vistaFicha(id) {
+// Ficha de un ejercicio: animación grande, músculos, cómo se hace y anatomía.
+// Desde el catálogo lleva el botón «Elegir»; desde el entreno es solo para leer.
+let volverDeFicha = null;
+const musculos = (e) => `<span class="chip coral">${esc(e.principal)}</span>${(e.secundarios || []).map((s) => `<span class="chip linea">${esc(s)}</span>`).join('')}`;
+function vistaFicha(id, soloVer = false) {
   const e = ejercicio(id);
-  const paso = catalogoActual?.paso;
+  const paso = soloVer ? null : catalogoActual?.paso;
+  const bloque = (titulo, texto) => (texto ? `<h3 class="titulo-bloque">${titulo}</h3><p>${esc(texto)}</p>` : '');
   return `${cabecera(e.nombre, 'volver-ficha', '‹')}
     ${anim(id, true)}
-    <span class="chip coral">${esc(e.principal)}</span>${e.secundarios.map((s) => `<span class="chip ambar">${esc(s)}</span>`).join('')}
-    ${e.explicacion ? `<p style="margin-top:10px">${esc(e.explicacion)}</p>` : ''}
+    <p class="tenue">${esc([e.material, e.tipo, e.nivel].filter(Boolean).join(' · '))}</p>
+    ${musculos(e)}
+    ${e.musculoPrincipal ? `<p class="tenue" style="margin-top:6px">Músculo principal: ${esc(e.musculoPrincipal)}</p>` : ''}
     ${paso ? `<div class="tarjeta" style="margin-top:12px"><h3>${esc(paso.enfoque)}</h3>
       ${paso.explicacion ? `<p class="tenue">${esc(paso.explicacion)}</p>` : ''}
       ${paso.porque ? `<p class="tenue"><b>${esc(textos.porqueTitulo)}:</b> ${esc(paso.porque)}</p>` : ''}</div>` : ''}
-    <button class="principal ancho" style="margin-top:12px" data-accion="elegir" data-id="${id}">Elegir este ejercicio</button>`;
+    <div class="tarjeta" style="margin-top:12px">
+      ${bloque('Cómo se hace', e.comoSeHace)}${bloque('Qué trabaja', e.anatomia)}${bloque('Para qué', e.explicacion)}
+    </div>
+    ${soloVer ? '' : `<button class="principal ancho" data-accion="elegir" data-id="${id}">Elegir este ejercicio</button>`}`;
 }
+function abrirFicha(id, volver) { volverDeFicha = volver; abrirCapa(vistaFicha(id, !!volver)); }
+
+// Búsqueda sin importar tildes ni mayúsculas («biceps» encuentra «Bíceps»).
+const normal = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const tarjetaEjercicio = (e) => `<div class="tarjeta ejercicio" data-accion="ficha" data-id="${e.id}"><div class="fila">${anim(e.id)}
+  <div class="crece"><h3>${esc(e.nombre)}</h3><p class="tenue" style="margin:0 0 4px">${esc(e.material)}</p>${musculos(e)}</div><span class="flecha">›</span></div></div>`;
 function vistaCatalogo(titulo, ids) {
   const genero = estado.perfil?.genero === 'Mujer' ? 'mujer' : 'hombre';
   let lista = catalogo.ejercicios.filter((e) => (ids ? ids.includes(e.id) : e.genero.includes(genero)));
-  const musculos = [...new Set(lista.map((e) => e.musculo))];
-  const materiales = [...new Set(lista.map((e) => e.material))];
-  const t = filtro.texto.toLowerCase();
-  lista = lista.filter((e) => (!t || e.nombre.toLowerCase().includes(t)) && (!filtro.musculo || e.musculo === filtro.musculo) && (!filtro.material || e.material === filtro.material));
+  const grupos = catalogo.grupos || [...new Set(lista.map((e) => e.musculo))];
+  const materiales = [...new Set(lista.map((e) => e.material))].sort((a, b) => a.localeCompare(b, 'es'));
+  const t = normal(filtro.texto);
+  lista = lista.filter((e) => (!t || normal(`${e.nombre} ${e.musculo} ${e.principal} ${e.material}`).includes(t))
+    && (!filtro.musculo || e.musculo === filtro.musculo) && (!filtro.material || e.material === filtro.material));
+  // Agrupados por músculo, en el orden del catálogo.
+  const porGrupo = grupos.map((g) => [g, lista.filter((e) => e.musculo === g)]).filter(([, l]) => l.length);
+  const resultados = ids ? lista.map(tarjetaEjercicio).join('')
+    : porGrupo.map(([g, l]) => `<h2 class="grupo">${esc(g)} <span class="tenue">${l.length}</span></h2>${l.map(tarjetaEjercicio).join('')}`).join('');
   return `${cabecera(titulo, 'volver-catalogo')}
-    ${ids ? '' : `<input id="buscar" placeholder="Buscar ejercicio" value="${esc(filtro.texto)}" style="margin-bottom:8px">
-    <div class="fila" style="margin-bottom:12px">
-      <select id="f-musculo"><option value="">Todos los músculos</option>${musculos.map((m) => `<option ${m === filtro.musculo ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>
-      <select id="f-material"><option value="">Todo el material</option>${materiales.map((m) => `<option ${m === filtro.material ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></div>`}
+    ${ids ? '' : `<input id="buscar" type="search" placeholder="Buscar entre ${catalogo.ejercicios.length} ejercicios" value="${esc(filtro.texto)}" style="margin-bottom:8px">
+    <div class="fila" style="margin-bottom:4px">
+      <select id="f-musculo" aria-label="Músculo"><option value="">Músculo: todos</option>${grupos.map((m) => `<option ${m === filtro.musculo ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>
+      <select id="f-material" aria-label="Material"><option value="">Material: todo</option>${materiales.map((m) => `<option ${m === filtro.material ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></div>
+    <p class="tenue">${lista.length} ejercicios</p>`}
     <div id="resultados">${catalogoActual?.paso ? `<div class="tarjeta"><h3>${esc(catalogoActual.paso.enfoque)}</h3>${catalogoActual.paso.porque ? `<p class="tenue"><b>${esc(textos.porqueTitulo)}:</b> ${esc(catalogoActual.paso.porque)}</p>` : ''}<p class="tenue">Puedes elegir entre estos ejercicios, que trabajan lo mismo.</p></div>` : ''}
-    ${lista.map((e) => `<div class="tarjeta" data-accion="ficha" data-id="${e.id}" style="cursor:pointer"><div class="fila">${anim(e.id)}
-      <div class="crece"><h3>${esc(e.nombre)}</h3><span class="chip coral">${esc(e.principal)}</span>${e.secundarios.map((s) => `<span class="chip ambar">${esc(s)}</span>`).join('')}</div><span>›</span></div>
-      ${e.explicacion ? `<p class="tenue" style="margin:8px 0 0">${esc(e.explicacion)}</p>` : ''}</div>`).join('') || '<div class="vacio">No hay ejercicios con esos filtros.</div>'}</div>`;
+    ${resultados || '<div class="vacio">No hay ejercicios con esos filtros.</div>'}</div>`;
 }
 let volverDelCatalogo = null;
 
@@ -276,20 +323,25 @@ function avisoSubirPeso(e) {
   return `<div class="aviso-peso">💪 ${esc(texto)}</div>`;
 }
 function empezarEntreno(nombre, ejercicios) {
+  if (entreno && !confirm(`Tienes «${entreno.nombre}» sin terminar. ¿Descartarlo y empezar otro?`)) { abrirEntreno(); return; }
   entreno = { nombre, inicio: Date.now(), ejercicios };
-  abrirCapa(vistaEntreno());
+  guardarEntreno();
+  abrirEntreno();
 }
+function abrirEntreno() { abrirCapa(vistaEntreno()); pintarDescanso(); }
 function vistaEntreno() {
-  return `${cabecera(entreno.nombre, 'salir-entreno')}
+  return `${cabecera(entreno.nombre, 'minimizar-entreno', '⌄')}
+    <p class="tenue guardado">✓ Se guarda solo. Puedes cerrar la app y seguir luego.</p>
     ${entreno.ejercicios.map((e, i) => {
       const ej = ejercicio(e.id);
       return `<div class="tarjeta">
         ${e.enfoque ? `<span class="chip coral">${esc(e.enfoque)}</span>` : ''}
         <div class="fila" style="margin-top:6px">${anim(e.id)}<div class="crece"><h3>${esc(ej?.nombre || e.id)}</h3>
           <p class="tenue">${e.repeticiones ? `${esc(e.repeticiones)} reps · RIR ${esc(e.rir)}` : esc(ej?.principal || '')}</p></div></div>
-        ${e.explicacion ? `<p style="margin-top:8px">${esc(e.explicacion)}</p>` : (ej?.explicacion ? `<p class="tenue" style="margin-top:8px">${esc(ej.explicacion)}</p>` : '')}
+        ${e.explicacion ? `<p style="margin-top:8px">${esc(e.explicacion)}</p>` : ''}
         ${e.porque ? `<p class="tenue"><b>${esc(textos.porqueTitulo)}:</b> ${esc(e.porque)}</p>` : ''}
         ${e.opciones && e.opciones.length > 1 ? `<button class="mini" data-accion="cambiar-guiado" data-i="${i}">⇄ Cambiar ejercicio</button>` : ''}
+        <button class="mini" data-accion="info-ej" data-id="${e.id}">ℹ️ Cómo se hace</button>
         <button class="mini" data-accion="progresion" data-id="${e.id}">📈 Progresión</button>
         <p class="tenue" style="margin:8px 0 0">${esc(textos.rirPregunta)}</p>
         <table class="series"><tr><th>Serie</th><th>Kg</th><th>Reps</th><th>RIR</th><th></th></tr>
@@ -304,16 +356,19 @@ function vistaEntreno() {
       </div>`;
     }).join('')}
     <button class="principal ancho" data-accion="terminar-entreno">Terminar entreno</button>
+    <button class="ancho peligro" style="margin-top:10px" data-accion="descartar-entreno">Descartar entreno</button>
     <div id="zona-descanso"></div><div style="height:80px"></div>`;
 }
 function pintarDescanso() {
   const zona = $('#zona-descanso');
-  if (!zona) return;
   const resto = Math.max(0, Math.round((temporizador.fin - Date.now()) / 1000));
   if (!temporizador.fin || resto <= 0) {
     if (temporizador.fin && navigator.vibrate) navigator.vibrate([200, 100, 200]);
-    zona.innerHTML = ''; clearInterval(temporizador.id); temporizador.fin = 0; return;
+    if (temporizador.fin) { temporizador.fin = 0; guardarEntreno(); }
+    if (zona) zona.innerHTML = '';
+    clearInterval(temporizador.id); return;
   }
+  if (!zona) return;
   const mm = String(Math.floor(resto / 60)).padStart(1, '0');
   const ss = String(resto % 60).padStart(2, '0');
   zona.innerHTML = `<div class="descanso">Descanso<span class="tiempo">${mm}:${ss}</span>
@@ -324,8 +379,9 @@ function iniciarDescanso(seg = config.descansoPorDefectoSegundos) {
   temporizador.fin = Date.now() + seg * 1000;
   pintarDescanso();
   temporizador.id = setInterval(pintarDescanso, 1000);
+  guardarEntreno();
 }
-function refrescarEntreno() { const y = $('#capa').scrollTop; abrirCapa(vistaEntreno()); $('#capa').scrollTop = y; pintarDescanso(); }
+function refrescarEntreno() { guardarEntreno(); const y = $('#capa').scrollTop; abrirCapa(vistaEntreno()); $('#capa').scrollTop = y; pintarDescanso(); }
 
 // ---------- Progresión ----------
 function vistaProgresion(id) {
@@ -459,8 +515,12 @@ document.addEventListener('click', (ev) => {
     },
 
     elegir: () => { const cb = alElegir; alElegir = null; catalogoActual = null; cb(d.id); },
-    ficha: () => { abrirCapa(vistaFicha(d.id)); },
-    'volver-ficha': () => { abrirCapa(vistaCatalogo(catalogoActual.titulo, catalogoActual.ids)); },
+    ficha: () => { volverDeFicha = null; catalogoActual.scroll = $('#capa').scrollTop; abrirCapa(vistaFicha(d.id)); },
+    'info-ej': () => abrirFicha(d.id, refrescarEntreno),
+    'volver-ficha': () => {
+      if (volverDeFicha) { const v = volverDeFicha; volverDeFicha = null; v(); return; }
+      abrirCapa(vistaCatalogo(catalogoActual.titulo, catalogoActual.ids)); $('#capa').scrollTop = catalogoActual.scroll || 0;
+    },
     'volver-catalogo': () => { alElegir = null; catalogoActual = null; volverDelCatalogo ? volverDelCatalogo() : cerrarCapa(); },
 
     'genero-guiada': () => { generoGuiada = d.g; pintar(); },
@@ -490,16 +550,18 @@ document.addEventListener('click', (ev) => {
       const ult = e.series[e.series.length - 1] || {};
       e.series.push({ peso: ult.peso ?? '', reps: ult.reps ?? '', rir: '', hecha: false }); refrescarEntreno();
     },
-    'descanso-mas': () => { temporizador.fin += 15000; pintarDescanso(); },
+    'descanso-mas': () => { temporizador.fin += 15000; guardarEntreno(); pintarDescanso(); },
     'descanso-fin': () => { temporizador.fin = Date.now(); pintarDescanso(); },
-    'salir-entreno': () => { if (confirm('¿Salir sin guardar el entreno?')) { entreno = null; clearInterval(temporizador.id); temporizador.fin = 0; cerrarCapa(); } },
+    'minimizar-entreno': () => { guardarEntreno(); cerrarCapa(); },
+    'continuar-entreno': abrirEntreno,
+    'descartar-entreno': () => { if (confirm('¿Descartar este entreno? Se perderán las series de hoy.')) { acabarEntreno(); cerrarCapa(); } },
     'terminar-entreno': () => {
       const ejercicios = entreno.ejercicios
         .map((e) => ({ id: e.id, series: e.series.filter((s) => s.hecha).map(({ peso, reps, rir }) => ({ peso: num(peso), reps: num(reps), rir: rir === '' ? null : num(rir) })) }))
         .filter((e) => e.series.length);
       if (!ejercicios.length) { alert('Marca al menos una serie como hecha (✓).'); return; }
       estado.historial.push({ fecha: hoy(), nombre: entreno.nombre, duracionMin: Math.round((Date.now() - entreno.inicio) / 60000), ejercicios });
-      guardar(); entreno = null; clearInterval(temporizador.id); temporizador.fin = 0; pestanaActual = 'inicio'; cerrarCapa();
+      guardar(); acabarEntreno(); pestanaActual = 'inicio'; cerrarCapa();
     },
 
     progresion: () => {
@@ -516,7 +578,7 @@ document.addEventListener('click', (ev) => {
     'quitar-pro': () => { estado.pro = false; guardar(); pintar(); },
     'borrar-todo': () => {
       if (!confirm('Se borrarán tu perfil, rutinas e historial de este móvil. ¿Seguro?')) return;
-      localStorage.removeItem(CLAVE); location.reload();
+      localStorage.removeItem(CLAVE); localStorage.removeItem(CLAVE_ENTRENO); location.reload();
     },
   };
   acciones[d.accion]?.();
@@ -527,6 +589,7 @@ document.addEventListener('input', (ev) => {
   const t = ev.target;
   if (t.dataset.campo && entreno) {
     entreno.ejercicios[Number(t.dataset.i)].series[Number(t.dataset.j)][t.dataset.campo] = t.value;
+    guardarEntreno();
   } else if (t.id === 'buscar' || t.id === 'f-musculo' || t.id === 'f-material') {
     filtro = { texto: $('#buscar').value, musculo: $('#f-musculo').value, material: $('#f-material').value };
     const titulo = $('#capa h1').textContent;
@@ -544,8 +607,13 @@ async function arrancar() {
   const leer = (f) => fetch(`datos/${f}.json`).then((r) => r.json());
   [config, catalogo, rutinas, textos] = await Promise.all(['config', 'catalogo', 'rutinas', 'textos'].map(leer));
   cargarEstado();
+  const habiaEntreno = recuperarEntreno();
   pintar();
   if (!estado.perfil) { pasoBienvenida = 0; respuestas = {}; abrirCapa(vistaBienvenida()); }
+  else if (habiaEntreno) abrirEntreno(); // vuelves justo donde lo dejaste
+  // Por si el móvil cierra la app en segundo plano sin avisar.
+  addEventListener('pagehide', guardarEntreno);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) guardarEntreno(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 arrancar();

@@ -8,7 +8,7 @@ Pruébala en el móvil: https://moorte47.github.io/rirmix-app/
 
 | Quiero cambiar... | Archivo |
 |---|---|
-| Ejercicios (nombre, músculos, material) | `datos/catalogo.json` |
+| Ejercicios (nombre, músculos, material, cómo se hace, anatomía) | Plantilla del Excel → `python herramientas/importar_catalogo.py` → `datos/catalogo.json` |
 | Rutinas guiadas (pasos, enfoque, explicación, opciones) | `datos/rutinas.json` |
 | Textos de la app (bienvenida, RIR, avisos) | `datos/textos.json` |
 | Preguntas de bienvenida, límites Gratis/Pro, pestaña de mujer, códigos Pro de amigos, descanso | `datos/config.json` |
@@ -29,8 +29,9 @@ Abre http://localhost:8000 (mejor con el modo móvil del navegador: F12 y el ico
 ## Qué hace ya
 - Bienvenida con explicación del RIR y las preguntas (género, edad, altura, objetivo).
 - Rutina guiada: Hombre / Mujer («Trabajando en progreso»), 3 días gratis, 4 y 5 días con candado Pro. Rutina de prueba «Día 1: Torso». Solo se puede cambiar entre los ejercicios propuestos del paso.
+- Catálogo de 101 ejercicios agrupados por músculo, con ficha (cómo se hace, qué trabaja, músculos) también desde el entreno.
 - Rutina libre: hasta 3 rutinas en gratis, catálogo con buscador y filtros por músculo y material, menú ⋮ (subir, bajar, reemplazar, eliminar) y reordenar arrastrando el asa ≡.
-- Entreno: series con kg, reps y RIR, ✓ para marcar la serie y temporizador de descanso (+15 s, saltar). Recuerda el último peso.
+- Entreno: se guarda en cada toque; si cierras la app vuelves justo donde lo dejaste (también el descanso). Se puede minimizar y seguir desde cualquier pestaña. Series con kg, reps y RIR, ✓ para marcar la serie y temporizador de descanso (+15 s, saltar). Recuerda el último peso.
 - Progresión: curva «montaña» con la mejor serie de cada día y calendario del mes. Gratis: 30 días (se guarda todo).
 - Perfil: datos, tabla de planes, código Pro de amigos (`AMIGO-RIRMIX`), interruptor para desactivar límites y borrar datos.
 
