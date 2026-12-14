@@ -473,6 +473,12 @@ function pestanaEjercicio(id) {
     <div class="tarjeta"><h3>Peso de tu mejor serie (kg)</h3>${graficaPeso(visibles)}${avisoPlan(ocultas, limite, 'entrenos')}</div>
     <div class="tarjeta"><h3>Récords</h3>${tablaRecords(veces)}</div>`;
 }
+// «Cómo se hace» en pasos numerados: un paso por línea en el catálogo (o por frase, si viene todo junto).
+function pasosTecnica(texto) {
+  if (!texto) return '';
+  const pasos = (texto.includes('\n') ? texto.split('\n') : texto.split(/(?<=\.)\s+/)).map((t) => t.trim()).filter(Boolean);
+  return `<h3 class="titulo-bloque">Cómo se hace</h3><ol class="pasos">${pasos.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`;
+}
 function pestanaInstrucciones(id) {
   const e = ejercicio(id);
   const bloque = (titulo, texto) => (texto ? `<h3 class="titulo-bloque">${titulo}</h3><p>${esc(texto)}</p>` : '');
@@ -483,7 +489,7 @@ function pestanaInstrucciones(id) {
       <span class="chip coral">${esc(e.principal)}</span>
       ${e.secundarios?.length ? `<h3 class="titulo-bloque" style="margin-top:12px">Secundarios</h3>${e.secundarios.map((m) => `<span class="chip linea">${esc(m)}</span>`).join('')}` : ''}
     </div>
-    <div class="tarjeta">${bloque('Cómo se hace', e.comoSeHace)}${bloque('Anatomía', e.anatomia)}${bloque('Para qué', e.explicacion)}</div>`;
+    <div class="tarjeta">${pasosTecnica(e.comoSeHace)}${bloque('Anatomía', e.anatomia)}${bloque('Para qué', e.explicacion)}</div>`;
 }
 function pestanaHistorial(id) {
   const { visibles, ocultas, limite } = filtrarPorPlan(vecesEjercicio(id));
