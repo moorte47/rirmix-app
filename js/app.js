@@ -143,7 +143,7 @@ function vistaInicio() {
       <p class="tenue">${esc(h.fecha)} · ${h.ejercicios.length} ejercicios · ${h.ejercicios.reduce((n, e) => n + e.series.length, 0)} series</p></div>`).join('')
       : `<div class="vacio">${esc(textos.inicioSinEntrenos)}</div>`}
     ${ejerciciosHechos.length ? `<h2>Tu progresión</h2>${ejerciciosHechos.map((id) => {
-      const e = ejercicio(id); return e ? `<div class="tarjeta fila" data-accion="progresion" data-id="${id}" style="cursor:pointer">${anim(id)}<div class="crece"><h3>${esc(e.nombre)}</h3><p class="tenue">Ver curva y calendario</p></div><span>›</span></div>` : '';
+      const e = ejercicio(id); return e ? `<div class="tarjeta fila" data-accion="progresion" data-id="${id}" style="cursor:pointer">${anim(id)}<div class="crece"><h3>${esc(e.nombre)}</h3><p class="tenue">Récords, gráfica e historial</p></div><span>›</span></div>` : '';
     }).join('')}` : ''}`;
 }
 
@@ -227,28 +227,7 @@ function abrirCatalogo(titulo, ids, callback, paso = null) {
   catalogoActual = { titulo, ids, paso };
   abrirCapa(vistaCatalogo(titulo, ids));
 }
-// Ficha de un ejercicio: animación grande, músculos, cómo se hace y anatomía.
-// Desde el catálogo lleva el botón «Elegir»; desde el entreno es solo para leer.
-let volverDeFicha = null;
 const musculos = (e) => `<span class="chip coral">${esc(e.principal)}</span>${(e.secundarios || []).map((s) => `<span class="chip linea">${esc(s)}</span>`).join('')}`;
-function vistaFicha(id, soloVer = false) {
-  const e = ejercicio(id);
-  const paso = soloVer ? null : catalogoActual?.paso;
-  const bloque = (titulo, texto) => (texto ? `<h3 class="titulo-bloque">${titulo}</h3><p>${esc(texto)}</p>` : '');
-  return `${cabecera(e.nombre, 'volver-ficha', '‹')}
-    ${anim(id, true)}
-    <p class="tenue">${esc([e.material, e.tipo, e.nivel].filter(Boolean).join(' · '))}</p>
-    ${musculos(e)}
-    ${e.musculoPrincipal ? `<p class="tenue" style="margin-top:6px">Músculo principal: ${esc(e.musculoPrincipal)}</p>` : ''}
-    ${paso ? `<div class="tarjeta" style="margin-top:12px"><h3>${esc(paso.enfoque)}</h3>
-      ${paso.explicacion ? `<p class="tenue">${esc(paso.explicacion)}</p>` : ''}
-      ${paso.porque ? `<p class="tenue"><b>${esc(textos.porqueTitulo)}:</b> ${esc(paso.porque)}</p>` : ''}</div>` : ''}
-    <div class="tarjeta" style="margin-top:12px">
-      ${bloque('Cómo se hace', e.comoSeHace)}${bloque('Qué trabaja', e.anatomia)}${bloque('Para qué', e.explicacion)}
-    </div>
-    ${soloVer ? '' : `<button class="principal ancho" data-accion="elegir" data-id="${id}">Elegir este ejercicio</button>`}`;
-}
-function abrirFicha(id, volver) { volverDeFicha = volver; abrirCapa(vistaFicha(id, !!volver)); }
 
 // Búsqueda sin importar tildes ni mayúsculas («biceps» encuentra «Bíceps»).
 const normal = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -386,40 +365,89 @@ function iniciarDescanso(seg = config.descansoPorDefectoSegundos) {
 }
 function refrescarEntreno() { guardarEntreno(); const y = $('#capa').scrollTop; abrirCapa(vistaEntreno()); $('#capa').scrollTop = y; pintarDescanso(); }
 
-// ---------- Progresión ----------
-function vistaProgresion(id) {
-  const ej = ejercicio(id);
+// ---------- Pantalla de un ejercicio (3 pestañas) ----------
+// Ejercicio: animación, gráfica de peso por fecha y récords.
+// Instrucciones y anatomía: animación, músculos, cómo se hace y qué trabaja.
+// Historial: cada vez que lo has hecho, con sus series.
+// Se abre desde el catálogo (con botón «Elegir»), desde el entreno y desde Inicio.
+let pantallaEj = null; // { id, pestana, volver, elegir, paso }
+const PESTANAS_EJ = [['ejercicio', 'Ejercicio'], ['instrucciones', 'Instrucciones'], ['historial', 'Historial']];
+const kg = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+const fechaCorta = (f) => new Date(`${f}T12:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
+const fechaLarga = (f) => new Date(`${f}T12:00`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+// 1RM estimado con la fórmula de Epley: peso × (1 + reps ÷ 30). Con 1 repetición es el propio peso.
+const unoRM = (peso, reps) => (reps <= 1 ? peso : peso * (1 + reps / 30));
+
+// Todas las veces que se ha hecho el ejercicio, de la más antigua a la más reciente.
+function vecesEjercicio(id) {
+  return estado.historial.flatMap((h) => h.ejercicios.filter((x) => x.id === id && x.series.length)
+    .map((x) => ({ fecha: h.fecha, rutina: h.nombre, series: x.series.map((s) => ({ peso: num(s.peso), reps: num(s.reps), rir: s.rir })) })));
+}
+// Lo que el plan deja ver (gratis: últimos N días). Se guarda todo igualmente.
+function filtrarPorPlan(veces) {
   const limite = plan().diasProgresion;
   const desde = limite ? new Date(Date.now() - limite * 864e5).toISOString().slice(0, 10) : '0000';
-  // Mejor serie de cada día (más peso; a igual peso, más repeticiones). Se guarda todo, se muestra según el plan.
+  const visibles = veces.filter((v) => v.fecha >= desde);
+  return { visibles, ocultas: veces.length - visibles.length, limite };
+}
+function avisoPlan(ocultas, limite, que) {
+  return (ocultas ? `<p class="tenue">🔒 Tienes ${ocultas === 1 ? '1 entreno más antiguo guardado' : `${ocultas} ${que} más antiguos guardados`}. Con Pro lo ves todo.</p>` : '')
+    + (limite ? `<p class="tenue">Plan gratis: últimos ${limite} días.</p>` : '');
+}
+
+function graficaPeso(veces) {
+  // Mejor serie de cada día: más peso; a igual peso, más repeticiones.
   const porDia = {};
-  for (const h of estado.historial) {
-    const e = h.ejercicios.find((x) => x.id === id);
-    if (!e) continue;
-    for (const s of e.series) {
-      const p = Number(s.peso) || 0, r = Number(s.reps) || 0;
-      const m = porDia[h.fecha];
-      if (!m || p > m.peso || (p === m.peso && r > m.reps)) porDia[h.fecha] = { peso: p, reps: r };
+  for (const v of veces) for (const s of v.series) {
+    const m = porDia[v.fecha];
+    if (!m || s.peso > m.peso || (s.peso === m.peso && s.reps > m.reps)) porDia[v.fecha] = s;
+  }
+  const dias = Object.keys(porDia).sort();
+  if (!dias.length) return '<div class="vacio">Aún no hay series de este ejercicio. Cuando lo hagas, aquí verás cómo sube tu peso.</div>';
+  const W = 340, H = 190, iz = 40, de = 14, ar = 14, ab = 30;
+  const pesos = dias.map((d) => porDia[d].peso);
+  let lo = Math.min(...pesos), hi = Math.max(...pesos);
+  const margen = Math.max(2.5, (hi - lo) * 0.15);
+  lo = Math.max(0, lo - margen); hi += margen;
+  const x = (i) => (dias.length === 1 ? (iz + W - de) / 2 : iz + (i * (W - iz - de)) / (dias.length - 1));
+  const y = (v) => ar + (1 - (v - lo) / (hi - lo)) * (H - ar - ab);
+  const linea = dias.map((d, i) => `${x(i).toFixed(1)},${y(porDia[d].peso).toFixed(1)}`).join(' ');
+  const marcasY = [hi, (hi + lo) / 2, lo].map((v) => `<line x1="${iz}" x2="${W - de}" y1="${y(v)}" y2="${y(v)}" stroke="#2B2B2B"/>
+    <text x="${iz - 6}" y="${y(v) + 4}" text-anchor="end" fill="#B4B2A9" font-size="11">${kg(v)}</text>`).join('');
+  const idxX = [...new Set([0, Math.floor((dias.length - 1) / 2), dias.length - 1])];
+  const marcasX = idxX.map((i) => `<text x="${x(i)}" y="${H - 10}" text-anchor="${dias.length === 1 ? 'middle' : i === 0 ? 'start' : i === dias.length - 1 ? 'end' : 'middle'}" fill="#B4B2A9" font-size="11">${fechaCorta(dias[i])}</text>`).join('');
+  return `<svg class="montana" viewBox="0 0 ${W} ${H}" role="img" aria-label="Peso de la mejor serie de cada día">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D62828" stop-opacity=".7"/><stop offset="1" stop-color="#D62828" stop-opacity=".03"/></linearGradient></defs>
+    ${marcasY}
+    ${dias.length > 1 ? `<polygon points="${x(0)},${H - ab} ${linea} ${x(dias.length - 1)},${H - ab}" fill="url(#g)"/>
+    <polyline points="${linea}" fill="none" stroke="#D62828" stroke-width="2.5" stroke-linejoin="round"/>` : ''}
+    ${dias.map((d, i) => `<circle cx="${x(i)}" cy="${y(porDia[d].peso)}" r="4" fill="#F1EFE8" stroke="#D62828" stroke-width="2"><title>${fechaCorta(d)}: ${kg(porDia[d].peso)} kg × ${porDia[d].reps}</title></circle>`).join('')}
+    ${marcasX}</svg>`;
+}
+
+function tablaRecords(veces) {
+  const mejor = (valor) => {
+    let m = null;
+    for (const v of veces) for (const s of v.series) {
+      if (!(s.peso > 0 && s.reps > 0)) continue;
+      const val = valor(s);
+      if (!m || val > m.val || (val === m.val && s.reps > m.s.reps)) m = { val, s, fecha: v.fecha };
     }
-  }
-  const todos = Object.keys(porDia).sort();
-  const dias = todos.filter((d) => d >= desde);
-  const ocultos = todos.length - dias.length;
-  let grafica = '<div class="vacio">Aún no hay series de este ejercicio.</div>';
-  if (dias.length) {
-    const W = 340, H = 170, pad = 24;
-    const max = Math.max(...dias.map((d) => porDia[d].peso), 1);
-    const x = (i) => (dias.length === 1 ? W / 2 : pad + (i * (W - 2 * pad)) / (dias.length - 1));
-    const y = (v) => H - pad - (v / max) * (H - 2 * pad);
-    const linea = dias.map((d, i) => `${x(i)},${y(porDia[d].peso)}`).join(' ');
-    grafica = `<svg class="montana" viewBox="0 0 ${W} ${H}">
-      <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D62828" stop-opacity=".8"/><stop offset="1" stop-color="#D62828" stop-opacity=".05"/></linearGradient></defs>
-      <polygon points="${x(0)},${H - pad} ${linea} ${x(dias.length - 1)},${H - pad}" fill="url(#g)"/>
-      <polyline points="${linea}" fill="none" stroke="#D62828" stroke-width="2.5"/>
-      ${dias.map((d, i) => `<circle cx="${x(i)}" cy="${y(porDia[d].peso)}" r="3.5" fill="#F1EFE8"/>`).join('')}
-      <text x="${pad}" y="14" fill="#B4B2A9" font-size="11">${max} kg</text></svg>`;
-  }
-  // Calendario del mes actual
+    return m;
+  };
+  const peso = mejor((s) => s.peso), rm = mejor((s) => unoRM(s.peso, s.reps)), vol = mejor((s) => s.peso * s.reps);
+  if (!peso) return '<p class="tenue">Tus récords saldrán aquí en cuanto marques una serie con peso y repeticiones.</p>';
+  const fila = (nombre, valor, detalle) => `<tr><td>${nombre}</td><td class="valor">${valor}</td><td class="tenue">${detalle}</td></tr>`;
+  return `<table class="records">
+    ${fila('Mayor peso', `${kg(peso.val)} kg`, `× ${peso.s.reps} · ${fechaCorta(peso.fecha)}`)}
+    ${fila('Mejor 1RM estimado', `${kg(rm.val)} kg`, `${kg(rm.s.peso)} × ${rm.s.reps} · ${fechaCorta(rm.fecha)}`)}
+    ${fila('Mejor serie (volumen)', `${kg(vol.val)} kg`, `${kg(vol.s.peso)} × ${vol.s.reps} · ${fechaCorta(vol.fecha)}`)}
+    </table>
+    <p class="tenue nota">1RM estimado: el peso que podrías levantar una sola vez, calculado con la fórmula de Epley (peso × (1 + reps ÷ 30)). Es una estimación, no hace falta probarlo. Volumen: peso × repeticiones de una serie.</p>`;
+}
+
+function calendarioMes(veces) {
+  const hechos = new Set(veces.map((v) => v.fecha));
   const ahora = new Date();
   const primero = new Date(ahora.getFullYear(), ahora.getMonth(), 1);
   const huecos = (primero.getDay() + 6) % 7;
@@ -429,16 +457,60 @@ function vistaProgresion(id) {
     + '<div class="cab"></div>'.repeat(huecos)
     + Array.from({ length: diasMes }, (_, i) => {
       const f = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`;
-      return `<div class="${porDia[f] ? 'entreno' : ''}">${i + 1}</div>`;
+      return `<div class="${hechos.has(f) ? 'entreno' : ''}">${i + 1}</div>`;
     }).join('');
-  return `${cabecera(ej?.nombre || id, 'cerrar-progresion')}
-    ${anim(id, true)}
-    <div class="tarjeta"><h3>Mejor serie de cada día</h3>${grafica}
-      ${ocultos ? `<p class="tenue">🔒 Tienes ${ocultos} días más antiguos guardados. Con Pro ves todo el historial.</p>` : ''}
-      ${limite ? `<p class="tenue">Mostrando los últimos ${limite} días.</p>` : ''}</div>
-    <div class="tarjeta"><h3 class="capitalizar">${esc(mes)}</h3><div class="calendario">${celdas}</div></div>`;
+  return `<div class="tarjeta"><h3 class="capitalizar">${esc(mes)}</h3><div class="calendario">${celdas}</div></div>`;
 }
-let capaAntesDeProgresion = null;
+
+function pestanaEjercicio(id) {
+  const veces = vecesEjercicio(id);
+  const { visibles, ocultas, limite } = filtrarPorPlan(veces);
+  const paso = pantallaEj.paso;
+  return `${anim(id, true)}
+    ${paso ? `<div class="tarjeta"><h3>${esc(paso.enfoque)}</h3>
+      ${paso.explicacion ? `<p class="tenue">${esc(paso.explicacion)}</p>` : ''}
+      ${paso.porque ? `<p class="tenue"><b>${esc(textos.porqueTitulo)}:</b> ${esc(paso.porque)}</p>` : ''}</div>` : ''}
+    <div class="tarjeta"><h3>Peso de tu mejor serie (kg)</h3>${graficaPeso(visibles)}${avisoPlan(ocultas, limite, 'entrenos')}</div>
+    <div class="tarjeta"><h3>Récords</h3>${tablaRecords(veces)}</div>`;
+}
+function pestanaInstrucciones(id) {
+  const e = ejercicio(id);
+  const bloque = (titulo, texto) => (texto ? `<h3 class="titulo-bloque">${titulo}</h3><p>${esc(texto)}</p>` : '');
+  return `${anim(id, true)}
+    <p class="tenue">${esc([e.material, e.tipo, e.nivel].filter(Boolean).join(' · '))}</p>
+    <div class="tarjeta">
+      <h3 class="titulo-bloque">Músculo principal</h3><p>${esc(e.musculoPrincipal || e.principal)}</p>
+      <span class="chip coral">${esc(e.principal)}</span>
+      ${e.secundarios?.length ? `<h3 class="titulo-bloque" style="margin-top:12px">Secundarios</h3>${e.secundarios.map((m) => `<span class="chip linea">${esc(m)}</span>`).join('')}` : ''}
+    </div>
+    <div class="tarjeta">${bloque('Cómo se hace', e.comoSeHace)}${bloque('Anatomía', e.anatomia)}${bloque('Para qué', e.explicacion)}</div>`;
+}
+function pestanaHistorial(id) {
+  const { visibles, ocultas, limite } = filtrarPorPlan(vecesEjercicio(id));
+  if (!visibles.length && !ocultas) return '<div class="vacio">Todavía no has hecho este ejercicio.</div>';
+  return `${calendarioMes(visibles)}${avisoPlan(ocultas, limite, 'entrenos')}
+    ${[...visibles].reverse().map((v) => {
+      const volumen = v.series.reduce((n, s) => n + s.peso * s.reps, 0);
+      return `<div class="tarjeta"><h3 class="capitalizar">${esc(fechaLarga(v.fecha))}</h3>
+        <p class="tenue">${esc(v.rutina)} · ${v.series.length} series · ${kg(volumen)} kg en total</p>
+        <table class="series historial"><tr><th>Serie</th><th>Kg</th><th>Reps</th><th>RIR</th><th>1RM est.</th></tr>
+        ${v.series.map((s, j) => `<tr><td>${j + 1}</td><td>${kg(s.peso)}</td><td>${s.reps}</td><td>${s.rir ?? '—'}</td><td class="tenue">${s.peso && s.reps ? kg(unoRM(s.peso, s.reps)) : '—'}</td></tr>`).join('')}
+        </table></div>`;
+    }).join('')}`;
+}
+function vistaPantallaEj() {
+  const { id, pestana, elegir } = pantallaEj;
+  const e = ejercicio(id);
+  const cuerpo = { ejercicio: pestanaEjercicio, instrucciones: pestanaInstrucciones, historial: pestanaHistorial }[pestana](id);
+  return `${cabecera(e?.nombre || id, 'volver-ej', '‹')}
+    <div class="segmentos pestanas-ej">${PESTANAS_EJ.map(([k, t]) => `<button class="${k === pestana ? 'activo' : ''}" data-accion="pestana-ej" data-p="${k}">${t}</button>`).join('')}</div>
+    ${cuerpo}
+    ${elegir ? `<div class="pie-elegir"><button class="principal ancho" data-accion="elegir" data-id="${id}">Elegir este ejercicio</button></div>` : ''}`;
+}
+function abrirEjercicio(id, opciones = {}) {
+  pantallaEj = { id, pestana: 'ejercicio', volver: null, elegir: false, paso: null, ...opciones };
+  abrirCapa(vistaPantallaEj());
+}
 
 // ---------- Perfil ----------
 function vistaPerfil() {
@@ -518,12 +590,14 @@ document.addEventListener('click', (ev) => {
     },
 
     elegir: () => { const cb = alElegir; alElegir = null; catalogoActual = null; cb(d.id); },
-    ficha: () => { volverDeFicha = null; catalogoActual.scroll = $('#capa').scrollTop; abrirCapa(vistaFicha(d.id)); },
-    'info-ej': () => abrirFicha(d.id, refrescarEntreno),
-    'volver-ficha': () => {
-      if (volverDeFicha) { const v = volverDeFicha; volverDeFicha = null; v(); return; }
-      abrirCapa(vistaCatalogo(catalogoActual.titulo, catalogoActual.ids)); $('#capa').scrollTop = catalogoActual.scroll || 0;
+    ficha: () => {
+      const cat = catalogoActual; cat.scroll = $('#capa').scrollTop;
+      abrirEjercicio(d.id, { elegir: true, paso: cat.paso,
+        volver: () => { catalogoActual = cat; abrirCapa(vistaCatalogo(cat.titulo, cat.ids)); $('#capa').scrollTop = cat.scroll || 0; } });
     },
+    'info-ej': () => abrirEjercicio(d.id, { pestana: 'instrucciones', volver: refrescarEntreno }),
+    'pestana-ej': () => { pantallaEj.pestana = d.p; abrirCapa(vistaPantallaEj()); },
+    'volver-ej': () => { const v = pantallaEj?.volver; pantallaEj = null; v ? v() : cerrarCapa(); },
     'volver-catalogo': () => { alElegir = null; catalogoActual = null; volverDelCatalogo ? volverDelCatalogo() : cerrarCapa(); },
 
     'genero-guiada': () => { generoGuiada = d.g; pintar(); },
@@ -567,11 +641,7 @@ document.addEventListener('click', (ev) => {
       guardar(); acabarEntreno(); pestanaActual = 'inicio'; cerrarCapa();
     },
 
-    progresion: () => {
-      capaAntesDeProgresion = entreno && !$('#capa').hidden ? refrescarEntreno : null;
-      abrirCapa(vistaProgresion(d.id));
-    },
-    'cerrar-progresion': () => { capaAntesDeProgresion ? capaAntesDeProgresion() : cerrarCapa(); },
+    progresion: () => abrirEjercicio(d.id, { volver: entreno && !$('#capa').hidden ? refrescarEntreno : null }),
 
     canjear: () => {
       const c = $('#codigo-pro').value.trim().toUpperCase();
