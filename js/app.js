@@ -52,11 +52,14 @@ const puedeCrearRutinaLibre = () => plan().rutinasLibresMax == null || estado.ru
 const diaGuiadaPermitido = (d) => plan().diasGuiadaPermitidos.includes(d);
 
 // ---------- Animaciones ----------
-// Usa el archivo que diga el catálogo (svg, png, gif o vídeo mp4/webm). Si aún no existe, sale «Animación pendiente».
+// Busca config.animaciones.carpeta + ID + '.' + formato (vídeo mp4/webm o imagen svg/png/gif).
+// Si el ejercicio trae «animacion» en el catálogo, usa ese archivo. Si aún no existe, sale «Animación pendiente».
+// Para pasar a un pack de pago basta con cambiar la carpeta y el formato en datos/config.json.
 const FALTA = "this.replaceWith(Object.assign(document.createElement('span'),{className:'falta',textContent:'Animación pendiente'}))";
 function anim(id, grande = false) {
-  const archivo = ejercicio(id)?.animacion || `${id}.svg`;
-  const src = `animaciones/${esc(archivo)}`;
+  const op = config.animaciones || { carpeta: 'animaciones/', formato: 'svg' };
+  const archivo = ejercicio(id)?.animacion || `${id}.${op.formato}`;
+  const src = esc(/^https?:|\//.test(archivo) ? archivo : op.carpeta + archivo);
   const medio = /\.(mp4|webm)$/i.test(archivo)
     ? `<video src="${src}" autoplay loop muted playsinline preload="metadata" onerror="${FALTA}"></video>`
     : `<img src="${src}" alt="" loading="lazy" onerror="${FALTA}">`;

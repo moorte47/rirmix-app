@@ -1,5 +1,5 @@
 {
-  "_comentario": "Catálogo de ejercicios. NO lo edites a mano: sale de la plantilla del Excel con herramientas/importar_catalogo.py. «animacion» es el archivo dentro de animaciones/. «revisado» pasa a true cuando Marcos revisa el texto.",
+  "_comentario": "Catálogo de ejercicios. NO lo edites a mano: sale de la plantilla del Excel con herramientas/importar_catalogo.py. «animacion» solo aparece si el archivo de la animación no se llama como el ID; la carpeta y el formato están en config.json (animaciones). «revisado» pasa a true cuando Marcos revisa el texto.",
   "grupos": [
     "Pecho",
     "Espalda",
@@ -34,7 +34,6 @@
       ],
       "comoSeHace": "Túmbate con los ojos bajo la barra, junta las escápulas hacia atrás y abajo y apoya bien los pies. Baja la barra controlando hasta tocar la parte baja del pecho, con los codos a unos 45-70° del cuerpo. Empuja hasta estirar los brazos sin perder la posición de las escápulas.",
       "anatomia": "Trabaja todo el pectoral mayor, sobre todo la porción esternal (parte media e inferior del pecho). El deltoides anterior y el tríceps ayudan a empujar. En banco plano la porción esternal se activa más que en banco inclinado.",
-      "animacion": "press-banca-barra.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -61,7 +60,6 @@
       ],
       "comoSeHace": "Túmbate con una mancuerna en cada mano a la altura del pecho y las escápulas juntas. Baja las mancuernas a los lados del pecho con los codos a unos 45° del cuerpo hasta notar estiramiento. Empuja hacia arriba juntándolas ligeramente sin que choquen.",
       "anatomia": "Igual que el press con barra, trabaja sobre todo la porción esternal del pectoral. Permite bajar algo más que la barra, así que el pectoral se estira más, y cada brazo trabaja por separado.",
-      "animacion": "press-banca-mancuernas.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -88,7 +86,6 @@
       ],
       "comoSeHace": "Coloca el banco para que la barra baje a la parte baja del pecho. Quita los seguros girando la barra, baja controlando hasta rozar el pecho y empuja hasta casi estirar los brazos. Escápulas juntas y pies firmes todo el tiempo.",
       "anatomia": "Trabaja el pectoral (sobre todo la parte media), con deltoides anterior y tríceps. La guía fija la trayectoria, así que necesitas menos equilibrio y es más fácil de aprender que con barra libre.",
-      "animacion": "press-banca-multipower.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -115,7 +112,6 @@
       ],
       "comoSeHace": "Ajusta el asiento para que las asas queden a la altura de la mitad del pecho. Con la espalda apoyada y las escápulas juntas, empuja hasta casi estirar los brazos. Vuelve despacio hasta notar estiramiento en el pecho.",
       "anatomia": "Trabaja el pectoral (sobre todo la parte media) con ayuda del deltoides anterior y el tríceps. Es la opción más sencilla para principiantes porque la máquina guía el movimiento.",
-      "animacion": "press-pecho-maquina.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -143,7 +139,6 @@
       ],
       "comoSeHace": "Banco a unos 30°, escápulas juntas y pies firmes. Baja la barra hasta la parte alta del pecho, justo bajo las clavículas, con los codos algo por debajo de los hombros. Empuja hasta estirar los brazos.",
       "anatomia": "Enfatiza la porción clavicular (parte alta del pecho). Hacia 30° es donde más se activa; a 45-60° el trabajo pasa cada vez más al deltoides anterior.",
-      "animacion": "press-inclinado-barra.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -171,7 +166,6 @@
       ],
       "comoSeHace": "Banco a unos 30°, mancuernas a los lados de la parte alta del pecho y codos a unos 45° del cuerpo. Baja hasta notar estiramiento en el pecho y empuja hacia arriba juntándolas un poco. No dejes que la espalda baja se despegue del banco.",
       "anatomia": "Enfatiza la parte alta del pecho (porción clavicular). Con mancuernas se baja un poco más que con barra, lo que estira más el pectoral.",
-      "animacion": "press-inclinado-mancuernas.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -199,7 +193,6 @@
       ],
       "comoSeHace": "Banco a unos 30° colocado para que la barra baje a la parte alta del pecho. Baja controlando hasta rozar bajo las clavículas y empuja sin bloquear los codos. Escápulas juntas todo el movimiento.",
       "anatomia": "Enfatiza la parte alta del pecho (porción clavicular) con ayuda del deltoides anterior y el tríceps. La guía permite centrarse en empujar sin preocuparse del equilibrio.",
-      "animacion": "press-inclinado-multipower.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -226,7 +219,6 @@
       ],
       "comoSeHace": "Ajusta el asiento para que las asas queden a la altura de la parte alta del pecho. Empuja hacia arriba y adelante hasta casi estirar los brazos. Vuelve despacio sin despegar la espalda del respaldo.",
       "anatomia": "Enfatiza la parte alta del pecho (porción clavicular). Ideal para principiantes porque la trayectoria ya viene marcada.",
-      "animacion": "press-inclinado-maquina.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -253,7 +245,6 @@
       ],
       "comoSeHace": "Banco declinado con los pies sujetos. Baja la barra a la parte baja del pecho controlando y empuja hasta estirar los brazos. Pide ayuda para sacar y dejar la barra.",
       "anatomia": "Enfatiza la parte baja del pectoral y usa menos deltoides anterior que el press plano o inclinado.",
-      "animacion": "press-declinado-barra.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -279,7 +270,6 @@
       ],
       "comoSeHace": "Túmbate con las mancuernas arriba y los codos ligeramente flexionados. Abre los brazos en arco hasta notar estiramiento en el pecho, sin bajar los codos por debajo del banco. Vuelve por el mismo arco manteniendo la flexión de codo fija.",
       "anatomia": "Aísla el pectoral: el codo no se mueve, así que el tríceps casi no participa. La tensión es máxima abajo, con el pecho estirado, y casi nula arriba.",
-      "animacion": "aperturas-mancuernas.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -305,7 +295,6 @@
       ],
       "comoSeHace": "Ajusta el asiento para que las asas queden a la altura del pecho. Con los codos ligeramente flexionados, junta las asas delante del pecho apretando. Abre despacio hasta notar estiramiento, sin llevar los brazos más atrás del cuerpo.",
       "anatomia": "Aísla el pectoral mayor sin necesidad del tríceps. A diferencia de las mancuernas, la máquina mantiene tensión durante todo el recorrido.",
-      "animacion": "aperturas-peck-deck.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -331,7 +320,6 @@
       ],
       "comoSeHace": "Poleas altas, da un paso adelante con el torso algo inclinado. Con los codos ligeramente flexionados, baja las manos en arco hasta juntarlas delante de la cadera. Vuelve despacio hasta notar estiramiento.",
       "anatomia": "Al tirar de arriba hacia abajo sigue la dirección de las fibras de la parte media e inferior del pectoral. La polea mantiene la tensión en todo el recorrido.",
-      "animacion": "cruce-poleas.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -357,7 +345,6 @@
       ],
       "comoSeHace": "Poleas bajas, un paso adelante. Con los codos ligeramente flexionados, sube las manos en arco desde las caderas hasta juntarlas a la altura de la barbilla. Baja controlando.",
       "anatomia": "Al tirar de abajo hacia arriba sigue la dirección de las fibras de la parte alta del pectoral (porción clavicular).",
-      "animacion": "cruce-poleas-bajas.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -384,7 +371,6 @@
       ],
       "comoSeHace": "Sujétate en las paralelas con los brazos estirados. Inclina el torso hacia delante y baja hasta que los hombros queden a la altura de los codos. Empuja hasta estirar los brazos sin balancearte.",
       "anatomia": "Con el torso inclinado trabaja sobre todo la parte baja del pecho; con el torso recto se carga más el tríceps. Exige buena movilidad de hombro: no bajes más de lo que te resulte cómodo.",
-      "animacion": "fondos-paralelas.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -412,7 +398,6 @@
       ],
       "comoSeHace": "Manos algo más abiertas que los hombros y cuerpo recto de la cabeza a los talones. Baja hasta que el pecho casi toque el suelo con los codos a unos 45° del cuerpo. Empuja sin que la cadera se hunda; si cuesta, apoya las rodillas.",
       "anatomia": "Trabaja el pectoral, el tríceps y el deltoides anterior como un press de banca, y además obliga al abdomen a mantener el cuerpo recto.",
-      "animacion": "flexiones-peso-corporal.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -438,7 +423,6 @@
       ],
       "comoSeHace": "Túmbate en el banco sujetando una mancuerna con ambas manos sobre el pecho y los codos un poco flexionados. Baja la mancuerna por detrás de la cabeza hasta notar estiramiento en pecho y axilas. Vuelve por el mismo arco hasta encima del pecho.",
       "anatomia": "Mueve el brazo desde detrás de la cabeza hacia delante, función que comparten el pectoral y el dorsal; por eso trabaja ambos. Notarás un estiramiento fuerte en la zona de las axilas.",
-      "animacion": "pullover-mancuerna.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -467,7 +451,6 @@
       ],
       "comoSeHace": "Cuélgate con agarre prono (palmas hacia delante) algo más abierto que los hombros. Baja los hombros y tira llevando los codos hacia las costillas hasta pasar la barbilla por encima de la barra. Baja controlando hasta estirar los brazos.",
       "anatomia": "Trabaja sobre todo el dorsal ancho, el músculo que da anchura a la espalda, junto con el redondo mayor y el bíceps. El trapecio inferior ayuda a bajar los hombros al inicio.",
-      "animacion": "dominadas-barra-fija.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -495,7 +478,6 @@
       ],
       "comoSeHace": "Cuélgate con las palmas mirándote y las manos al ancho de los hombros. Tira llevando los codos hacia abajo y pegados al cuerpo hasta pasar la barbilla. Baja controlando hasta estirar los brazos.",
       "anatomia": "Sigue siendo un ejercicio de dorsal, pero con las palmas hacia ti el bíceps trabaja más que con agarre prono.",
-      "animacion": "dominadas-supinas-barra-fija.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -523,7 +505,6 @@
       ],
       "comoSeHace": "Apoya las rodillas en la plataforma y elige el contrapeso: cuanto más peso, más te ayuda la máquina. Tira llevando los codos hacia las costillas hasta pasar la barbilla por encima del agarre. Baja controlando hasta estirar los brazos.",
       "anatomia": "Trabaja lo mismo que una dominada normal (sobre todo el dorsal ancho) pero con ayuda. Es el paso previo para conseguir dominadas sin asistencia.",
-      "animacion": "dominadas-asistidas-maquina.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -552,7 +533,6 @@
       ],
       "comoSeHace": "Siéntate con los muslos bajo el rodillo y agarra la barra con las palmas hacia delante, algo más abierta que los hombros. Inclínate un poco hacia atrás y baja la barra a la parte alta del pecho llevando los codos hacia las costillas. Sube controlando hasta estirar los brazos.",
       "anatomia": "Trabaja sobre todo el dorsal ancho, con ayuda del redondo mayor, el bíceps y el deltoides posterior. Los estudios muestran que el ancho del agarre cambia poco la activación del dorsal; el agarre prono lo activa algo más que el supino.",
-      "animacion": "jalon-pecho-polea.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -581,7 +561,6 @@
       ],
       "comoSeHace": "Usa el agarre de palmas enfrentadas (triángulo o asas paralelas). Tira llevando los codos hacia abajo y pegados al cuerpo hasta que las manos lleguen al pecho. Sube controlando hasta estirar los brazos y notar el dorsal estirado.",
       "anatomia": "Trabaja el dorsal ancho con un recorrido largo. Suele ser el agarre más cómodo para los hombros y el braquial ayuda bastante al tirar.",
-      "animacion": "jalon-neutro-polea.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -609,7 +588,6 @@
       ],
       "comoSeHace": "Agarra la barra con las palmas hacia ti, al ancho de los hombros. Baja la barra al pecho llevando los codos hacia abajo y pegados al cuerpo. Sube controlando hasta estirar los brazos.",
       "anatomia": "Trabaja el dorsal ancho, pero el bíceps participa más que en el jalón con agarre prono.",
-      "animacion": "jalon-supino-polea.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -637,7 +615,6 @@
       ],
       "comoSeHace": "Polea alta con un asa, un brazo cada vez. Empieza con el brazo estirado arriba y tira llevando el codo hacia la cadera. Vuelve despacio dejando que el hombro suba para estirar el dorsal.",
       "anatomia": "Trabaja el dorsal de un lado cada vez, lo que permite un recorrido más largo y notar mejor el músculo. Útil para corregir diferencias entre lados.",
-      "animacion": "jalon-unilateral-polea.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -664,7 +641,6 @@
       ],
       "comoSeHace": "De pie frente a la polea alta con una barra o cuerda, torso algo inclinado y brazos casi rectos. Lleva la barra en arco desde arriba hasta los muslos sin doblar los codos. Sube controlando hasta notar estiramiento en el dorsal.",
       "anatomia": "Aísla el dorsal porque el codo no se dobla y el bíceps casi no participa. La cabeza larga del tríceps ayuda porque también cruza el hombro.",
-      "animacion": "pullover-polea.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -693,7 +669,6 @@
       ],
       "comoSeHace": "Inclina el torso unos 45° con la espalda recta y las rodillas algo flexionadas. Tira de la barra hacia el ombligo llevando los codos hacia atrás. Baja controlando sin redondear la espalda.",
       "anatomia": "Trabaja el dorsal y toda la zona media de la espalda (trapecio medio y romboides), que juntan las escápulas. Los erectores de la columna trabajan para mantener el torso quieto.",
-      "animacion": "remo-barra-libre.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -722,7 +697,6 @@
       ],
       "comoSeHace": "Apoya una mano y la rodilla del mismo lado en un banco, espalda recta. Tira de la mancuerna llevando el codo hacia la cadera, pegado al cuerpo. Baja hasta estirar el brazo y notar el dorsal estirado.",
       "anatomia": "Con el codo pegado y tirando hacia la cadera trabaja sobre todo el dorsal; si abres el codo, trabaja más la zona alta de la espalda y el deltoides posterior.",
-      "animacion": "remo-mancuerna.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -749,7 +723,6 @@
       ],
       "comoSeHace": "Siéntate con los pies apoyados y las rodillas algo flexionadas. Con el pecho alto, tira del agarre hacia el abdomen juntando las escápulas al final. Vuelve estirando los brazos sin balancear el torso.",
       "anatomia": "Trabaja el dorsal y la zona media de la espalda. Con agarre estrecho y codos pegados se carga más el dorsal; con agarre ancho y codos abiertos, más el trapecio medio, los romboides y el deltoides posterior.",
-      "animacion": "remo-sentado-polea.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -776,7 +749,6 @@
       ],
       "comoSeHace": "Apoya el pecho en el soporte y agarra las asas con los brazos estirados. Tira llevando los codos hacia atrás hasta juntar las escápulas, sin despegar el pecho. Vuelve despacio hasta estirar.",
       "anatomia": "Trabaja el dorsal y la zona media de la espalda. Al tener el pecho apoyado no se carga la zona lumbar y es difícil hacer trampa con el cuerpo.",
-      "animacion": "remo-pecho-apoyado-maquina.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -804,7 +776,6 @@
       ],
       "comoSeHace": "Colócate sobre la barra con el torso inclinado y la espalda recta, o apoya el pecho si la máquina lo tiene. Tira del agarre hacia el abdomen llevando los codos atrás. Baja controlando hasta estirar los brazos.",
       "anatomia": "Trabaja el dorsal y la zona media de la espalda como el remo con barra. Sin apoyo de pecho, los erectores también trabajan para mantener la postura.",
-      "animacion": "remo-t-barra.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -832,7 +803,6 @@
       ],
       "comoSeHace": "Polea a media altura con un asa, un brazo cada vez. Tira llevando el codo hacia la cadera con el torso quieto. Vuelve dejando que el hombro avance un poco para estirar el dorsal.",
       "anatomia": "Trabaja el dorsal de un lado cada vez con tensión constante, lo que ayuda a notar bien el músculo y a equilibrar ambos lados.",
-      "animacion": "remo-unilateral-polea.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -861,7 +831,6 @@
       ],
       "comoSeHace": "Pies al ancho de caderas con la barra sobre la mitad del pie. Agárrala justo fuera de las piernas, pecho alto y espalda recta. Empuja el suelo con las piernas y extiende la cadera manteniendo la barra pegada al cuerpo, y baja con el mismo control.",
       "anatomia": "Trabaja casi todo el cuerpo: glúteo e isquiotibiales extienden la cadera, los erectores mantienen la espalda recta y el dorsal pega la barra al cuerpo. Técnica exigente: mejor aprenderla con alguien que la corrija.",
-      "animacion": "peso-muerto-barra.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -886,7 +855,6 @@
       ],
       "comoSeHace": "Ajusta el banco para que el borde quede justo bajo la cadera. Con los brazos cruzados en el pecho, baja el torso doblando por la cadera y sube hasta quedar en línea con las piernas. No arquees la espalda por encima de esa línea.",
       "anatomia": "Fortalece los erectores de la columna (zona lumbar), el glúteo y los isquiotibiales. Si redondeas un poco la espalda trabajan más los erectores; si la mantienes recta, más el glúteo.",
-      "animacion": "hiperextensiones-banco.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -911,7 +879,6 @@
       ],
       "comoSeHace": "De pie con una mancuerna en cada mano y los brazos estirados. Sube los hombros hacia las orejas en línea recta, sin girarlos. Aguanta un segundo arriba y baja despacio.",
       "anatomia": "Trabaja el trapecio superior, la parte que va del cuello al hombro y que sube las escápulas.",
-      "animacion": "encogimientos-mancuernas.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -936,7 +903,6 @@
       ],
       "comoSeHace": "Sujeta la barra delante de los muslos con los brazos estirados. Sube los hombros hacia las orejas sin doblar los codos. Aguanta un segundo arriba y baja controlando.",
       "anatomia": "Trabaja el trapecio superior. Con barra se suele poder usar más peso que con mancuernas.",
-      "animacion": "encogimientos-barra.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -964,7 +930,6 @@
       ],
       "comoSeHace": "De pie, barra apoyada en la parte alta del pecho y manos algo más abiertas que los hombros. Aprieta glúteos y abdomen y empuja la barra hacia arriba apartando la cabeza, hasta tenerla encima de la cabeza. Baja controlando hasta el pecho.",
       "anatomia": "Trabaja sobre todo el deltoides anterior, con ayuda del tríceps y del deltoides lateral. El abdomen y los glúteos trabajan para que no arquees la espalda.",
-      "animacion": "press-militar-barra.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -991,7 +956,6 @@
       ],
       "comoSeHace": "Sentado con respaldo casi vertical, mancuernas a la altura de las orejas y codos algo por delante del cuerpo. Empuja hacia arriba hasta casi estirar los brazos. Baja controlando sin arquear la espalda.",
       "anatomia": "Trabaja sobre todo el deltoides anterior, con ayuda del deltoides lateral y el tríceps.",
-      "animacion": "press-militar-mancuernas.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1018,7 +982,6 @@
       ],
       "comoSeHace": "Ajusta el asiento para que las asas queden a la altura de los hombros. Con la espalda apoyada, empuja hacia arriba hasta casi estirar los brazos. Baja despacio.",
       "anatomia": "Trabaja el deltoides anterior con ayuda del lateral y del tríceps. Es la forma más sencilla de aprender el empuje vertical.",
-      "animacion": "press-hombro-maquina.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1044,7 +1007,6 @@
       ],
       "comoSeHace": "Sentado, empieza con las mancuernas delante de la cara y las palmas mirándote. Mientras empujas hacia arriba, gira las muñecas hasta que las palmas miren al frente arriba del todo. Baja deshaciendo el giro.",
       "anatomia": "Trabaja el deltoides anterior con un recorrido más largo que el press normal; al abrir los brazos durante el giro participa algo más el deltoides lateral.",
-      "animacion": "press-arnold-mancuernas.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1071,7 +1033,6 @@
       ],
       "comoSeHace": "De pie, mancuernas a los lados y codos ligeramente flexionados. Sube los brazos hacia los lados hasta la altura de los hombros, guiando con los codos. Baja despacio sin balancear el cuerpo.",
       "anatomia": "Aísla el deltoides lateral, la parte que da anchura a los hombros. Si encoges los hombros, el trapecio superior se lleva parte del trabajo.",
-      "animacion": "elevaciones-laterales-mancuernas.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1098,7 +1059,6 @@
       ],
       "comoSeHace": "Polea baja, colócate de lado y agarra el asa con la mano más lejana. Sube el brazo hacia el lado hasta la altura del hombro con el codo ligeramente flexionado. Baja despacio hasta cruzar un poco por delante del cuerpo.",
       "anatomia": "Aísla el deltoides lateral con tensión desde el principio del recorrido. Un estudio de 2025 encontró un crecimiento similar con polea y con mancuernas: elige la que te resulte más cómoda.",
-      "animacion": "elevaciones-laterales-polea.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1125,7 +1085,6 @@
       ],
       "comoSeHace": "Ajusta el asiento para que tus hombros queden alineados con el eje de la máquina. Apoya los brazos en los rodillos y súbelos hacia los lados hasta la altura de los hombros. Baja controlando.",
       "anatomia": "Aísla el deltoides lateral y la máquina evita el balanceo del cuerpo.",
-      "animacion": "elevaciones-laterales-maquina.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1151,7 +1110,6 @@
       ],
       "comoSeHace": "De pie, mancuernas delante de los muslos y codos ligeramente flexionados. Sube los brazos hacia delante hasta la altura de los hombros. Baja despacio sin balancearte.",
       "anatomia": "Aísla el deltoides anterior. Como ya trabaja mucho en todos los press, muchas rutinas no lo necesitan.",
-      "animacion": "elevaciones-frontales-mancuernas.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1180,7 +1138,6 @@
       ],
       "comoSeHace": "Polea a la altura de la cara con cuerda, agarre con los pulgares hacia atrás. Tira hacia la cara separando las manos hacia las orejas, con los codos altos. Vuelve despacio hasta estirar los brazos.",
       "anatomia": "Trabaja el deltoides posterior, la zona media de la espalda y los rotadores externos del hombro (infraespinoso y redondo menor). Ayuda a equilibrar todo el trabajo de empuje y a mantener los hombros sanos.",
-      "animacion": "face-pull-polea.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1207,7 +1164,6 @@
       ],
       "comoSeHace": "Siéntate mirando a la máquina con las asas a la altura de los hombros. Con los brazos casi estirados, ábrelos hacia atrás en arco hasta que queden en línea con el cuerpo. Vuelve despacio sin encoger los hombros.",
       "anatomia": "Aísla el deltoides posterior, la parte de atrás del hombro. La zona media de la espalda ayuda al final del movimiento.",
-      "animacion": "peck-deck-inverso-maquina.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1234,7 +1190,6 @@
       ],
       "comoSeHace": "Inclina el torso casi paralelo al suelo con la espalda recta, sentado o de pie. Con los codos ligeramente flexionados, abre los brazos hacia los lados hasta la altura de los hombros. Baja despacio sin balancearte.",
       "anatomia": "Aísla el deltoides posterior. Usa poco peso: si tiras con la espalda, el trabajo pasa al trapecio y los romboides.",
-      "animacion": "pajaros-mancuernas.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1260,7 +1215,6 @@
       ],
       "comoSeHace": "Agarra la barra con las manos algo más abiertas que los hombros. Súbela pegada al cuerpo guiando con los codos hasta la altura del pecho, con los codos siempre por encima de las manos. Baja despacio.",
       "anatomia": "Trabaja el deltoides lateral y el trapecio superior. Un agarre ancho y no subir por encima del pecho lo hace más cómodo para el hombro.",
-      "animacion": "remo-al-menton-barra-z.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1287,7 +1241,6 @@
       ],
       "comoSeHace": "De pie, barra con agarre supino (palmas hacia delante) al ancho de los hombros. Sube la barra doblando los codos sin moverlos de los costados ni balancear el cuerpo. Baja despacio hasta estirar los brazos.",
       "anatomia": "Trabaja las dos cabezas del bíceps por igual, con ayuda del braquial. Permite mover bastante peso, pero la barra recta puede molestar en las muñecas.",
-      "animacion": "curl-barra.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1314,7 +1267,6 @@
       ],
       "comoSeHace": "Agarra la barra Z por la parte inclinada con las palmas hacia delante. Sube doblando los codos sin despegarlos del cuerpo. Baja despacio hasta estirar los brazos.",
       "anatomia": "Trabaja todo el bíceps y el braquial. La forma de la barra deja la muñeca en una posición más natural que la barra recta.",
-      "animacion": "curl-barra-z.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1341,7 +1293,6 @@
       ],
       "comoSeHace": "De pie, mancuernas a los lados con las palmas mirando al cuerpo. Sube girando la muñeca hasta que la palma mire hacia arriba, sin mover el codo. Baja despacio deshaciendo el giro.",
       "anatomia": "Trabaja todo el bíceps. Girar la palma hacia arriba (supinación) es la otra función del bíceps además de doblar el codo, así que lo trabaja completo.",
-      "animacion": "curl-mancuernas.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1368,7 +1319,6 @@
       ],
       "comoSeHace": "Siéntate en un banco a 45-60° con los brazos colgando por detrás del cuerpo y las palmas al frente. Sube las mancuernas doblando los codos sin adelantarlos. Baja despacio hasta estirar del todo.",
       "anatomia": "Trabaja todo el bíceps. Con el brazo por detrás del cuerpo se estira más la cabeza larga, la parte externa del bíceps, que es la única que cruza el hombro. En un estudio hizo crecer más la parte alta del bíceps, y el curl predicador, la parte cercana al codo.",
-      "animacion": "curl-inclinado-mancuernas.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1395,7 +1345,6 @@
       ],
       "comoSeHace": "Polea baja, colócate de espaldas a ella con un pie adelantado y el brazo estirado por detrás del cuerpo. Dobla el codo manteniéndolo atrás, sin que avance. Baja despacio hasta estirar el brazo por completo.",
       "anatomia": "Activa todo el bíceps, pero al tener el brazo por detrás del cuerpo estira más la cabeza larga (la parte externa del brazo). Ojo: un estudio de 2025 encontró un crecimiento parecido al del curl predicador, así que la ventaja es pequeña.",
-      "animacion": "curl-bayesian-polea.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1422,7 +1371,6 @@
       ],
       "comoSeHace": "Ajusta el asiento para que las axilas queden pegadas al borde del apoyo. Sube doblando los codos sin despegarlos del cojín. Baja despacio hasta casi estirar los brazos.",
       "anatomia": "Trabaja todo el bíceps, sobre todo con el músculo estirado (abajo). Con el brazo por delante del cuerpo se relaja la cabeza larga, por eso se asocia a la cabeza corta (parte interna). Un estudio vio que hace crecer más la parte del bíceps cercana al codo.",
-      "animacion": "curl-predicador-maquina.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1449,7 +1397,6 @@
       ],
       "comoSeHace": "Siéntate en el banco Scott con la parte de atrás de los brazos apoyada y las axilas pegadas al borde. Sube la barra sin despegar los brazos. Baja controlando hasta casi estirar, sin rebotar abajo.",
       "anatomia": "Trabaja todo el bíceps, con más tensión cuando el brazo está estirado. Igual que en máquina, se asocia a la cabeza corta y a la parte del bíceps cercana al codo.",
-      "animacion": "curl-predicador-barra-z.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1475,7 +1422,6 @@
       ],
       "comoSeHace": "Sentado, apoya la parte de atrás del brazo en el interior del muslo. Sube la mancuerna hacia el hombro sin mover el brazo. Baja despacio hasta casi estirar.",
       "anatomia": "Trabaja el bíceps de un brazo cada vez con el brazo delante del cuerpo, igual que el predicador. Ayuda a concentrarse en el músculo sin trampas.",
-      "animacion": "curl-concentrado-mancuerna.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1501,7 +1447,6 @@
       ],
       "comoSeHace": "Túmbate boca abajo en un banco inclinado con los brazos colgando en vertical. Sube la barra doblando los codos sin moverlos hacia delante. Baja despacio hasta estirar.",
       "anatomia": "Trabaja el bíceps con más tensión arriba, cuando el músculo está contraído, al contrario que el curl inclinado.",
-      "animacion": "curl-arana-barra-z.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1527,7 +1472,6 @@
       ],
       "comoSeHace": "De pie, mancuernas a los lados con las palmas mirando al cuerpo. Sube manteniendo las palmas enfrentadas todo el recorrido y los codos pegados. Baja despacio.",
       "anatomia": "Con la palma de lado trabaja más el braquiorradial (antebrazo) y el braquial, el músculo que está debajo del bíceps y que, al crecer, hace el brazo más ancho. El bíceps también participa.",
-      "animacion": "curl-martillo-mancuernas.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1554,7 +1498,6 @@
       ],
       "comoSeHace": "Polea baja con barra recta o Z, agarre con las palmas hacia arriba. Sube doblando los codos sin despegarlos del cuerpo. Baja despacio hasta estirar los brazos.",
       "anatomia": "Trabaja todo el bíceps con tensión constante, también arriba, donde las mancuernas pierden tensión.",
-      "animacion": "curl-polea.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1580,7 +1523,6 @@
       ],
       "comoSeHace": "Agarra la barra con las palmas hacia abajo, al ancho de los hombros. Sube doblando los codos sin mover los brazos ni doblar las muñecas. Baja despacio.",
       "anatomia": "Con la palma hacia abajo el bíceps trabaja menos y se carga más el braquiorradial (la parte alta del antebrazo) y el braquial.",
-      "animacion": "curl-inverso-barra-z.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1607,7 +1549,6 @@
       ],
       "comoSeHace": "Polea alta con cuerda, codos pegados a los costados. Estira los brazos hacia abajo separando los extremos de la cuerda al final. Sube despacio hasta que los antebrazos queden casi paralelos al suelo, sin mover los codos.",
       "anatomia": "Trabaja las tres cabezas del tríceps, sobre todo la lateral (la parte externa, que da forma de herradura) y la medial. La cabeza larga trabaja menos porque, con el brazo pegado al cuerpo, no se estira.",
-      "animacion": "extension-triceps-polea.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1634,7 +1575,6 @@
       ],
       "comoSeHace": "Polea alta con barra recta o en V, agarre con las palmas hacia abajo. Con los codos pegados al cuerpo, empuja la barra hasta estirar los brazos. Sube despacio sin mover los codos.",
       "anatomia": "Trabaja el tríceps, sobre todo las cabezas lateral y medial. Con barra se suele mover algo más de peso que con cuerda.",
-      "animacion": "extension-triceps-barra-polea.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1660,7 +1600,6 @@
       ],
       "comoSeHace": "De espaldas a la polea, con la cuerda detrás de la cabeza y un pie adelantado. Con los codos apuntando al frente, estira los brazos hacia delante y arriba. Vuelve despacio hasta notar estiramiento en la parte de atrás del brazo.",
       "anatomia": "Con los brazos por encima de la cabeza se estira la cabeza larga del tríceps, la más grande y la única que cruza el hombro. Un estudio de 2022 encontró unas 1,4 veces más crecimiento del tríceps que con la extensión en polea normal.",
-      "animacion": "extension-sobre-cabeza-polea.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1686,7 +1625,6 @@
       ],
       "comoSeHace": "Sentado con respaldo, sujeta una mancuerna con ambas manos por encima de la cabeza. Baja la mancuerna por detrás de la cabeza doblando los codos, que apuntan hacia arriba. Sube hasta estirar los brazos.",
       "anatomia": "Igual que en polea, con el brazo por encima de la cabeza la cabeza larga del tríceps trabaja estirada, lo que favorece su crecimiento.",
-      "animacion": "extension-sobre-cabeza-mancuerna.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1712,7 +1650,6 @@
       ],
       "comoSeHace": "Túmbate en un banco con la barra Z sobre la frente y los brazos verticales. Baja la barra hacia la frente o por detrás de la cabeza doblando solo los codos. Sube hasta estirar los brazos sin abrir los codos.",
       "anatomia": "Trabaja las tres cabezas del tríceps. Si bajas la barra por detrás de la cabeza, el brazo queda más inclinado y la cabeza larga se estira más.",
-      "animacion": "press-frances-barra-z.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1739,7 +1676,6 @@
       ],
       "comoSeHace": "Túmbate como en el press de banca con las manos al ancho de los hombros. Baja la barra a la parte baja del pecho con los codos pegados al cuerpo. Empuja hasta estirar los brazos.",
       "anatomia": "Con el agarre estrecho y los codos pegados el tríceps trabaja más que en el press normal. Permite usar mucho peso para el tríceps.",
-      "animacion": "press-cerrado-barra.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1766,7 +1702,6 @@
       ],
       "comoSeHace": "Apoya las rodillas en la plataforma y elige el contrapeso: cuanto más peso, más ayuda. Con el torso recto, baja hasta que los codos formen unos 90°. Empuja hasta estirar los brazos.",
       "anatomia": "Con el torso recto el trabajo se centra en el tríceps; si inclinas el torso hacia delante, trabaja más el pecho.",
-      "animacion": "fondos-asistidos-maquina.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1793,7 +1728,6 @@
       ],
       "comoSeHace": "Apoya las manos en el borde de un banco por detrás de ti y las piernas estiradas o dobladas. Baja la cadera doblando los codos hasta unos 90°. Empuja hasta estirar los brazos; si notas molestia en el hombro, no bajes tanto.",
       "anatomia": "Trabaja el tríceps con el peso del cuerpo. Deja el hombro en una posición forzada, por eso conviene no bajar demasiado.",
-      "animacion": "fondos-banco.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1818,7 +1752,6 @@
       ],
       "comoSeHace": "Polea baja sin agarre o con asa, torso inclinado y brazo pegado al costado. Estira el codo llevando la mano hacia atrás hasta tener el brazo recto. Vuelve despacio sin mover el brazo.",
       "anatomia": "Trabaja el tríceps con más tensión al final, con el brazo estirado y el músculo contraído. La polea mantiene la tensión mejor que la mancuerna.",
-      "animacion": "patada-triceps-polea.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1842,7 +1775,6 @@
       ],
       "comoSeHace": "Sentado, apoya los antebrazos en los muslos con las palmas hacia arriba y las muñecas por fuera de las rodillas. Deja bajar la barra doblando la muñeca y súbela lo más alto posible. Mueve solo la muñeca.",
       "anatomia": "Trabaja los flexores de la muñeca, en la parte interna del antebrazo, que también intervienen en el agarre.",
-      "animacion": "curl-muneca-barra.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1870,7 +1802,6 @@
       ],
       "comoSeHace": "Coge una mancuerna pesada en cada mano con los brazos estirados. Camina con pasos cortos, espalda recta y hombros atrás, durante la distancia o el tiempo indicado. Deja las mancuernas en el suelo doblando las piernas.",
       "anatomia": "Trabaja sobre todo la fuerza de agarre del antebrazo, el trapecio y el abdomen, que mantiene el cuerpo recto mientras caminas.",
-      "animacion": "paseo-granjero-mancuernas.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1898,7 +1829,6 @@
       ],
       "comoSeHace": "Barra apoyada en la parte alta de la espalda, pies al ancho de los hombros y puntas algo abiertas. Baja llevando la cadera atrás y abajo, con las rodillas siguiendo la dirección de las puntas, hasta que los muslos queden al menos paralelos al suelo. Sube empujando con todo el pie y la espalda recta.",
       "anatomia": "Trabaja sobre todo los vastos del cuádriceps, el glúteo mayor y los aductores. El recto femoral (la parte central del cuádriceps que cruza la cadera) crece poco con la sentadilla. Comparada con el hip thrust, hace crecer el glúteo de forma parecida y más el cuádriceps y los aductores.",
-      "animacion": "sentadilla-barra.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1926,7 +1856,6 @@
       ],
       "comoSeHace": "Barra apoyada sobre la parte delantera de los hombros, codos altos. Baja con el torso muy vertical hasta quedar en cuclillas. Sube empujando con todo el pie sin dejar caer los codos.",
       "anatomia": "El torso vertical hace que las rodillas avancen más, así que se carga más el cuádriceps y menos la espalda baja que en la sentadilla trasera.",
-      "animacion": "sentadilla-frontal-barra.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1954,7 +1883,6 @@
       ],
       "comoSeHace": "Barra en la parte alta de la espalda y pies algo adelantados respecto a la barra. Baja con la espalda recta hasta que los muslos queden paralelos al suelo. Sube empujando con todo el pie.",
       "anatomia": "Trabaja el cuádriceps y el glúteo. Con los pies más adelantados se carga más el glúteo; con los pies bajo la barra, más el cuádriceps.",
-      "animacion": "sentadilla-multipower.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -1982,7 +1910,6 @@
       ],
       "comoSeHace": "Sujeta una mancuerna en vertical pegada al pecho. Baja entre las piernas con el torso erguido hasta quedar en cuclillas, con los codos por dentro de las rodillas. Sube empujando con todo el pie.",
       "anatomia": "Trabaja cuádriceps y glúteo. El peso delante ayuda a mantener el torso recto, por eso es ideal para aprender a hacer sentadillas.",
-      "animacion": "sentadilla-goblet-mancuerna.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2009,7 +1936,6 @@
       ],
       "comoSeHace": "Apoya la espalda y los hombros en los cojines con los pies al ancho de los hombros en la plataforma. Baja todo lo que puedas sin despegar la espalda baja. Sube empujando con todo el pie sin bloquear las rodillas.",
       "anatomia": "Trabaja mucho el cuádriceps con la espalda protegida por el respaldo. Bajar profundo aumenta también el trabajo del glúteo.",
-      "animacion": "sentadilla-hack-maquina.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2036,7 +1962,6 @@
       ],
       "comoSeHace": "Siéntate con la espalda bien apoyada y los pies al ancho de las caderas en el centro de la plataforma. Baja hasta que las rodillas formen unos 90° o algo más, sin que la espalda baja se despegue. Empuja con todo el pie sin bloquear las rodillas.",
       "anatomia": "Trabaja cuádriceps y glúteo sin cargar la espalda. Con los pies más bajos en la plataforma se carga más el cuádriceps; más altos, más el glúteo y los isquiotibiales.",
-      "animacion": "prensa-maquina.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2060,7 +1985,6 @@
       ],
       "comoSeHace": "Ajusta el respaldo para que la rodilla quede alineada con el eje de la máquina y el rodillo sobre el tobillo. Estira las piernas por completo y aprieta un segundo arriba. Baja despacio.",
       "anatomia": "Aísla el cuádriceps, incluido el recto femoral, que crece poco con sentadillas y prensa. Reclinar el respaldo hace crecer más el recto femoral.",
-      "animacion": "extension-cuadriceps-maquina.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2087,7 +2011,6 @@
       ],
       "comoSeHace": "Apoya el empeine del pie trasero en un banco y adelanta el otro pie. Baja en vertical hasta que la rodilla trasera casi toque el suelo. Sube empujando con el pie delantero.",
       "anatomia": "Trabaja cuádriceps y glúteo de una pierna cada vez. Con el torso recto se carga más el cuádriceps; inclinándote hacia delante, más el glúteo.",
-      "animacion": "sentadilla-bulgara-mancuernas.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2114,7 +2037,6 @@
       ],
       "comoSeHace": "De pie con una mancuerna en cada mano, da un paso largo adelante. Baja hasta que ambas rodillas formen unos 90° y la rodilla trasera casi toque el suelo. Empuja con el pie delantero para volver.",
       "anatomia": "Trabaja cuádriceps y glúteo de cada pierna por separado y mejora el equilibrio. Pasos más largos cargan más el glúteo.",
-      "animacion": "zancadas-mancuernas.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2141,7 +2063,6 @@
       ],
       "comoSeHace": "Coloca un pie entero sobre un banco o cajón a la altura de la rodilla. Sube empujando solo con esa pierna, sin impulsarte con la de abajo. Baja despacio.",
       "anatomia": "Trabaja cuádriceps y glúteo de una pierna. Cuanto más alto el cajón, más trabaja el glúteo.",
-      "animacion": "subida-banco-mancuernas.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2167,7 +2088,6 @@
       ],
       "comoSeHace": "Ajusta la máquina para que la rodilla quede alineada con el eje y el rodillo sobre el tobillo. Baja el rodillo doblando las rodillas todo lo posible. Vuelve despacio hasta estirar las piernas.",
       "anatomia": "Trabaja los isquiotibiales (parte de atrás del muslo). Sentado, la cadera está doblada y los isquios se estiran más; por eso crecieron más que con el curl tumbado en un estudio (14% frente a 9%).",
-      "animacion": "curl-femoral-sentado-maquina.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2192,7 +2112,6 @@
       ],
       "comoSeHace": "Túmbate boca abajo con las rodillas justo pasado el borde del banco y el rodillo sobre los tobillos. Lleva los talones hacia el glúteo sin levantar la cadera. Baja despacio.",
       "anatomia": "Trabaja los isquiotibiales. Funciona, pero el curl sentado da algo más de crecimiento porque estira más el músculo.",
-      "animacion": "curl-femoral-tumbado-maquina.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2218,7 +2137,6 @@
       ],
       "comoSeHace": "De rodillas con los tobillos sujetos. Con el cuerpo recto de rodillas a cabeza, déjate caer hacia delante lo más lento posible. Frena con las manos al llegar abajo y empújate para volver.",
       "anatomia": "Trabaja los isquiotibiales mientras se alargan frenando la caída. Es muy exigente y se usa también para prevenir lesiones de isquios.",
-      "animacion": "curl-nordico-peso-corporal.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2246,7 +2164,6 @@
       ],
       "comoSeHace": "De pie con la barra delante de los muslos y las rodillas algo flexionadas. Lleva la cadera hacia atrás bajando la barra pegada a las piernas, con la espalda recta, hasta notar estiramiento detrás del muslo. Sube empujando la cadera hacia delante.",
       "anatomia": "Trabaja los isquiotibiales y el glúteo con el músculo muy estirado. Los erectores trabajan para mantener la espalda recta.",
-      "animacion": "peso-muerto-rumano-barra.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2272,7 +2189,6 @@
       ],
       "comoSeHace": "De pie con las mancuernas delante de los muslos y las rodillas algo flexionadas. Lleva la cadera atrás bajando las mancuernas pegadas a las piernas, con la espalda recta, hasta notar estiramiento. Sube apretando el glúteo.",
       "anatomia": "Trabaja isquiotibiales y glúteo igual que con barra, con un peso más fácil de controlar para aprender el gesto.",
-      "animacion": "peso-muerto-rumano-mancuernas.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2298,7 +2214,6 @@
       ],
       "comoSeHace": "Siéntate con los cojines por dentro de las rodillas y las piernas abiertas hasta notar estiramiento. Cierra las piernas apretando y vuelve despacio.",
       "anatomia": "Trabaja los aductores, en la parte interna del muslo. El aductor mayor es un músculo grande que también ayuda en sentadillas y peso muerto.",
-      "animacion": "aduccion-cadera-maquina.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2325,7 +2240,6 @@
       ],
       "comoSeHace": "Apoya la parte alta de la espalda en un banco con la barra sobre la cadera (usa almohadilla). Con los pies al ancho de las caderas, sube la cadera hasta que el torso quede paralelo al suelo y aprieta el glúteo. Baja controlando.",
       "anatomia": "Trabaja sobre todo el glúteo mayor, con más tensión arriba. En un estudio de 2023 hizo crecer el glúteo de forma parecida a la sentadilla, pero apenas trabaja el cuádriceps.",
-      "animacion": "hip-thrust-barra.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2351,7 +2265,6 @@
       ],
       "comoSeHace": "Apoya la espalda alta en el respaldo y coloca el cinturón o rodillo sobre la cadera. Sube la cadera hasta que el torso quede paralelo al suelo y aprieta el glúteo un segundo. Baja controlando.",
       "anatomia": "Trabaja el glúteo mayor como el hip thrust con barra, pero es más fácil de colocar.",
-      "animacion": "hip-thrust-maquina.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2376,7 +2289,6 @@
       ],
       "comoSeHace": "Túmbate boca arriba con las rodillas dobladas y los pies apoyados. Sube la cadera apretando el glúteo hasta formar una línea recta de rodillas a hombros. Baja despacio.",
       "anatomia": "Trabaja el glúteo mayor sin material. Es una buena forma de aprender el gesto del hip thrust.",
-      "animacion": "puente-gluteo-peso-corporal.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2401,7 +2313,6 @@
       ],
       "comoSeHace": "Ponte la tobillera en la polea baja y apóyate en la máquina con el torso algo inclinado. Lleva la pierna hacia atrás estirando la cadera, sin arquear la espalda. Vuelve despacio.",
       "anatomia": "Aísla el glúteo mayor de una pierna. Si arqueas la espalda trabaja la zona lumbar en lugar del glúteo.",
-      "animacion": "patada-gluteo-polea.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2427,7 +2338,6 @@
       ],
       "comoSeHace": "Siéntate con la espalda apoyada y los cojines por fuera de las rodillas. Abre las piernas todo lo posible y aguanta un segundo. Vuelve despacio sin dejar que las placas choquen.",
       "anatomia": "Trabaja el glúteo medio y menor, en la parte lateral de la cadera. Ayudan a estabilizar la pelvis al andar y en las sentadillas.",
-      "animacion": "abduccion-cadera-maquina.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2453,7 +2363,6 @@
       ],
       "comoSeHace": "Coloca los hombros bajo los cojines y la parte delantera del pie en el borde. Con las rodillas estiradas, baja el talón todo lo posible y sube de puntillas lo más alto que puedas. Aguanta un segundo arriba y otro abajo, sin rebotar.",
       "anatomia": "Con la rodilla estirada trabaja sobre todo el gastrocnemio, el músculo que da forma a la pantorrilla. En un estudio de 2023 los gemelos crecieron mucho más de pie (unos 9-12%) que sentado (casi nada).",
-      "animacion": "elevacion-talones-de-pie-maquina.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2478,7 +2387,6 @@
       ],
       "comoSeHace": "Siéntate con las rodillas bajo el cojín y la parte delantera del pie en el borde. Baja el talón todo lo posible y sube de puntillas. Haz pausa arriba y abajo.",
       "anatomia": "Con la rodilla doblada el gastrocnemio se relaja y trabaja sobre todo el sóleo, el músculo que está debajo. Si buscas gemelos más grandes, prioriza la versión de pie.",
-      "animacion": "elevacion-talones-sentado-maquina.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2503,7 +2411,6 @@
       ],
       "comoSeHace": "Siéntate en la prensa con la parte delantera del pie en el borde inferior de la plataforma y las rodillas casi estiradas. Empuja solo con los tobillos y vuelve dejando bajar el talón todo lo posible. No dobles las rodillas.",
       "anatomia": "Con la rodilla estirada trabaja el gastrocnemio igual que la elevación de pie. Buena alternativa si no hay máquina de gemelos.",
-      "animacion": "elevacion-talones-prensa.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2529,7 +2436,6 @@
       ],
       "comoSeHace": "De rodillas frente a la polea alta, sujeta la cuerda junto a la cabeza. Enrolla el tronco llevando el pecho hacia la pelvis, sin mover la cadera. Vuelve despacio estirando el abdomen.",
       "anatomia": "Trabaja el recto abdominal, que flexiona el tronco. La polea permite añadir peso poco a poco como en cualquier otro músculo.",
-      "animacion": "crunch-polea.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2554,7 +2460,6 @@
       ],
       "comoSeHace": "Túmbate boca arriba con las rodillas dobladas y las manos en el pecho o junto a la cabeza sin tirar del cuello. Enrolla el tronco despegando los hombros del suelo. Baja despacio.",
       "anatomia": "Trabaja el recto abdominal. No hace falta subir hasta sentarse: al levantar más, trabajan más los flexores de cadera.",
-      "animacion": "crunch-peso-corporal.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2581,7 +2486,6 @@
       ],
       "comoSeHace": "Cuélgate de la barra con los brazos estirados. Sube las rodillas o las piernas enrollando la pelvis hacia arriba, sin balancearte. Baja despacio.",
       "anatomia": "Trabaja el recto abdominal y los flexores de cadera. El abdomen trabaja de verdad cuando la pelvis se enrolla; si solo subes las piernas, trabajan sobre todo los flexores.",
-      "animacion": "elevacion-piernas-barra-fija.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2607,7 +2511,6 @@
       ],
       "comoSeHace": "Apoya los antebrazos y la espalda en la máquina con las piernas colgando. Sube las rodillas hacia el pecho enrollando la pelvis. Baja despacio sin balancearte.",
       "anatomia": "Trabaja el recto abdominal y los flexores de cadera, con la espalda apoyada y sin depender del agarre.",
-      "animacion": "elevacion-rodillas-maquina.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2634,7 +2537,6 @@
       ],
       "comoSeHace": "Apoya los antebrazos con los codos bajo los hombros y las puntas de los pies. Mantén el cuerpo recto de la cabeza a los talones apretando abdomen y glúteos. Aguanta el tiempo indicado sin que la cadera baje ni suba.",
       "anatomia": "Trabaja el abdomen para que la columna no se mueva (estabilidad), sobre todo el transverso y el recto abdominal.",
-      "animacion": "plancha-peso-corporal.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2661,7 +2563,6 @@
       ],
       "comoSeHace": "Túmbate de lado apoyando el antebrazo con el codo bajo el hombro. Sube la cadera hasta formar una línea recta de la cabeza a los pies. Aguanta el tiempo indicado y cambia de lado.",
       "anatomia": "Trabaja los oblicuos y el cuadrado lumbar, que impiden que el tronco se doble hacia un lado.",
-      "animacion": "plancha-lateral-peso-corporal.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2688,7 +2589,6 @@
       ],
       "comoSeHace": "De rodillas, sujeta la rueda bajo los hombros. Ruédala hacia delante con el abdomen apretado y sin arquear la espalda, hasta donde puedas controlar. Vuelve tirando con el abdomen.",
       "anatomia": "Trabaja el recto abdominal frenando que la espalda se arquee. Es muy intenso: empieza con recorridos cortos.",
-      "animacion": "rueda-abdominal.svg",
       "genero": [
         "hombre",
         "mujer"
@@ -2713,7 +2613,6 @@
       ],
       "comoSeHace": "Ponte de lado a la polea a la altura del pecho y sujeta el asa con ambas manos pegada al pecho. Estira los brazos al frente sin dejar que el tronco gire hacia la polea. Aguanta un segundo y vuelve.",
       "anatomia": "Trabaja los oblicuos y el transverso para evitar que el tronco gire. Es una forma segura de entrenar la estabilidad del abdomen.",
-      "animacion": "pallof-polea.svg",
       "genero": [
         "hombre",
         "mujer"
