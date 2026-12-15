@@ -258,3 +258,51 @@ h2.grupo .tenue { font-weight: 400; }
 }
 
 .boton-plan { background: transparent; border: 1px solid var(--coral); color: var(--claro); white-space: nowrap; }
+
+/* Perfil tipo Instagram */
+.perfil-cabeza { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; position: relative; }
+.perfil-cabeza .crece { flex: 1; min-width: 0; }
+.perfil-nombre { margin: 0; font-size: 22px; overflow-wrap: anywhere; }
+.perfil-cabeza .tenue { margin: 0 0 6px; }
+.avatar { position: relative; width: 84px; height: 84px; border-radius: 50%; background: var(--tarjeta-2); border: 2px solid var(--coral);
+  flex-shrink: 0; display: grid; place-items: center; cursor: pointer; color: var(--tenue); }
+.avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.avatar > svg { width: 46px; height: 46px; }
+.avatar-mas { position: absolute; right: -2px; bottom: -2px; width: 28px; height: 28px; border-radius: 50%; background: var(--coral); color: var(--claro);
+  display: grid; place-items: center; font-size: 18px; font-weight: 700; border: 3px solid var(--fondo); }
+.candado-plan { align-self: flex-start; width: 44px; height: 44px; padding: 10px; border-radius: 12px; background: var(--tarjeta); border: 1px solid var(--coral); color: var(--coral); }
+.candado-plan svg { width: 100%; height: 100%; }
+.candado-plan.activo { font-size: 20px; padding: 0; }
+.perfil-cifras { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--tarjeta); border-radius: var(--radio); margin-bottom: 12px; }
+.perfil-cifras div { display: flex; flex-direction: column; align-items: center; padding: 14px 4px; text-align: center; }
+.perfil-cifras div + div { border-left: 1px solid #2B2B2B; }
+.perfil-cifras b { font-size: 24px; }
+.perfil-cifras span, .mini-cifras span { font-size: 12px; color: var(--tenue); }
+.mini-cifras { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; margin-top: 14px; }
+.mini-cifras div { display: flex; flex-direction: column; }
+.mini-cifras b { font-size: 18px; }
+
+/* Barras de entrenos por semana */
+.barras-area { position: relative; height: 110px; display: flex; align-items: flex-end; gap: 6px; padding-top: 16px; border-bottom: 1px solid #2B2B2B; }
+.barra-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
+.barra { width: 100%; max-width: 26px; background: #5A2020; border-radius: 6px 6px 0 0; min-height: 2px; }
+.barra.cumplida { background: var(--coral); }
+.barra-valor { font-size: 11px; color: var(--tenue); margin-bottom: 2px; }
+.barra-objetivo { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--claro); opacity: .6; }
+.barra-objetivo span { position: absolute; right: 0; top: -16px; font-size: 10px; }
+.barras-etq { display: flex; gap: 6px; margin-top: 4px; }
+.barras-etq span { flex: 1; text-align: center; font-size: 11px; color: var(--tenue); }
+.fila-musculo { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 14px; }
+.fila-musculo span { width: 84px; }
+.fila-musculo b { width: 28px; text-align: right; }
+.pista { flex: 1; height: 10px; background: var(--tarjeta-2); border-radius: 999px; overflow: hidden; }
+.pista div { height: 100%; background: var(--coral); border-radius: 999px; }
+.bloqueado { text-align: center; padding: 6px 0 4px; }
+.bloqueado .candado-grande { width: 54px; height: 54px; }
+
+/* Campos de formulario (cuenta) */
+.campo { display: block; font-size: 14px; color: var(--tenue); margin-bottom: 12px; }
+.campo input, .campo select { margin-top: 4px; color: var(--claro); }
+.con-arroba { display: flex; align-items: center; background: var(--tarjeta-2); border-radius: 10px; margin-top: 4px; }
+.con-arroba span { padding-left: 10px; color: var(--tenue); }
+.con-arroba input { margin: 0; background: transparent; padding-left: 4px; }

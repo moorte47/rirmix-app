@@ -1,7 +1,7 @@
 {
   "_comentario": "Opciones de la app. Cambia valores aquí sin tocar el código.",
   "nombreApp": "RIRMix",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "pestanas": [
     {
       "id": "inicio",
@@ -25,6 +25,11 @@
     }
   ],
   "preguntasBienvenida": [
+    {
+      "id": "cuenta",
+      "texto": "Crea tu cuenta",
+      "tipo": "cuenta"
+    },
     {
       "id": "genero",
       "texto": "¿Cuál es tu género?",
@@ -60,6 +65,19 @@
         "Ganar fuerza",
         "Mantenerme en forma"
       ]
+    },
+    {
+      "id": "diasSemana",
+      "texto": "¿Cuántos días por semana quieres entrenar?",
+      "tipo": "opciones",
+      "opciones": [
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "unidad": "días por semana"
     }
   ],
   "planes": {

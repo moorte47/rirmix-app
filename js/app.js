@@ -122,6 +122,13 @@ function vistaBienvenida() {
       <button class="principal ancho" data-accion="bienvenida-siguiente">Empezar</button></div>`;
   }
   const p = preguntas[pasoBienvenida - 1];
+  if (p.tipo === 'cuenta') {
+    return `<p class="tenue">Paso ${pasoBienvenida} de ${preguntas.length}</p><h1>${esc(p.texto)}</h1>
+      ${camposCuenta(respuestas)}
+      <p id="error" class="tenue" style="color:var(--ambar)"></p>
+      <button class="principal ancho" data-accion="bienvenida-cuenta">Siguiente</button>
+      <p class="tenue" style="margin-top:10px">${esc(textos.cuentaLocal)}</p>`;
+  }
   const control = p.tipo === 'opciones'
     ? p.opciones.map((o) => `<button class="ancho" style="margin-bottom:8px;${respuestas[p.id] === o ? 'background:var(--coral)' : ''}" data-accion="bienvenida-opcion" data-valor="${esc(o)}">${esc(o)}</button>`).join('')
     : `<div class="fila"><input id="resp" type="number" inputmode="numeric" min="${p.min}" max="${p.max}" value="${esc(respuestas[p.id] ?? '')}"><span class="tenue">${esc(p.unidad || '')}</span></div>
@@ -129,6 +136,21 @@ function vistaBienvenida() {
   return `<p class="tenue">Pregunta ${pasoBienvenida} de ${preguntas.length}</p><h1>${esc(p.texto)}</h1>${control}
     <p id="error" class="tenue" style="color:var(--ambar)"></p>
     ${pasoBienvenida > 1 ? '<button class="mini" data-accion="bienvenida-atras">Atrás</button>' : ''}`;
+}
+// Nombre, usuario y correo: en la bienvenida y al editar el perfil.
+function camposCuenta(v) {
+  return `<label class="campo">Tu nombre<input id="c-nombre" autocomplete="name" maxlength="40" value="${esc(v.nombre ?? '')}" placeholder="Marcos García"></label>
+    <label class="campo">Nombre de usuario<div class="con-arroba"><span>@</span><input id="c-usuario" autocomplete="username" autocapitalize="none" maxlength="20" value="${esc(v.usuario ?? '')}" placeholder="marcos.fit"></div></label>
+    <label class="campo">Correo electrónico<input id="c-correo" type="email" inputmode="email" autocomplete="email" autocapitalize="none" maxlength="80" value="${esc(v.correo ?? '')}" placeholder="tu@correo.com"></label>`;
+}
+function leerCuenta() {
+  const nombre = $('#c-nombre').value.trim();
+  const usuario = $('#c-usuario').value.trim().replace(/^@/, '').toLowerCase();
+  const correo = $('#c-correo').value.trim().toLowerCase();
+  if (nombre.length < 2) return { error: 'Escribe tu nombre.' };
+  if (!/^[a-z0-9._]{3,20}$/.test(usuario)) return { error: 'El usuario debe tener de 3 a 20 letras, números, puntos o guiones bajos, sin espacios.' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) return { error: 'Revisa el correo electrónico.' };
+  return { nombre, usuario, correo };
 }
 function avanzarBienvenida() {
   pasoBienvenida++;
@@ -171,7 +193,7 @@ function tarjetaRutina({ nombre, ids, sub, boton, tocar = '' }) {
 const tarjetaPremium = (texto) => `<div class="rutina-card premium">
     <div class="candado-grande" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
     <h3>Plan REMIX</h3><p class="tenue">${esc(texto)}</p>
-    <button class="rc-boton" data-accion="ir" data-tab="perfil">Cámbiate al plan REMIX</button></div>`;
+    <button class="rc-boton" data-accion="ver-planes">Cámbiate al plan REMIX</button></div>`;
 const carrusel = (tarjetas) => `<div class="carrusel">${tarjetas.join('')}</div>`;
 
 // ---------- Rutinas (las que crea el usuario) ----------
@@ -192,7 +214,7 @@ function vistaLibre() {
   if (!puedeCrearRutinaLibre()) tarjetas.push(tarjetaPremium(textos.proDescripcion));
   return `<div class="cabeza-pestana"><h1>Rutinas</h1>
       ${max != null ? `<span class="contador">${limitesActivos() && !estado.pro ? '🔒 ' : ''}${n}/${max} rutinas</span>` : ''}
-      ${estado.pro ? '' : '<button class="mini boton-plan" data-accion="ir" data-tab="perfil">Cámbiate al plan REMIX</button>'}</div>
+      ${estado.pro ? '' : '<button class="mini boton-plan" data-accion="ver-planes">Cámbiate al plan REMIX</button>'}</div>
     ${carrusel(tarjetas)}
     <div class="fila botones-rutina">
       <button class="crece${puedeCrearRutinaLibre() ? ' principal' : ' candado'}" data-accion="nueva-libre">＋ Rutina</button>
@@ -593,12 +615,90 @@ function abrirEjercicio(id, opciones = {}) {
 }
 
 // ---------- Perfil ----------
+// Foto de perfil: se recorta en cuadrado y se guarda pequeña (256 px) en el móvil.
+function leerFoto(archivo) {
+  return new Promise((ok, mal) => {
+    const img = new Image();
+    img.onload = () => {
+      const lado = Math.min(img.width, img.height), t = 256;
+      const c = Object.assign(document.createElement('canvas'), { width: t, height: t });
+      c.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, t, t);
+      URL.revokeObjectURL(img.src); ok(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = mal;
+    img.src = URL.createObjectURL(archivo);
+  });
+}
+const CANDADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+
+// Estadísticas que salen del historial.
+function estadisticas() {
+  const h = estado.historial;
+  const minutos = h.reduce((n, x) => n + (x.duracionMin || 0), 0);
+  const volumen = h.reduce((n, x) => n + x.ejercicios.reduce((m, e) => m + e.series.reduce((k, s) => k + num(s.peso) * num(s.reps), 0), 0), 0);
+  const series = h.reduce((n, x) => n + x.ejercicios.reduce((m, e) => m + e.series.length, 0), 0);
+  // Entrenos de cada una de las últimas 8 semanas (lunes a domingo).
+  const lunes = (f) => { const d = new Date(`${f}T12:00`); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+  const semanas = Array.from({ length: 8 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 7 * (7 - i)); return lunes(d.toISOString().slice(0, 10)); });
+  const porSemana = semanas.map((s) => h.filter((x) => lunes(x.fecha) === s).length);
+  // Series por grupo muscular en los últimos 30 días (para REMIX).
+  const desde = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+  const porGrupo = {};
+  for (const x of h.filter((x) => x.fecha >= desde)) for (const e of x.ejercicios) {
+    const g = ejercicio(e.id)?.musculo || 'Otros';
+    porGrupo[g] = (porGrupo[g] || 0) + e.series.length;
+  }
+  return { entrenos: h.length, horas: minutos / 60, volumen, series, semanas, porSemana, porGrupo };
+}
+function barras(valores, etiquetas, objetivo) {
+  const max = Math.max(...valores, objetivo || 0, 1) * 1.15; // un poco de aire por arriba
+  return `<div class="barras"><div class="barras-area">
+      ${valores.map((v) => `<div class="barra-col"><span class="barra-valor">${v || ''}</span><div class="barra${objetivo && v >= objetivo ? ' cumplida' : ''}" style="height:${(v / max) * 100}%"></div></div>`).join('')}
+      ${objetivo ? `<div class="barra-objetivo" style="bottom:${(objetivo / max) * 100}%"><span>Objetivo ${objetivo}</span></div>` : ''}
+    </div><div class="barras-etq">${etiquetas.map((e) => `<span>${esc(e)}</span>`).join('')}</div></div>`;
+}
+
 function vistaPerfil() {
   const p = estado.perfil || {};
-  return `<h1>Perfil</h1>
-    <div class="tarjeta">${config.preguntasBienvenida.map((q) => `<div class="fila" style="justify-content:space-between"><span class="tenue">${esc(q.texto)}</span><span>${esc(p[q.id] ?? '—')} ${q.unidad && p[q.id] ? esc(q.unidad) : ''}</span></div>`).join('')}
-      <button class="mini" style="margin-top:10px" data-accion="rehacer-bienvenida">Cambiar mis datos</button></div>
-    <h2>Planes</h2>
+  const st = estadisticas();
+  const objetivo = Number(p.diasSemana) || null;
+  const horas = st.horas < 10 ? kg(st.horas) : Math.round(st.horas);
+  const remix = estado.pro || !limitesActivos();
+  const semanasEtq = st.semanas.map((s) => fechaCorta(s).split(' ')[0]);
+  const gruposOrden = Object.entries(st.porGrupo).sort((a, b) => b[1] - a[1]);
+  return `<div class="perfil-cabeza">
+      <label class="avatar" aria-label="Cambiar foto de perfil">
+        ${p.foto ? `<img src="${p.foto}" alt="">` : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>`}
+        <span class="avatar-mas">＋</span><input type="file" id="foto-perfil" accept="image/*" hidden></label>
+      <div class="crece"><h1 class="perfil-nombre">${esc(p.nombre || 'Tu nombre')}</h1>
+        <p class="tenue">@${esc(p.usuario || 'usuario')}</p>
+        <button class="mini" data-accion="editar-perfil">${p.usuario ? 'Editar perfil' : 'Completa tu perfil'}</button></div>
+      <button class="candado-plan${estado.pro ? ' activo' : ''}" data-accion="ver-planes" aria-label="${estado.pro ? 'Tienes el plan REMIX' : 'Cámbiate al plan REMIX'}">${estado.pro ? '✨' : CANDADO}</button>
+    </div>
+    <div class="perfil-cifras">
+      <div><b>${st.entrenos}</b><span>Entrenos</span></div>
+      <div><b>${horas}</b><span>Horas entrenadas</span></div>
+      <div><b>${objetivo ? `${objetivo}×` : '—'}</b><span>Objetivo semanal</span></div>
+    </div>
+
+    <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Estadísticas</h3>
+      <p class="tenue" style="margin-bottom:4px">Entrenos por semana (últimas 8)</p>
+      ${barras(st.porSemana, semanasEtq, objetivo)}
+      <div class="mini-cifras"><div><b>${st.series}</b><span>series</span></div><div><b>${kg(Math.round(st.volumen))}</b><span>kg levantados</span></div>
+        <div><b>${st.entrenos ? Math.round((st.horas * 60) / st.entrenos) : 0}</b><span>min por entreno</span></div></div>
+      <p class="tenue nota">Kg levantados: suma de peso × repeticiones de todas tus series.</p></div>
+
+    <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Estadísticas REMIX</h3>
+      ${remix ? (gruposOrden.length
+        ? `<p class="tenue">Series por músculo en los últimos 30 días</p>${gruposOrden.map(([g, n]) => `<div class="fila-musculo"><span>${esc(g)}</span>
+            <div class="pista"><div style="width:${(n / gruposOrden[0][1]) * 100}%"></div></div><b>${n}</b></div>`).join('')}
+           <p class="tenue nota">Cuenta las series de cada ejercicio en su músculo principal.</p>`
+        : '<p class="tenue">Cuando entrenes, aquí verás cuántas series haces de cada músculo.</p>')
+      : `<div class="bloqueado"><div class="candado-grande">${CANDADO}</div><p>Series por músculo, todo tu historial y más con el plan REMIX.</p>
+          <button class="principal" data-accion="ver-planes">Cámbiate al plan REMIX</button></div>`}
+    </div>
+
+    <h2 id="planes">Planes</h2>
     <div class="tarjeta"><table class="series">
       <tr><th></th><th>Gratis</th><th>REMIX</th></tr>
       <tr><td>Rutinas libres</td><td>${config.planes.gratis.rutinasLibresMax}</td><td>Ilimitadas</td></tr>
@@ -609,12 +709,26 @@ function vistaPerfil() {
         : `<p class="tenue">El pago se conectará más adelante.</p>
            <div class="fila"><input id="codigo-pro" placeholder="Código de amigo"><button class="mini principal" data-accion="canjear">Canjear</button></div>
            <p id="msg-codigo" class="tenue"></p>`}</div>
+    <h2>Mis datos</h2>
+    <div class="tarjeta">${config.preguntasBienvenida.filter((q) => q.tipo !== 'cuenta').map((q) => `<div class="fila" style="justify-content:space-between"><span class="tenue">${esc(q.texto)}</span><span>${esc(p[q.id] ?? '—')} ${q.unidad && p[q.id] ? esc(q.unidad) : ''}</span></div>`).join('')}
+      ${p.correo ? `<div class="fila" style="justify-content:space-between"><span class="tenue">Correo</span><span>${esc(p.correo)}</span></div>` : ''}
+      <button class="mini" style="margin-top:10px" data-accion="rehacer-bienvenida">Cambiar mis datos</button></div>
     <h2>Pruebas</h2>
     <div class="tarjeta interruptor"><span>Desactivar límites del plan gratis</span>
       <input type="checkbox" id="sin-limites" ${estado.sinLimites ? 'checked' : ''}></div>
     <p class="tenue aviso">${esc(textos.avisoDatosLocales)}</p>
     <button class="ancho" style="margin-top:16px;color:var(--ambar);background:transparent" data-accion="borrar-todo">Borrar todos mis datos</button>
     <p class="tenue" style="text-align:center">RIRMix ${esc(config.version)}</p>`;
+}
+function vistaEditarPerfil() {
+  const p = estado.perfil || {};
+  return `${cabecera('Editar perfil')}
+    ${camposCuenta(p)}
+    <label class="campo">Días por semana que quieres entrenar
+      <select id="c-dias">${['2', '3', '4', '5', '6'].map((d) => `<option ${String(p.diasSemana) === d ? 'selected' : ''}>${d}</option>`).join('')}</select></label>
+    <p id="error" class="tenue" style="color:var(--ambar)"></p>
+    <button class="principal ancho" data-accion="guardar-perfil">Guardar</button>
+    <p class="tenue" style="margin-top:10px">${esc(textos.cuentaLocal)}</p>`;
 }
 
 // ---------- Acciones (un solo escuchador para toda la app) ----------
@@ -635,7 +749,19 @@ document.addEventListener('click', (ev) => {
       if (!v || v < p.min || v > p.max) { $('#error').textContent = `Escribe un número entre ${p.min} y ${p.max}.`; return; }
       respuestas[p.id] = v; avanzarBienvenida();
     },
-    'rehacer-bienvenida': () => { pasoBienvenida = 1; respuestas = { ...(estado.perfil || {}) }; abrirCapa(vistaBienvenida()); },
+    'editar-perfil': () => abrirCapa(vistaEditarPerfil()),
+    'guardar-perfil': () => {
+      const c = leerCuenta();
+      if (c.error) { $('#error').textContent = c.error; return; }
+      estado.perfil = { ...(estado.perfil || {}), ...c, diasSemana: $('#c-dias').value }; guardar(); cerrarCapa();
+    },
+    'ver-planes': () => { pestanaActual = 'perfil'; pintar(); $('#planes')?.scrollIntoView({ behavior: 'smooth' }); },
+    'bienvenida-cuenta': () => {
+      const c = leerCuenta();
+      if (c.error) { $('#error').textContent = c.error; return; }
+      Object.assign(respuestas, c); avanzarBienvenida();
+    },
+    'rehacer-bienvenida': () => { pasoBienvenida = config.preguntasBienvenida[0]?.tipo === 'cuenta' ? 2 : 1; respuestas = { ...(estado.perfil || {}) }; abrirCapa(vistaBienvenida()); },
 
     'nueva-libre': () => {
       if (!puedeCrearRutinaLibre()) { pestanaActual = 'perfil'; pintar(); return; }
@@ -755,8 +881,12 @@ document.addEventListener('input', (ev) => {
     if (t.id === 'buscar') { const b = $('#buscar'); b.focus(); b.setSelectionRange(pos, pos); }
   }
 });
-document.addEventListener('change', (ev) => {
+document.addEventListener('change', async (ev) => {
   if (ev.target.id === 'sin-limites') { estado.sinLimites = ev.target.checked; guardar(); }
+  if (ev.target.id === 'foto-perfil' && ev.target.files[0]) {
+    try { estado.perfil = { ...(estado.perfil || {}), foto: await leerFoto(ev.target.files[0]) }; guardar(); pintar(); }
+    catch { alert('No se ha podido leer esa foto. Prueba con otra.'); }
+  }
 });
 
 // ---------- Arranque ----------

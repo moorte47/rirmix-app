@@ -7,5 +7,6 @@
   "avisoDatosLocales": "En esta versión de prueba tus datos se guardan solo en este móvil.",
   "rirPregunta": "RIR: ¿cuántas repeticiones más podrías haber hecho?",
   "avisoSubirPeso": "Has hecho {reps} repeticiones con {peso} kg. El próximo día podrías probar a subir {kg} kg.",
-  "porqueTitulo": "Por qué va aquí"
+  "porqueTitulo": "Por qué va aquí",
+  "cuentaLocal": "De momento tu cuenta se guarda solo en este móvil. Cuando la app tenga servidor, la usarás para entrar desde cualquier móvil."
 }
