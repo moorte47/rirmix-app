@@ -122,6 +122,13 @@ function vistaBienvenida() {
       <button class="principal ancho" data-accion="bienvenida-siguiente">Empezar</button></div>`;
   }
   const p = preguntas[pasoBienvenida - 1];
+  if (p.tipo === 'cuenta') {
+    return `<p class="tenue">Paso ${pasoBienvenida} de ${preguntas.length}</p><h1>${esc(p.texto)}</h1>
+      ${camposCuenta(respuestas)}
+      <p id="error" class="tenue" style="color:var(--ambar)"></p>
+      <button class="principal ancho" data-accion="bienvenida-cuenta">Siguiente</button>
+      <p class="tenue" style="margin-top:10px">${esc(textos.cuentaLocal)}</p>`;
+  }
   const control = p.tipo === 'opciones'
     ? p.opciones.map((o) => `<button class="ancho" style="margin-bottom:8px;${respuestas[p.id] === o ? 'background:var(--coral)' : ''}" data-accion="bienvenida-opcion" data-valor="${esc(o)}">${esc(o)}</button>`).join('')
     : `<div class="fila"><input id="resp" type="number" inputmode="numeric" min="${p.min}" max="${p.max}" value="${esc(respuestas[p.id] ?? '')}"><span class="tenue">${esc(p.unidad || '')}</span></div>
@@ -129,6 +136,21 @@ function vistaBienvenida() {
   return `<p class="tenue">Pregunta ${pasoBienvenida} de ${preguntas.length}</p><h1>${esc(p.texto)}</h1>${control}
     <p id="error" class="tenue" style="color:var(--ambar)"></p>
     ${pasoBienvenida > 1 ? '<button class="mini" data-accion="bienvenida-atras">Atrás</button>' : ''}`;
+}
+// Nombre, usuario y correo: en la bienvenida y al editar el perfil.
+function camposCuenta(v) {
+  return `<label class="campo">Tu nombre<input id="c-nombre" autocomplete="name" maxlength="40" value="${esc(v.nombre ?? '')}" placeholder="Marcos García"></label>
+    <label class="campo">Nombre de usuario<div class="con-arroba"><span>@</span><input id="c-usuario" autocomplete="username" autocapitalize="none" maxlength="20" value="${esc(v.usuario ?? '')}" placeholder="marcos.fit"></div></label>
+    <label class="campo">Correo electrónico<input id="c-correo" type="email" inputmode="email" autocomplete="email" autocapitalize="none" maxlength="80" value="${esc(v.correo ?? '')}" placeholder="tu@correo.com"></label>`;
+}
+function leerCuenta() {
+  const nombre = $('#c-nombre').value.trim();
+  const usuario = $('#c-usuario').value.trim().replace(/^@/, '').toLowerCase();
+  const correo = $('#c-correo').value.trim().toLowerCase();
+  if (nombre.length < 2) return { error: 'Escribe tu nombre.' };
+  if (!/^[a-z0-9._]{3,20}$/.test(usuario)) return { error: 'El usuario debe tener de 3 a 20 letras, números, puntos o guiones bajos, sin espacios.' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) return { error: 'Revisa el correo electrónico.' };
+  return { nombre, usuario, correo };
 }
 function avanzarBienvenida() {
   pasoBienvenida++;
@@ -171,7 +193,7 @@ function tarjetaRutina({ nombre, ids, sub, boton, tocar = '' }) {
 const tarjetaPremium = (texto) => `<div class="rutina-card premium">
     <div class="candado-grande" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
     <h3>Plan REMIX</h3><p class="tenue">${esc(texto)}</p>
-    <button class="rc-boton" data-accion="ir" data-tab="perfil">Cámbiate al plan REMIX</button></div>`;
+    <button class="rc-boton" data-accion="ver-planes">Cámbiate al plan REMIX</button></div>`;
 const carrusel = (tarjetas) => `<div class="carrusel">${tarjetas.join('')}</div>`;
 
 // ---------- Rutinas (las que crea el usuario) ----------
@@ -192,7 +214,7 @@ function vistaLibre() {
   if (!puedeCrearRutinaLibre()) tarjetas.push(tarjetaPremium(textos.proDescripcion));
   return `<div class="cabeza-pestana"><h1>Rutinas</h1>
       ${max != null ? `<span class="contador">${limitesActivos() && !estado.pro ? '🔒 ' : ''}${n}/${max} rutinas</span>` : ''}
-      ${estado.pro ? '' : '<button class="mini boton-plan" data-accion="ir" data-tab="perfil">Cámbiate al plan REMIX</button>'}</div>
+      ${estado.pro ? '' : '<button class="mini boton-plan" data-accion="ver-planes">Cámbiate al plan REMIX</button>'}</div>
     ${carrusel(tarjetas)}
     <div class="fila botones-rutina">
       <button class="crece${puedeCrearRutinaLibre() ? ' principal' : ' candado'}" data-accion="nueva-libre">＋ Rutina</button>
@@ -260,17 +282,18 @@ function activarArrastre() {
 let alElegir = null;
 let filtro = { texto: '', musculo: '', material: '' };
 let catalogoActual = null; // { titulo, ids, paso }
-function abrirCatalogo(titulo, ids, callback, paso = null) {
+// directo: tocar un ejercicio lo elige sin pasar por su ficha (por ejemplo, en Estadísticas).
+function abrirCatalogo(titulo, ids, callback, paso = null, directo = false) {
   alElegir = callback;
   filtro = { texto: '', musculo: '', material: '' };
-  catalogoActual = { titulo, ids, paso };
+  catalogoActual = { titulo, ids, paso, directo };
   abrirCapa(vistaCatalogo(titulo, ids));
 }
 const musculos = (e) => `<span class="chip coral">${esc(e.principal)}</span>${(e.secundarios || []).map((s) => `<span class="chip linea">${esc(s)}</span>`).join('')}`;
 
 // Búsqueda sin importar tildes ni mayúsculas («biceps» encuentra «Bíceps»).
 const normal = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const tarjetaEjercicio = (e) => `<div class="tarjeta ejercicio" data-accion="ficha" data-id="${e.id}"><div class="fila">${anim(e.id)}
+const tarjetaEjercicio = (e) => `<div class="tarjeta ejercicio" data-accion="${catalogoActual?.directo ? 'elegir' : 'ficha'}" data-id="${e.id}"><div class="fila">${anim(e.id)}
   <div class="crece"><h3>${esc(e.nombre)}</h3><p class="tenue" style="margin:0 0 4px">${esc(e.material)}</p>${musculos(e)}</div><span class="flecha">›</span></div></div>`;
 function vistaCatalogo(titulo, ids) {
   const genero = estado.perfil?.genero === 'Mujer' ? 'mujer' : 'hombre';
@@ -593,12 +616,101 @@ function abrirEjercicio(id, opciones = {}) {
 }
 
 // ---------- Perfil ----------
+// Foto de perfil: se recorta en cuadrado y se guarda pequeña (256 px) en el móvil.
+function leerFoto(archivo) {
+  return new Promise((ok, mal) => {
+    const img = new Image();
+    img.onload = () => {
+      const lado = Math.min(img.width, img.height), t = 256;
+      const c = Object.assign(document.createElement('canvas'), { width: t, height: t });
+      c.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, t, t);
+      URL.revokeObjectURL(img.src); ok(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = mal;
+    img.src = URL.createObjectURL(archivo);
+  });
+}
+const CANDADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+
+// Lunes (AAAA-MM-DD) de la semana de una fecha.
+function lunesDe(f) { const d = new Date(`${f}T12:00`); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); }
+// Siempre dos líneas iguales: días arriba y mes abajo («14-20» / «dic»; si cambia de mes, «29-4» / «dic-ene»).
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+function etiquetaSemana(lunes) {
+  const a = new Date(`${lunes}T12:00`), b = new Date(a); b.setDate(a.getDate() + 6);
+  const mes = a.getMonth() === b.getMonth() ? MESES[b.getMonth()] : `${MESES[a.getMonth()]}-${MESES[b.getMonth()]}`;
+  return `${a.getDate()}-${b.getDate()}\n${mes}`;
+}
+// Estadísticas que salen del historial.
+function estadisticas(nSemanas = 8) {
+  const h = estado.historial;
+  const minutos = h.reduce((n, x) => n + (x.duracionMin || 0), 0);
+  const volumen = h.reduce((n, x) => n + x.ejercicios.reduce((m, e) => m + e.series.reduce((k, s) => k + num(s.peso) * num(s.reps), 0), 0), 0);
+  const series = h.reduce((n, x) => n + x.ejercicios.reduce((m, e) => m + e.series.length, 0), 0);
+  const esta = lunesDe(hoy());
+  const semanas = Array.from({ length: nSemanas }, (_, i) => { const d = new Date(`${esta}T12:00`); d.setDate(d.getDate() - 7 * (nSemanas - 1 - i)); return d.toISOString().slice(0, 10); });
+  const porSemana = semanas.map((s) => h.filter((x) => lunesDe(x.fecha) === s).length);
+  return { entrenos: h.length, horas: minutos / 60, volumen, series, semanas, porSemana, estaSemana: porSemana[porSemana.length - 1] };
+}
+// Series por grupo muscular desde hace N días (cuentan en el músculo principal del ejercicio).
+function seriesPorGrupo(dias) {
+  const desde = new Date(Date.now() - dias * 864e5).toISOString().slice(0, 10);
+  const porGrupo = {};
+  for (const x of estado.historial.filter((x) => x.fecha >= desde)) for (const e of x.ejercicios) {
+    const g = ejercicio(e.id)?.musculo || 'Otros';
+    porGrupo[g] = (porGrupo[g] || 0) + e.series.length;
+  }
+  return Object.entries(porGrupo).sort((a, b) => b[1] - a[1]);
+}
+function barras(valores, etiquetas, objetivo) {
+  const max = Math.max(...valores, objetivo || 0, 1) * 1.15; // un poco de aire por arriba
+  return `<div class="barras"><div class="barras-area">
+      ${valores.map((v) => `<div class="barra-col"><span class="barra-valor">${v || ''}</span><div class="barra${objetivo && v >= objetivo ? ' cumplida' : ''}" style="height:${(v / max) * 100}%"></div></div>`).join('')}
+      ${objetivo ? `<div class="barra-objetivo" style="bottom:${(objetivo / max) * 100}%"></div>` : ''}
+    </div><div class="barras-etq">${etiquetas.map((e) => `<span>${esc(e)}</span>`).join('')}</div></div>`;
+}
+const PERIODOS = [[7, 'Semana'], [30, 'Mes'], [182, '6 meses']];
+let periodoRemix = 7;
+function bloqueRemix() {
+  const remix = estado.pro || !limitesActivos();
+  if (!remix) return `<div class="bloqueado"><div class="candado-grande">${CANDADO}</div><p>Series por músculo en la semana, el mes y los 6 meses, con porcentajes, y todo tu historial con el plan REMIX.</p>
+    <button class="principal" data-accion="ver-planes">Cámbiate al plan REMIX</button></div>`;
+  const grupos = seriesPorGrupo(periodoRemix);
+  const total = grupos.reduce((n, [, v]) => n + v, 0);
+  return `<div class="segmentos">${PERIODOS.map(([d, t]) => `<button class="${d === periodoRemix ? 'activo' : ''}" data-accion="periodo-remix" data-d="${d}">${t}</button>`).join('')}</div>
+    ${grupos.length ? `<p class="tenue">${total} series en total</p>${grupos.map(([g, n]) => `<div class="fila-musculo"><span>${esc(g)}</span>
+        <div class="pista"><div style="width:${(n / grupos[0][1]) * 100}%"></div></div><b>${n}</b><em>${Math.round((n / total) * 100)}%</em></div>`).join('')}
+      <p class="tenue nota">Cada serie cuenta en el músculo principal del ejercicio. El porcentaje es sobre todas tus series del periodo.</p>`
+      : '<p class="tenue">No hay series en este periodo.</p>'}`;
+}
+
 function vistaPerfil() {
   const p = estado.perfil || {};
-  return `<h1>Perfil</h1>
-    <div class="tarjeta">${config.preguntasBienvenida.map((q) => `<div class="fila" style="justify-content:space-between"><span class="tenue">${esc(q.texto)}</span><span>${esc(p[q.id] ?? '—')} ${q.unidad && p[q.id] ? esc(q.unidad) : ''}</span></div>`).join('')}
-      <button class="mini" style="margin-top:10px" data-accion="rehacer-bienvenida">Cambiar mis datos</button></div>
-    <h2>Planes</h2>
+  const st = estadisticas();
+  const objetivo = Number(p.diasSemana) || null;
+  return `<div class="perfil-cabeza">
+      <label class="avatar" aria-label="Cambiar foto de perfil">
+        ${p.foto ? `<img src="${p.foto}" alt="">` : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>`}
+        <span class="avatar-mas">＋</span><input type="file" id="foto-perfil" accept="image/*" hidden></label>
+      <div class="crece"><h1 class="perfil-nombre">${esc(p.nombre || 'Tu nombre')}</h1>
+        <p class="tenue">@${esc(p.usuario || 'usuario')}</p>
+        ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ''}
+        <button class="mini" data-accion="editar-perfil">${p.usuario ? 'Editar perfil' : 'Completa tu perfil'}</button></div>
+      <button class="candado-plan${estado.pro ? ' activo' : ''}" data-accion="ver-planes" aria-label="${estado.pro ? 'Tienes el plan REMIX' : 'Cámbiate al plan REMIX'}">${estado.pro ? '✨' : CANDADO}</button>
+    </div>
+    <div class="perfil-cifras">
+      <div><b>${st.entrenos}</b><span>Entrenos</span></div>
+      <div class="${objetivo && st.estaSemana >= objetivo ? 'cumplido' : ''}"><b>${st.estaSemana}${objetivo ? `<small> de ${objetivo}</small>` : ''}</b><span>Esta semana</span></div>
+      <button data-accion="cambiar-objetivo"><b>${objetivo ? `${objetivo}×` : '—'}</b><span>Objetivo semanal ✎</span></button>
+    </div>
+
+    <div class="tarjeta con-titulo tocable" data-accion="abrir-estadisticas" role="button"><h3 class="titulo-rojo">Estadísticas <span class="ir">Ver más ›</span></h3>
+      <p class="tenue" style="margin-bottom:4px">Entrenos por semana${objetivo ? ` · la línea es tu objetivo (${objetivo})` : ''}</p>
+      ${barras(st.porSemana.slice(-5), st.semanas.slice(-5).map(etiquetaSemana), objetivo)}</div>
+
+    <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Estadísticas REMIX</h3>${bloqueRemix()}</div>
+
+    <h2 id="planes">Planes</h2>
     <div class="tarjeta"><table class="series">
       <tr><th></th><th>Gratis</th><th>REMIX</th></tr>
       <tr><td>Rutinas libres</td><td>${config.planes.gratis.rutinasLibresMax}</td><td>Ilimitadas</td></tr>
@@ -609,12 +721,62 @@ function vistaPerfil() {
         : `<p class="tenue">El pago se conectará más adelante.</p>
            <div class="fila"><input id="codigo-pro" placeholder="Código de amigo"><button class="mini principal" data-accion="canjear">Canjear</button></div>
            <p id="msg-codigo" class="tenue"></p>`}</div>
+    <h2>Mis datos</h2>
+    <div class="tarjeta">${config.preguntasBienvenida.filter((q) => q.tipo !== 'cuenta').map((q) => `<div class="fila" style="justify-content:space-between"><span class="tenue">${esc(q.texto)}</span><span>${esc(p[q.id] ?? '—')} ${q.unidad && p[q.id] ? esc(q.unidad) : ''}</span></div>`).join('')}
+      ${p.correo ? `<div class="fila" style="justify-content:space-between"><span class="tenue">Correo</span><span>${esc(p.correo)}</span></div>` : ''}
+      <button class="mini" style="margin-top:10px" data-accion="rehacer-bienvenida">Cambiar mis datos</button></div>
     <h2>Pruebas</h2>
     <div class="tarjeta interruptor"><span>Desactivar límites del plan gratis</span>
       <input type="checkbox" id="sin-limites" ${estado.sinLimites ? 'checked' : ''}></div>
     <p class="tenue aviso">${esc(textos.avisoDatosLocales)}</p>
     <button class="ancho" style="margin-top:16px;color:var(--ambar);background:transparent" data-accion="borrar-todo">Borrar todos mis datos</button>
     <p class="tenue" style="text-align:center">RIRMix ${esc(config.version)}</p>`;
+}
+// Pantalla de Estadísticas: entrenos por semana (12 semanas) y gráfica de cualquier ejercicio.
+let ejercicioStats = null;
+function vistaEstadisticas() {
+  const p = estado.perfil || {};
+  const objetivo = Number(p.diasSemana) || null;
+  const st = estadisticas(12);
+  const hechos = [...new Set([...estado.historial].reverse().flatMap((h) => h.ejercicios.map((e) => e.id)))].filter(ejercicio);
+  let graf = '';
+  if (ejercicioStats) {
+    const veces = vecesEjercicio(ejercicioStats);
+    const { visibles, ocultas, limite } = filtrarPorPlan(veces);
+    graf = `<div class="tarjeta con-titulo"><h3 class="titulo-rojo">${esc(ejercicio(ejercicioStats).nombre)}</h3>
+      <p class="tenue" style="margin-bottom:0">Peso de tu mejor serie (kg)</p>${graficaPeso(visibles)}${avisoPlan(ocultas, limite, 'entrenos')}
+      ${tablaRecords(veces)}
+      <button class="mini" data-accion="progresion" data-id="${ejercicioStats}">Ver ejercicio completo ›</button></div>`;
+  }
+  return `${cabecera('Estadísticas', 'cerrar-estadisticas', '‹')}
+    <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Entrenos por semana</h3>
+      ${objetivo ? `<p class="tenue" style="margin-bottom:4px">La línea es tu objetivo: ${objetivo} por semana. En rojo, las semanas que lo cumples.</p>` : ''}
+      <div class="barras-ancho">${barras(st.porSemana, st.semanas.map(etiquetaSemana), objetivo)}</div>
+      <div class="mini-cifras"><div><b>${st.entrenos}</b><span>entrenos</span></div><div><b>${st.series}</b><span>series</span></div>
+        <div><b>${kg(Math.round(st.volumen))}</b><span>kg levantados</span></div></div>
+      <p class="tenue nota">Últimas 12 semanas, de lunes a domingo. Kg levantados: suma de peso × repeticiones de todas tus series.</p></div>
+    <h2>Gráfica por ejercicio</h2>
+    <button class="principal ancho" data-accion="buscar-ej-stats">🔍 Buscar ejercicio</button>
+    ${hechos.length ? `<div class="chips-ejercicios">${hechos.slice(0, 12).map((id) => `<button class="chip${id === ejercicioStats ? ' coral' : ' linea'}" data-accion="ej-stats" data-id="${id}">${esc(ejercicio(id).nombre)}</button>`).join('')}</div>` : ''}
+    ${graf || '<p class="tenue" style="margin-top:10px">Elige un ejercicio para ver cómo ha subido tu peso.</p>'}`;
+}
+function abrirEstadisticas() { abrirCapa(vistaEstadisticas()); }
+function vistaObjetivo() {
+  const actual = String(estado.perfil?.diasSemana || '');
+  return `${cabecera('Objetivo semanal')}<h1>¿Cuántos días por semana quieres entrenar?</h1>
+    ${['2', '3', '4', '5', '6'].map((d) => `<button class="ancho" style="margin-bottom:8px;${actual === d ? 'background:var(--coral)' : ''}" data-accion="elegir-objetivo" data-d="${d}">${d} días</button>`).join('')}`;
+}
+function vistaEditarPerfil() {
+  const p = estado.perfil || {};
+  return `${cabecera('Editar perfil')}
+    ${camposCuenta(p)}
+    <label class="campo">Biografía <span class="contador-bio" id="c-bio-n">${(p.bio || '').length}/150</span>
+      <textarea id="c-bio" maxlength="150" rows="3" placeholder="Cuéntale a la gente cómo entrenas">${esc(p.bio || '')}</textarea></label>
+    <label class="campo">Días por semana que quieres entrenar
+      <select id="c-dias">${['2', '3', '4', '5', '6'].map((d) => `<option ${String(p.diasSemana) === d ? 'selected' : ''}>${d}</option>`).join('')}</select></label>
+    <p id="error" class="tenue" style="color:var(--ambar)"></p>
+    <button class="principal ancho" data-accion="guardar-perfil">Guardar</button>
+    <p class="tenue" style="margin-top:10px">${esc(textos.cuentaLocal)}</p>`;
 }
 
 // ---------- Acciones (un solo escuchador para toda la app) ----------
@@ -635,7 +797,29 @@ document.addEventListener('click', (ev) => {
       if (!v || v < p.min || v > p.max) { $('#error').textContent = `Escribe un número entre ${p.min} y ${p.max}.`; return; }
       respuestas[p.id] = v; avanzarBienvenida();
     },
-    'rehacer-bienvenida': () => { pasoBienvenida = 1; respuestas = { ...(estado.perfil || {}) }; abrirCapa(vistaBienvenida()); },
+    'editar-perfil': () => abrirCapa(vistaEditarPerfil()),
+    'cambiar-objetivo': () => abrirCapa(vistaObjetivo()),
+    'elegir-objetivo': () => { estado.perfil = { ...(estado.perfil || {}), diasSemana: d.d }; guardar(); cerrarCapa(); },
+    'abrir-estadisticas': abrirEstadisticas,
+    'cerrar-estadisticas': cerrarCapa,
+    'ej-stats': () => { ejercicioStats = d.id; abrirEstadisticas(); },
+    'buscar-ej-stats': () => {
+      volverDelCatalogo = abrirEstadisticas;
+      abrirCatalogo('Buscar ejercicio', null, (id) => { ejercicioStats = id; abrirEstadisticas(); }, null, true);
+    },
+    'periodo-remix': () => { periodoRemix = Number(d.d); pintar(); },
+    'guardar-perfil': () => {
+      const c = leerCuenta();
+      if (c.error) { $('#error').textContent = c.error; return; }
+      estado.perfil = { ...(estado.perfil || {}), ...c, bio: $('#c-bio').value.trim().slice(0, 150), diasSemana: $('#c-dias').value }; guardar(); cerrarCapa();
+    },
+    'ver-planes': () => { pestanaActual = 'perfil'; pintar(); $('#planes')?.scrollIntoView({ behavior: 'smooth' }); },
+    'bienvenida-cuenta': () => {
+      const c = leerCuenta();
+      if (c.error) { $('#error').textContent = c.error; return; }
+      Object.assign(respuestas, c); avanzarBienvenida();
+    },
+    'rehacer-bienvenida': () => { pasoBienvenida = config.preguntasBienvenida[0]?.tipo === 'cuenta' ? 2 : 1; respuestas = { ...(estado.perfil || {}) }; abrirCapa(vistaBienvenida()); },
 
     'nueva-libre': () => {
       if (!puedeCrearRutinaLibre()) { pestanaActual = 'perfil'; pintar(); return; }
@@ -725,7 +909,7 @@ document.addEventListener('click', (ev) => {
       guardar(); acabarEntreno(); pestanaActual = 'inicio'; cerrarCapa();
     },
 
-    progresion: () => abrirEjercicio(d.id, { volver: entreno && !$('#capa').hidden ? refrescarEntreno : null }),
+    progresion: () => abrirEjercicio(d.id, { volver: b.closest('#capa') && $('[data-accion=cerrar-estadisticas]') ? abrirEstadisticas : (entreno && !$('#capa').hidden ? refrescarEntreno : null) }),
 
     canjear: () => {
       const c = $('#codigo-pro').value.trim().toUpperCase();
@@ -744,6 +928,7 @@ document.addEventListener('click', (ev) => {
 // Cambios en campos de texto
 document.addEventListener('input', (ev) => {
   const t = ev.target;
+  if (t.id === 'c-bio') { $('#c-bio-n').textContent = `${t.value.length}/150`; return; }
   if (t.dataset.campo && entreno) {
     entreno.ejercicios[Number(t.dataset.i)].series[Number(t.dataset.j)][t.dataset.campo] = t.value;
     guardarEntreno();
@@ -755,8 +940,12 @@ document.addEventListener('input', (ev) => {
     if (t.id === 'buscar') { const b = $('#buscar'); b.focus(); b.setSelectionRange(pos, pos); }
   }
 });
-document.addEventListener('change', (ev) => {
+document.addEventListener('change', async (ev) => {
   if (ev.target.id === 'sin-limites') { estado.sinLimites = ev.target.checked; guardar(); }
+  if (ev.target.id === 'foto-perfil' && ev.target.files[0]) {
+    try { estado.perfil = { ...(estado.perfil || {}), foto: await leerFoto(ev.target.files[0]) }; guardar(); pintar(); }
+    catch { alert('No se ha podido leer esa foto. Prueba con otra.'); }
+  }
 });
 
 // ---------- Arranque ----------
