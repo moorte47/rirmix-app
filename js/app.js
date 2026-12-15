@@ -399,7 +399,7 @@ function vistaEntreno() {
         <table class="series"><tr><th>Serie</th><th>Kg</th><th>Reps</th><th>RIR</th><th></th></tr>
         ${e.series.map((s, j) => `<tr class="${s.hecha ? 'hecha' : ''}"><td>${j + 1}</td>
           <td><input inputmode="decimal" data-campo="peso" data-i="${i}" data-j="${j}" value="${esc(s.peso)}"></td>
-          <td><input inputmode="numeric" data-campo="reps" data-i="${i}" data-j="${j}" value="${esc(s.reps)}"></td>
+          <td><input inputmode="numeric" data-campo="reps" data-rueda readonly data-i="${i}" data-j="${j}" value="${esc(s.reps)}" aria-label="Repeticiones"></td>
           <td><input inputmode="numeric" data-campo="rir" data-i="${i}" data-j="${j}" value="${esc(s.rir)}" placeholder="${e.rir != null && e.rir !== '' ? esc(e.rir) : ''}" aria-label="RIR"></td>
           <td><button class="check" data-accion="serie-hecha" data-i="${i}" data-j="${j}" aria-label="Serie hecha">✓</button></td></tr>`).join('')}
         </table>
@@ -608,8 +608,58 @@ function abrirVisor(id) {
   v.addEventListener('click', (ev) => { if (ev.target === v) cerrarVisor(); });
   document.body.appendChild(v);
 }
+// Rueda para elegir las repeticiones (1-20) sin sacar el teclado. «Escribir a mano» abre el teclado.
+const RUEDA_ALTO = 44, RUEDA_MAX = 20;
+let ruedaInput = null;
+function abrirRueda(input) {
+  cerrarRueda();
+  ruedaInput = input;
+  const actual = num(input.value) || num(input.placeholder) || 10;
+  const r = document.createElement('div');
+  r.id = 'rueda';
+  r.innerHTML = `<div class="rueda-hoja" role="dialog" aria-label="Elegir repeticiones">
+      <p class="rueda-titulo">Repeticiones</p>
+      <div class="rueda-marco"><div class="rueda-lista" tabindex="0">
+        ${Array.from({ length: RUEDA_MAX }, (_, k) => `<div class="rueda-num" data-n="${k + 1}">${k + 1}</div>`).join('')}
+      </div><div class="rueda-sel" aria-hidden="true"></div></div>
+      <button class="principal ancho" data-accion="rueda-listo">Listo</button>
+      <button class="rueda-manual" data-accion="rueda-manual">Escribir a mano</button>
+    </div>`;
+  r.addEventListener('click', (ev) => { if (ev.target === r) cerrarRueda(); });
+  document.body.appendChild(r);
+  const lista = r.querySelector('.rueda-lista');
+  const marcar = () => {
+    const n = ruedaValor();
+    lista.querySelectorAll('.rueda-num').forEach((el) => el.classList.toggle('activo', Number(el.dataset.n) === n));
+  };
+  lista.addEventListener('scroll', marcar, { passive: true });
+  // Tocar un número lo centra.
+  lista.addEventListener('click', (ev) => {
+    const el = ev.target.closest('.rueda-num');
+    if (el) lista.scrollTo({ top: (Number(el.dataset.n) - 1) * RUEDA_ALTO, behavior: 'smooth' });
+  });
+  lista.scrollTop = (Math.min(Math.max(actual, 1), RUEDA_MAX) - 1) * RUEDA_ALTO;
+  marcar();
+}
+function ruedaValor() {
+  const lista = $('#rueda .rueda-lista');
+  return lista ? Math.min(RUEDA_MAX, Math.max(1, Math.round(lista.scrollTop / RUEDA_ALTO) + 1)) : null;
+}
+function cerrarRueda() { $('#rueda')?.remove(); ruedaInput = null; }
+function ponerReps(input, valor) {
+  input.value = valor;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+document.addEventListener('click', (ev) => {
+  const t = ev.target;
+  if (t.matches?.('input[data-rueda][readonly]')) { ev.preventDefault(); t.blur(); abrirRueda(t); }
+});
+// Al salir del modo «a mano», el campo vuelve a abrir la rueda la próxima vez.
+document.addEventListener('focusout', (ev) => {
+  if (ev.target.matches?.('input[data-rueda]')) ev.target.readOnly = true;
+});
 function cerrarVisor() { $('#visor')?.remove(); }
-document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cerrarVisor(); });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { cerrarVisor(); cerrarRueda(); } });
 function abrirEjercicio(id, opciones = {}) {
   pantallaEj = { id, pestana: 'ejercicio', volver: null, elegir: false, paso: null, ...opciones };
   abrirCapa(vistaPantallaEj());
@@ -787,6 +837,8 @@ document.addEventListener('click', (ev) => {
   const acciones = {
     ir: () => { pestanaActual = d.tab; pintar(); },
     cerrar: cerrarCapa,
+    'rueda-listo': () => { const inp = ruedaInput, n = ruedaValor(); cerrarRueda(); if (inp && n) ponerReps(inp, n); },
+    'rueda-manual': () => { const inp = ruedaInput; cerrarRueda(); if (inp) { inp.readOnly = false; inp.focus(); inp.select?.(); } },
 
     'bienvenida-siguiente': avanzarBienvenida,
     'bienvenida-atras': () => { pasoBienvenida--; abrirCapa(vistaBienvenida()); },

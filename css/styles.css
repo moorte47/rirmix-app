@@ -328,3 +328,17 @@ h2.grupo .tenue { font-weight: 400; }
 /* Etiquetas de semana: siempre exactamente dos líneas, sin cortes */
 .barras-etq span { white-space: pre; overflow: visible; min-width: 0; letter-spacing: -.01em; }
 .barras-ancho .barras-etq span { font-size: 8.5px; }
+
+/* Rueda de repeticiones */
+#rueda { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; }
+.rueda-hoja { width: 100%; max-width: 480px; background: var(--tarjeta); border-radius: 18px 18px 0 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; animation: subir .18s ease-out; }
+@keyframes subir { from { transform: translateY(40px); opacity: 0; } }
+.rueda-titulo { margin: 0; text-align: center; color: var(--tenue); font-size: 14px; }
+.rueda-marco { position: relative; height: 220px; }
+.rueda-lista { height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; padding: 88px 0; box-sizing: border-box; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); }
+.rueda-lista::-webkit-scrollbar { display: none; }
+.rueda-num { height: 44px; line-height: 44px; text-align: center; font-size: 22px; color: var(--tenue); scroll-snap-align: center; cursor: pointer; transition: color .1s, font-size .1s; }
+.rueda-num.activo { color: var(--claro); font-size: 30px; font-weight: 700; }
+.rueda-sel { position: absolute; left: 20%; right: 20%; top: 88px; height: 44px; border-top: 2px solid var(--coral); border-bottom: 2px solid var(--coral); pointer-events: none; }
+.rueda-manual { background: none; border: none; color: var(--tenue); font-size: 13px; text-decoration: underline; padding: 4px; align-self: center; }
