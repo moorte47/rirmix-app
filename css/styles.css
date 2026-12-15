@@ -325,3 +325,6 @@ h2.grupo .tenue { font-weight: 400; }
 .campo textarea { display: block; width: 100%; margin-top: 4px; font: inherit; color: var(--claro); background: var(--tarjeta-2); border: 1px solid transparent; border-radius: 10px; padding: 10px; resize: vertical; }
 .campo textarea:focus { outline: none; border-color: var(--coral); }
 .contador-bio { float: right; font-size: 12px; }
+/* Etiquetas de semana: siempre exactamente dos líneas, sin cortes */
+.barras-etq span { white-space: pre; overflow: visible; min-width: 0; letter-spacing: -.01em; }
+.barras-ancho .barras-etq span { font-size: 8.5px; }

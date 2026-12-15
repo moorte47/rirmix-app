@@ -632,14 +632,14 @@ function leerFoto(archivo) {
 }
 const CANDADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 
-// Estadísticas que salen del historial.
 // Lunes (AAAA-MM-DD) de la semana de una fecha.
 function lunesDe(f) { const d = new Date(`${f}T12:00`); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); }
-// «14-20 dic» (o «29 dic-4 ene» si cambia de mes).
+// Siempre dos líneas iguales: días arriba y mes abajo («14-20» / «dic»; si cambia de mes, «29-4» / «dic-ene»).
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 function etiquetaSemana(lunes) {
   const a = new Date(`${lunes}T12:00`), b = new Date(a); b.setDate(a.getDate() + 6);
-  const mes = (d) => d.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '');
-  return a.getMonth() === b.getMonth() ? `${a.getDate()}-${b.getDate()}\n${mes(b)}` : `${a.getDate()} ${mes(a)}-\n${b.getDate()} ${mes(b)}`;
+  const mes = a.getMonth() === b.getMonth() ? MESES[b.getMonth()] : `${MESES[a.getMonth()]}-${MESES[b.getMonth()]}`;
+  return `${a.getDate()}-${b.getDate()}\n${mes}`;
 }
 // Estadísticas que salen del historial.
 function estadisticas(nSemanas = 8) {
