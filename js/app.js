@@ -382,13 +382,6 @@ function ultimaSesion(id) {
   return null;
 }
 const ultimaVez = (id) => ultimaSesion(id)?.series || [];
-// «Última vez · 13 dic: 60 × 10 RIR 1 · 57,5 × 9 RIR 1»
-function textoUltimaVez(id) {
-  const u = ultimaSesion(id);
-  if (!u) return 'Primera vez con este ejercicio';
-  const serie = (x) => `${x.peso ? `${kg(x.peso)} × ` : ''}${x.reps}${vacio(x.rir) ? '' : ` RIR ${x.rir}`}`;
-  return `Última vez · ${fechaCorta(u.fecha)}: ${u.series.map(serie).join(' · ')}`;
-}
 // Descanso de cada ejercicio: el que elegiste tú (se recuerda para la próxima vez), o el de la rutina, o el normal.
 const descansoDe = (e) => estado.descansos?.[e.id] ?? e.descanso ?? config.descansoPorDefectoSegundos;
 const mmss = (seg) => `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`;
@@ -434,6 +427,7 @@ function empezarEntreno(nombre, ejercicios) {
 function abrirEntreno() { abrirCapa(vistaEntreno()); ajustarNotas(); pintarDescanso(); }
 function vistaEntreno() {
   return `${cabecera(entreno.nombre, 'minimizar-entreno', '⌄')}
+    <div class="resumen-entreno">${resumenEntreno()}</div>
     <p class="tenue guardado">✓ Se guarda solo. Puedes cerrar la app y seguir luego.</p>
     ${entreno.ejercicios.map((e, i) => {
       const ej = ejercicio(e.id);
@@ -444,7 +438,7 @@ function vistaEntreno() {
           <div class="anim-toque" data-accion="ver-anim" data-id="${e.id}" role="button" aria-label="Ver la animación a pantalla completa">${anim(e.id)}</div>
           <div class="crece"><h3 class="ej-rojo" data-accion="abrir-ej-entreno" data-id="${e.id}" role="button">${esc(ej?.nombre || e.id)}</h3>
           ${e.repeticiones ? `<p class="tenue objetivo-ej">Objetivo: ${esc(e.repeticiones)} reps · RIR ${esc(e.rir)}</p>` : ''}
-          <p class="ultima-vez">${esc(textoUltimaVez(e.id))}</p></div></div>
+</div></div>
         <div class="fila ej-extras">
           <button class="chip-descanso" data-accion="descanso-ej" data-i="${i}">⏱ Descanso ${mmss(descansoDe(e))}</button>
         </div>
@@ -470,6 +464,21 @@ function vistaEntreno() {
     <button class="ancho peligro" style="margin-top:10px" data-accion="descartar-entreno">Descartar entreno</button>
     <div id="zona-descanso"></div><div style="height:80px"></div>`;
 }
+// Arriba del entreno: duración (corre sola), volumen (kg × reps de las series hechas) y series hechas.
+function resumenEntreno() {
+  const hechas = entreno.ejercicios.flatMap((e) => e.series.filter((x) => x.hecha));
+  const volumen = hechas.reduce((n, x) => n + num(x.peso) * num(x.reps), 0);
+  const seg = Math.max(0, Math.floor((Date.now() - entreno.inicio) / 1000));
+  const h = Math.floor(seg / 3600), m = Math.floor((seg % 3600) / 60), ss = String(seg % 60).padStart(2, '0');
+  const dur = h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+  return `<div><span>Duración</span><b id="duracion-entreno">${dur}</b></div>
+    <div><span>Volumen</span><b>${kg(volumen).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} kg</b></div>
+    <div><span>Series</span><b>${hechas.length}</b></div>`;
+}
+setInterval(() => {
+  const z = $('.resumen-entreno');
+  if (z && entreno && !$('#capa').hidden) z.innerHTML = resumenEntreno();
+}, 1000);
 function pintarDescanso() {
   const zona = $('#zona-descanso');
   const resto = Math.max(0, Math.round((temporizador.fin - Date.now()) / 1000));
@@ -1041,7 +1050,7 @@ document.addEventListener('click', (ev) => {
       s.hecha = !s.hecha;
       // Sin escribir nada, la serie vale lo mismo que la última vez (lo que sale en gris).
       if (s.hecha) for (const c of ['peso', 'reps', 'rir']) {
-        if (vacio(s[c]) && !vacio(s.ant?.[c])) s[c] = s.ant[c];
+        if (vacio(s[c]) && !vacio(s.ant?.[c])) s[c] = c === 'peso' ? kg(num(s.ant[c])) : s.ant[c];
         else if (c === 'rir' && vacio(s[c])) { const objetivo = entreno.ejercicios[Number(d.i)].rir; if (!vacio(objetivo)) s[c] = objetivo; }
       }
       if (s.hecha) { const seg = descansoDe(entreno.ejercicios[Number(d.i)]); if (seg > 0) iniciarDescanso(seg); }

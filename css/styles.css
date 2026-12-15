@@ -346,7 +346,6 @@ h2.grupo .tenue { font-weight: 400; }
 /* Tarjeta de ejercicio en el entreno */
 .ej-rojo { color: var(--coral); cursor: pointer; margin: 0; }
 .objetivo-ej { margin: 2px 0 0; font-size: 13px; }
-.ultima-vez { margin: 4px 0 0; font-size: 13px; color: var(--claro); opacity: .8; line-height: 1.35; }
 .anim-toque { cursor: pointer; flex: 0 0 auto; }
 .ej-extras { margin-top: 10px; gap: 8px; flex-wrap: wrap; }
 .chip-descanso { background: var(--tarjeta-2); border: 1px solid var(--coral); color: var(--claro); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
@@ -371,3 +370,9 @@ h2.grupo .tenue { font-weight: 400; }
 .reordenar .asa { font-size: 24px; padding: 10px 6px 10px 14px; }
 .arrastrando { box-shadow: 0 8px 24px rgba(0,0,0,.6); transform: scale(1.02); }
 .reordenar .anim { font-size: 10px; }
+
+.resumen-entreno { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--fondo); padding: 8px 0 10px; margin-bottom: 4px; border-bottom: 1px solid #2a2a2a; }
+.resumen-entreno div { display: flex; flex-direction: column; }
+.resumen-entreno span { color: var(--tenue); font-size: 12px; }
+.resumen-entreno b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.resumen-entreno div:nth-child(1) b { color: var(--coral); }
