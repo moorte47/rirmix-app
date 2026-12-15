@@ -88,6 +88,7 @@ function figura(mapa, x, { principales, secundarias }) {
 }
 
 export function svgCuerpo(zonas, etiqueta = '') {
-  return `<svg class="cuerpo" viewBox="0 0 200 244" role="img" aria-label="${etiqueta}">
-    ${figura(DELANTE, 52, zonas)}${figura(DETRAS, 148, zonas)}</svg>`;
+  // Figuras juntas y sin márgenes para que el cuerpo se vea lo más grande posible.
+  return `<svg class="cuerpo" viewBox="6 4 188 236" preserveAspectRatio="none" role="img" aria-label="${etiqueta}">
+    ${figura(DELANTE, 52, zonas)}${figura(DETRAS, 146, zonas)}</svg>`;
 }

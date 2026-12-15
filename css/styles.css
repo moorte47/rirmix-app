@@ -211,7 +211,7 @@ h2.grupo .tenue { font-weight: 400; }
 }
 .carrusel::-webkit-scrollbar { display: none; }
 .rutina-card {
-  flex: 0 0 64%; max-width: 280px; min-height: 340px; scroll-snap-align: start;
+  flex: 0 0 80%; max-width: 340px; min-height: 340px; scroll-snap-align: start;
   background: var(--tarjeta); border: 1px solid #2B2B2B; border-radius: 18px; padding: 14px 12px 12px;
   display: flex; flex-direction: column; text-align: center; color: var(--claro);
 }
@@ -219,7 +219,11 @@ h2.grupo .tenue { font-weight: 400; }
 .rc-cabeza .tenue { margin: 2px 0 0; font-size: 13px; }
 .rc-cuerpo { flex: 1; display: grid; place-items: center; padding: 8px 0; }
 .rc-cuerpo { min-height: 0; }
-.cuerpo { width: 100%; height: 100%; max-height: 420px; }
+/* El cuerpo llena el hueco de la tarjeta: se estira a lo alto como mucho un 20 % sobre su forma natural
+   (188 × 236), para que no quede vacío entre el nombre y «Comenzar» sin deformarse de más. */
+.rc-cuerpo { padding: 4px 0; container-type: size; }
+.cuerpo { width: 100%; height: min(100cqh, 151cqw); aspect-ratio: auto; }
+@supports not (height: 1cqh) { .cuerpo { height: auto; aspect-ratio: 188 / 236; } }
 .z-silueta { fill: #2A2A2A; }
 .z-base { fill: #383836; stroke: var(--tarjeta); stroke-width: 1; }
 .z-principal { fill: var(--coral); stroke: var(--tarjeta); stroke-width: 1; }
@@ -249,6 +253,8 @@ h2.grupo .tenue { font-weight: 400; }
 /* Títulos de las rutinas con letra deportiva y un halo rojo */
 .titulo-aura {
   font-family: 'Bebas Neue', 'Oswald', Impact, sans-serif; font-weight: 400;
-  font-size: 34px !important; line-height: 1; letter-spacing: .04em; text-transform: uppercase;
-  color: #fff; text-shadow: 0 0 10px rgba(214, 40, 40, .85), 0 0 26px rgba(214, 40, 40, .45);
+  font-size: 46px !important; line-height: .95; letter-spacing: .03em; text-transform: uppercase;
+  color: #fff; text-shadow: 0 0 14px rgba(214, 40, 40, .35);
 }
+
+.boton-plan { background: transparent; border: 1px solid var(--coral); color: var(--claro); white-space: nowrap; }
