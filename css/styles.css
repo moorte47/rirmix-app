@@ -189,3 +189,40 @@ h2.grupo .tenue { font-weight: 400; }
 .vacio-record .valor { color: var(--tenue); }
 .record .crece { flex: 1; min-width: 0; }
 .grafica-vacia p { left: 60px; right: 30px; background: var(--tarjeta); padding: 6px 8px; border-radius: 8px; }
+
+/* Cabecera de las pestañas Rutinas y RIRMix */
+.cabeza-pestana { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.cabeza-pestana h1 { margin: 0; flex: 1; }
+.cabeza-pestana .crece { flex: 1; }
+.cabeza-pestana .crece .tenue { margin: 2px 0 0; }
+.contador { font-size: 13px; color: var(--tenue); background: var(--tarjeta); border-radius: 999px; padding: 6px 10px; }
+.panel-plan .segmentos { margin-bottom: 10px; }
+
+/* Carrusel de tarjetas verticales: se desliza de lado */
+.carrusel {
+  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
+  margin: 0 -16px; padding: 4px 16px 14px; scroll-padding-inline: 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.carrusel::-webkit-scrollbar { display: none; }
+.rutina-card {
+  flex: 0 0 64%; max-width: 260px; min-height: 390px; scroll-snap-align: start;
+  background: var(--tarjeta); border: 1px solid #2B2B2B; border-radius: 18px; padding: 14px 12px 12px;
+  display: flex; flex-direction: column; text-align: center; color: var(--claro);
+}
+.rc-cabeza h3 { font-size: 19px; margin: 0; overflow-wrap: anywhere; }
+.rc-cabeza .tenue { margin: 2px 0 0; font-size: 13px; }
+.rc-cuerpo { flex: 1; display: grid; place-items: center; padding: 8px 0; }
+.cuerpo { width: 100%; max-height: 250px; }
+.z-silueta { fill: #2A2A2A; }
+.z-base { fill: #383836; stroke: var(--tarjeta); stroke-width: 1; }
+.z-principal { fill: var(--coral); stroke: var(--tarjeta); stroke-width: 1; }
+.z-secundaria { fill: #7E2A2A; stroke: var(--tarjeta); stroke-width: 1; }
+.rc-grupos { font-size: 13px; color: var(--tenue); margin: 0 0 10px; min-height: 18px; }
+.rc-boton { width: 100%; font-weight: 600; }
+.rutina-card.nueva { border: 1.5px dashed #4A4A48; background: transparent; justify-content: center; gap: 6px; font: inherit; cursor: pointer; }
+.rutina-card.nueva .mas { font-size: 44px; color: var(--coral); line-height: 1; }
+.rutina-card.premium { justify-content: center; gap: 8px; background: linear-gradient(180deg, #1F1F1F, #2A1212); border-color: #4A1A1A; }
+.candado-grande { width: 72px; height: 72px; margin: 0 auto 4px; color: var(--coral); }
+.candado-grande svg { width: 100%; height: 100%; }
+.rutina-card.premium .rc-boton { background: var(--coral); }
+.botones-rutina { margin-top: 2px; }

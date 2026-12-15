@@ -1,7 +1,7 @@
 {
   "_comentario": "Opciones de la app. Cambia valores aquí sin tocar el código.",
   "nombreApp": "RIRMix",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "pestanas": [
     {
       "id": "inicio",
@@ -10,13 +10,13 @@
     },
     {
       "id": "libre",
-      "titulo": "Rutina libre",
-      "icono": "lista"
+      "titulo": "Rutinas",
+      "icono": "pesa"
     },
     {
       "id": "guiada",
-      "titulo": "Rutina guiada",
-      "icono": "brujula"
+      "titulo": "RIRMix",
+      "icono": "r"
     },
     {
       "id": "perfil",
