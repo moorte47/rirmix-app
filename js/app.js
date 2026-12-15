@@ -352,13 +352,34 @@ function vistaGuiada() {
 
 // ---------- Entreno ----------
 // Series de la última vez que hiciste este ejercicio, en cualquier rutina (va por ejercicio, no por rutina).
-function ultimaVez(id) {
+function ultimaSesion(id) {
   for (let i = estado.historial.length - 1; i >= 0; i--) {
     const e = estado.historial[i].ejercicios.find((x) => x.id === id);
-    if (e && e.series.length) return e.series;
+    if (e && e.series.length) return { fecha: estado.historial[i].fecha, series: e.series };
   }
-  return [];
+  return null;
 }
+const ultimaVez = (id) => ultimaSesion(id)?.series || [];
+// «Última vez · 13 dic: 60 × 10 RIR 1 · 57,5 × 9 RIR 1»
+function textoUltimaVez(id) {
+  const u = ultimaSesion(id);
+  if (!u) return 'Primera vez con este ejercicio';
+  const serie = (x) => `${x.peso ? `${kg(x.peso)} × ` : ''}${x.reps}${vacio(x.rir) ? '' : ` RIR ${x.rir}`}`;
+  return `Última vez · ${fechaCorta(u.fecha)}: ${u.series.map(serie).join(' · ')}`;
+}
+// Descanso de cada ejercicio: el que elegiste tú (se recuerda para la próxima vez), o el de la rutina, o el normal.
+const descansoDe = (e) => estado.descansos?.[e.id] ?? e.descanso ?? config.descansoPorDefectoSegundos;
+const mmss = (seg) => `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`;
+const OPCIONES_DESCANSO = [0, 30, 45, 60, 90, 120, 150, 180, 240, 300];
+function abrirHoja(html) {
+  cerrarHoja();
+  const h = document.createElement('div');
+  h.id = 'hoja';
+  h.innerHTML = `<div class="rueda-hoja">${html}</div>`;
+  h.addEventListener('click', (ev) => { if (ev.target === h) cerrarHoja(); });
+  document.body.appendChild(h);
+}
+function cerrarHoja() { $('#hoja')?.remove(); }
 const vacio = (v) => v === '' || v == null;
 // Lo de la última vez sale en gris en cada serie (serie 1 con la serie 1, etc.). Si escribes, lo sustituyes;
 // si marcas ✓ sin escribir nada, se usa lo de la última vez.
@@ -388,7 +409,7 @@ function empezarEntreno(nombre, ejercicios) {
   guardarEntreno();
   abrirEntreno();
 }
-function abrirEntreno() { abrirCapa(vistaEntreno()); pintarDescanso(); }
+function abrirEntreno() { abrirCapa(vistaEntreno()); ajustarNotas(); pintarDescanso(); }
 function vistaEntreno() {
   return `${cabecera(entreno.nombre, 'minimizar-entreno', '⌄')}
     <p class="tenue guardado">✓ Se guarda solo. Puedes cerrar la app y seguir luego.</p>
@@ -396,8 +417,15 @@ function vistaEntreno() {
       const ej = ejercicio(e.id);
       return `<div class="tarjeta">
         ${e.enfoque ? `<span class="chip coral">${esc(e.enfoque)}</span>` : ''}
-        <div class="fila" style="margin-top:6px">${anim(e.id)}<div class="crece"><h3>${esc(ej?.nombre || e.id)}</h3>
-          <p class="tenue">${e.repeticiones ? `${esc(e.repeticiones)} reps · RIR ${esc(e.rir)}` : esc(ej?.principal || '')}</p></div></div>
+        <div class="fila" style="margin-top:6px">
+          <div class="anim-toque" data-accion="ver-anim" data-id="${e.id}" role="button" aria-label="Ver la animación a pantalla completa">${anim(e.id)}</div>
+          <div class="crece"><h3 class="ej-rojo" data-accion="abrir-ej-entreno" data-id="${e.id}" role="button">${esc(ej?.nombre || e.id)}</h3>
+          ${e.repeticiones ? `<p class="tenue objetivo-ej">Objetivo: ${esc(e.repeticiones)} reps · RIR ${esc(e.rir)}</p>` : ''}
+          <p class="ultima-vez">${esc(textoUltimaVez(e.id))}</p></div></div>
+        <div class="fila ej-extras">
+          <button class="chip-descanso" data-accion="descanso-ej" data-i="${i}">⏱ Descanso ${mmss(descansoDe(e))}</button>
+        </div>
+        <textarea class="nota-ej" data-nota="${e.id}" rows="1" maxlength="200" placeholder="📝 Añade una nota (sale siempre en este ejercicio)">${esc(estado.notasEj?.[e.id] || '')}</textarea>
         ${e.explicacion ? `<p style="margin-top:8px">${esc(e.explicacion)}</p>` : ''}
         ${e.porque ? `<p class="tenue"><b>${esc(textos.porqueTitulo)}:</b> ${esc(e.porque)}</p>` : ''}
         ${e.opciones && e.opciones.length > 1 ? `<button class="mini" data-accion="cambiar-guiado" data-i="${i}">⇄ Cambiar ejercicio</button>` : ''}
@@ -406,7 +434,7 @@ function vistaEntreno() {
         <p class="tenue" style="margin:8px 0 0">${esc(textos.rirPregunta)}</p>
         <table class="series"><tr><th>Serie</th><th>Kg</th><th>Reps</th><th>RIR</th><th></th></tr>
         ${e.series.map((s, j) => `<tr class="${s.hecha ? 'hecha' : ''}"><td>${j + 1}</td>
-          <td><input inputmode="decimal" data-campo="peso" data-i="${i}" data-j="${j}" value="${esc(s.peso)}" placeholder="${esc(s.ant?.peso ?? '')}" aria-label="Kg"></td>
+          <td><input inputmode="decimal" data-campo="peso" data-i="${i}" data-j="${j}" value="${esc(s.peso)}" placeholder="${vacio(s.ant?.peso) ? '' : esc(kg(num(s.ant.peso)))}" aria-label="Kg"></td>
           <td><input inputmode="numeric" data-campo="reps" data-rueda readonly data-i="${i}" data-j="${j}" value="${esc(s.reps)}" placeholder="${esc(s.ant?.reps ?? '')}" aria-label="Repeticiones"></td>
           <td><input inputmode="numeric" data-campo="rir" data-i="${i}" data-j="${j}" value="${esc(s.rir)}" placeholder="${!vacio(s.ant?.rir) ? esc(s.ant.rir) : !vacio(e.rir) ? esc(e.rir) : ''}" aria-label="RIR"></td>
           <td><button class="check" data-accion="serie-hecha" data-i="${i}" data-j="${j}" aria-label="Serie hecha">✓</button></td></tr>`).join('')}
@@ -441,7 +469,8 @@ function iniciarDescanso(seg = config.descansoPorDefectoSegundos) {
   temporizador.id = setInterval(pintarDescanso, 1000);
   guardarEntreno();
 }
-function refrescarEntreno() { guardarEntreno(); const y = $('#capa').scrollTop; abrirCapa(vistaEntreno()); $('#capa').scrollTop = y; pintarDescanso(); }
+function ajustarNotas() { document.querySelectorAll('.nota-ej').forEach((t) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight}px`; }); }
+function refrescarEntreno() { guardarEntreno(); const y = $('#capa').scrollTop; abrirCapa(vistaEntreno()); ajustarNotas(); $('#capa').scrollTop = y; pintarDescanso(); }
 
 // ---------- Pantalla de un ejercicio (3 pestañas) ----------
 // Ejercicio: animación, gráfica de peso por fecha y récords.
@@ -667,7 +696,7 @@ document.addEventListener('focusout', (ev) => {
   if (ev.target.matches?.('input[data-rueda]')) ev.target.readOnly = true;
 });
 function cerrarVisor() { $('#visor')?.remove(); }
-document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { cerrarVisor(); cerrarRueda(); } });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { cerrarVisor(); cerrarRueda(); cerrarHoja(); } });
 function abrirEjercicio(id, opciones = {}) {
   pantallaEj = { id, pestana: 'ejercicio', volver: null, elegir: false, paso: null, ...opciones };
   abrirCapa(vistaPantallaEj());
@@ -921,6 +950,18 @@ document.addEventListener('click', (ev) => {
     },
     'info-ej': () => abrirEjercicio(d.id, { pestana: 'instrucciones', volver: refrescarEntreno }),
     'ver-anim': () => abrirVisor(d.id),
+    'abrir-ej-entreno': () => abrirEjercicio(d.id, { volver: refrescarEntreno }),
+    'descanso-ej': () => {
+      const e = entreno.ejercicios[Number(d.i)], actual = descansoDe(e);
+      abrirHoja(`<p class="rueda-titulo">Descanso · ${esc(ejercicio(e.id)?.nombre || '')}</p>
+        <div class="opciones-descanso">${OPCIONES_DESCANSO.map((seg) => `<button class="${seg === actual ? 'activo' : ''}" data-accion="poner-descanso" data-i="${d.i}" data-seg="${seg}">${seg ? mmss(seg) : 'Sin descanso'}</button>`).join('')}</div>
+        <p class="tenue" style="text-align:center;margin:0">Se queda guardado para este ejercicio.</p>`);
+    },
+    'poner-descanso': () => {
+      const e = entreno.ejercicios[Number(d.i)];
+      estado.descansos = { ...(estado.descansos || {}), [e.id]: Number(d.seg) }; guardar();
+      cerrarHoja(); refrescarEntreno();
+    },
     'cerrar-visor': cerrarVisor,
     'pestana-ej': () => { pantallaEj.pestana = d.p; abrirCapa(vistaPantallaEj()); },
     'volver-ej': () => { const v = pantallaEj?.volver; pantallaEj = null; v ? v() : cerrarCapa(); },
@@ -952,7 +993,7 @@ document.addEventListener('click', (ev) => {
         if (vacio(s[c]) && !vacio(s.ant?.[c])) s[c] = s.ant[c];
         else if (c === 'rir' && vacio(s[c])) { const objetivo = entreno.ejercicios[Number(d.i)].rir; if (!vacio(objetivo)) s[c] = objetivo; }
       }
-      if (s.hecha) iniciarDescanso();
+      if (s.hecha) { const seg = descansoDe(entreno.ejercicios[Number(d.i)]); if (seg > 0) iniciarDescanso(seg); }
       refrescarEntreno();
     },
     'anadir-serie': () => {
@@ -994,6 +1035,13 @@ document.addEventListener('click', (ev) => {
 // Cambios en campos de texto
 document.addEventListener('input', (ev) => {
   const t = ev.target;
+  if (t.dataset.nota) {
+    const notas = { ...(estado.notasEj || {}) };
+    if (t.value.trim()) notas[t.dataset.nota] = t.value; else delete notas[t.dataset.nota];
+    estado.notasEj = notas; guardar();
+    t.style.height = 'auto'; t.style.height = `${t.scrollHeight}px`;
+    return;
+  }
   if (t.id === 'c-bio') { $('#c-bio-n').textContent = `${t.value.length}/150`; return; }
   if (t.dataset.campo && entreno) {
     entreno.ejercicios[Number(t.dataset.i)].series[Number(t.dataset.j)][t.dataset.campo] = t.value;

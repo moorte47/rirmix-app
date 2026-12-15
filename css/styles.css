@@ -342,3 +342,19 @@ h2.grupo .tenue { font-weight: 400; }
 .rueda-num.activo { color: var(--claro); font-size: 30px; font-weight: 700; }
 .rueda-sel { position: absolute; left: 20%; right: 20%; top: 88px; height: 44px; border-top: 2px solid var(--coral); border-bottom: 2px solid var(--coral); pointer-events: none; }
 .rueda-manual { background: none; border: none; color: var(--tenue); font-size: 13px; text-decoration: underline; padding: 4px; align-self: center; }
+
+/* Tarjeta de ejercicio en el entreno */
+.ej-rojo { color: var(--coral); cursor: pointer; margin: 0; }
+.objetivo-ej { margin: 2px 0 0; font-size: 13px; }
+.ultima-vez { margin: 4px 0 0; font-size: 13px; color: var(--claro); opacity: .8; line-height: 1.35; }
+.anim-toque { cursor: pointer; flex: 0 0 auto; }
+.ej-extras { margin-top: 10px; gap: 8px; flex-wrap: wrap; }
+.chip-descanso { background: var(--tarjeta-2); border: 1px solid var(--coral); color: var(--claro); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+.nota-ej { width: 100%; box-sizing: border-box; margin-top: 8px; background: transparent; border: 1px dashed #444; border-radius: 10px; color: #E8C46A; padding: 8px 10px; font: inherit; font-size: 14px; resize: none; overflow: hidden; }
+.nota-ej:focus { outline: none; border-color: var(--coral); }
+.nota-ej::placeholder { color: var(--tenue); }
+#hoja { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; }
+.opciones-descanso { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.opciones-descanso button { padding: 12px 0; border-radius: 12px; background: var(--tarjeta-2); color: var(--claro); border: 1px solid transparent; font-size: 16px; }
+.opciones-descanso button.activo { border-color: var(--coral); background: rgba(214,40,40,.18); font-weight: 700; }
+.opciones-descanso button:first-child { grid-column: 1 / -1; }
