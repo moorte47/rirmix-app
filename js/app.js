@@ -351,17 +351,25 @@ function vistaGuiada() {
 }
 
 // ---------- Entreno ----------
-function ultimaSerie(id) {
+// Series de la última vez que hiciste este ejercicio, en cualquier rutina (va por ejercicio, no por rutina).
+function ultimaVez(id) {
   for (let i = estado.historial.length - 1; i >= 0; i--) {
     const e = estado.historial[i].ejercicios.find((x) => x.id === id);
-    if (e && e.series.length) return e.series[e.series.length - 1];
+    if (e && e.series.length) return e.series;
   }
-  return null;
+  return [];
+}
+const vacio = (v) => v === '' || v == null;
+// Lo de la última vez sale en gris en cada serie (serie 1 con la serie 1, etc.). Si escribes, lo sustituyes;
+// si marcas ✓ sin escribir nada, se usa lo de la última vez.
+function antDeSerie(antes, j) {
+  const a = antes[j] || antes[antes.length - 1];
+  return a ? { peso: a.peso ?? '', reps: a.reps ?? '', rir: a.rir ?? '' } : null;
 }
 function nuevoEjercicioEntreno(id, extra = {}) {
-  const prev = ultimaSerie(id);
-  const n = extra.series || 3;
-  return { ...extra, id, series: Array.from({ length: n }, () => ({ peso: prev?.peso ?? '', reps: prev?.reps ?? '', rir: '', hecha: false })) };
+  const antes = ultimaVez(id);
+  const n = extra.series || antes.length || 3;
+  return { ...extra, id, series: Array.from({ length: n }, (_, j) => ({ peso: '', reps: '', rir: '', hecha: false, ant: antDeSerie(antes, j) })) };
 }
 // Si en una serie hecha llegas a las repeticiones del aviso, propone subir peso el próximo día.
 function avisoSubirPeso(e) {
@@ -398,9 +406,9 @@ function vistaEntreno() {
         <p class="tenue" style="margin:8px 0 0">${esc(textos.rirPregunta)}</p>
         <table class="series"><tr><th>Serie</th><th>Kg</th><th>Reps</th><th>RIR</th><th></th></tr>
         ${e.series.map((s, j) => `<tr class="${s.hecha ? 'hecha' : ''}"><td>${j + 1}</td>
-          <td><input inputmode="decimal" data-campo="peso" data-i="${i}" data-j="${j}" value="${esc(s.peso)}"></td>
-          <td><input inputmode="numeric" data-campo="reps" data-rueda readonly data-i="${i}" data-j="${j}" value="${esc(s.reps)}" aria-label="Repeticiones"></td>
-          <td><input inputmode="numeric" data-campo="rir" data-i="${i}" data-j="${j}" value="${esc(s.rir)}" placeholder="${e.rir != null && e.rir !== '' ? esc(e.rir) : ''}" aria-label="RIR"></td>
+          <td><input inputmode="decimal" data-campo="peso" data-i="${i}" data-j="${j}" value="${esc(s.peso)}" placeholder="${esc(s.ant?.peso ?? '')}" aria-label="Kg"></td>
+          <td><input inputmode="numeric" data-campo="reps" data-rueda readonly data-i="${i}" data-j="${j}" value="${esc(s.reps)}" placeholder="${esc(s.ant?.reps ?? '')}" aria-label="Repeticiones"></td>
+          <td><input inputmode="numeric" data-campo="rir" data-i="${i}" data-j="${j}" value="${esc(s.rir)}" placeholder="${!vacio(s.ant?.rir) ? esc(s.ant.rir) : !vacio(e.rir) ? esc(e.rir) : ''}" aria-label="RIR"></td>
           <td><button class="check" data-accion="serie-hecha" data-i="${i}" data-j="${j}" aria-label="Serie hecha">✓</button></td></tr>`).join('')}
         </table>
         ${avisoSubirPeso(e)}
@@ -939,13 +947,19 @@ document.addEventListener('click', (ev) => {
     'serie-hecha': () => {
       const s = entreno.ejercicios[Number(d.i)].series[Number(d.j)];
       s.hecha = !s.hecha;
+      // Sin escribir nada, la serie vale lo mismo que la última vez (lo que sale en gris).
+      if (s.hecha) for (const c of ['peso', 'reps', 'rir']) {
+        if (vacio(s[c]) && !vacio(s.ant?.[c])) s[c] = s.ant[c];
+        else if (c === 'rir' && vacio(s[c])) { const objetivo = entreno.ejercicios[Number(d.i)].rir; if (!vacio(objetivo)) s[c] = objetivo; }
+      }
       if (s.hecha) iniciarDescanso();
       refrescarEntreno();
     },
     'anadir-serie': () => {
       const e = entreno.ejercicios[Number(d.i)];
-      const ult = e.series[e.series.length - 1] || {};
-      e.series.push({ peso: ult.peso ?? '', reps: ult.reps ?? '', rir: '', hecha: false }); refrescarEntreno();
+      const j = e.series.length, ult = e.series[j - 1] || {};
+      const ant = antDeSerie(ultimaVez(e.id), j) || (vacio(ult.peso) && vacio(ult.reps) ? ult.ant || null : { peso: ult.peso, reps: ult.reps, rir: ult.rir });
+      e.series.push({ peso: '', reps: '', rir: '', hecha: false, ant }); refrescarEntreno();
     },
     'descanso-mas': () => { temporizador.fin += 15000; guardarEntreno(); pintarDescanso(); },
     'descanso-fin': () => { temporizador.fin = Date.now(); pintarDescanso(); },
