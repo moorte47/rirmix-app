@@ -95,6 +95,8 @@ $('#barra').addEventListener('click', (e) => {
 function pintar() {
   pintarBarra();
   const vistas = { inicio: vistaInicio, libre: vistaLibre, guiada: vistaGuiada, perfil: vistaPerfil };
+  // En Rutinas y RIRMix las tarjetas ocupan todo el alto hasta la barra de abajo.
+  $('#pantalla').classList.toggle('lleno', pestanaActual === 'libre' || pestanaActual === 'guiada');
   $('#pantalla').innerHTML = (entreno ? `<button class="banner-entreno" data-accion="continuar-entreno">
       <span class="punto"></span><span class="crece">Entreno en curso<br><b>${esc(entreno.nombre)}</b></span><span>Continuar ›</span></button>` : '')
     + (vistas[pestanaActual] || vistaInicio)();
@@ -141,7 +143,7 @@ function vistaInicio() {
   const ultimos = [...estado.historial].reverse().slice(0, 5);
   const ejerciciosHechos = [...new Set(estado.historial.flatMap((h) => h.ejercicios.map((e) => e.id)))];
   return `<h1>Hola 👋</h1>
-    <div class="tarjeta"><h3>Tu plan: ${estado.pro ? 'Pro' : 'Gratis'}</h3>
+    <div class="tarjeta"><h3>Tu plan: ${estado.pro ? 'RIRMix' : 'Gratis'}</h3>
       <p class="tenue">${estado.historial.length} entrenos registrados.</p>
       <div class="fila"><button class="principal crece" data-accion="ir" data-tab="guiada">Rutina guiada</button>
       <button class="crece" data-accion="ir" data-tab="libre">Rutina libre</button></div></div>
@@ -157,19 +159,19 @@ function vistaInicio() {
 // ---------- Tarjetas verticales de rutina ----------
 // Nombre arriba, el cuerpo con los músculos que trabaja en rojo y el botón abajo.
 // Los músculos los calcula la app sola a partir de los ejercicios.
-function tarjetaRutina({ nombre, ids, sub, boton }) {
+function tarjetaRutina({ nombre, ids, sub, boton, tocar = '' }) {
   const ejercicios = ids.map(ejercicio).filter(Boolean);
   const grupos = gruposRutina(ejercicios);
-  return `<div class="rutina-card">
-    <div class="rc-cabeza"><h3>${esc(nombre)}</h3><p class="tenue">${esc(sub)}</p></div>
+  return `<div class="rutina-card${tocar ? ' tocable' : ''}" ${tocar}>
+    <div class="rc-cabeza"><h3 class="titulo-aura">${esc(nombre)}</h3><p class="tenue">${esc(sub)}</p></div>
     <div class="rc-cuerpo">${svgCuerpo(zonasRutina(ejercicios), grupos.join(', '))}</div>
     <p class="rc-grupos">${grupos.length ? grupos.map(esc).join(' · ') : 'Sin ejercicios todavía'}</p>
     ${boton}</div>`;
 }
 const tarjetaPremium = (texto) => `<div class="rutina-card premium">
     <div class="candado-grande" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
-    <h3>Premium</h3><p class="tenue">${esc(texto)}</p>
-    <button class="rc-boton" data-accion="ir" data-tab="perfil">Ver Pro</button></div>`;
+    <h3>Plan RIRMix</h3><p class="tenue">${esc(texto)}</p>
+    <button class="rc-boton" data-accion="ir" data-tab="perfil">Ver plan RIRMix</button></div>`;
 const carrusel = (tarjetas) => `<div class="carrusel">${tarjetas.join('')}</div>`;
 
 // ---------- Rutinas (las que crea el usuario) ----------
@@ -179,6 +181,8 @@ function vistaLibre() {
   const n = estado.rutinasLibres.length;
   const tarjetas = estado.rutinasLibres.map((r) => tarjetaRutina({
     nombre: r.nombre, ids: r.ejercicios,
+    // Tocar la tarjeta (fuera de «Comenzar») abre la rutina para editarla.
+    tocar: `data-accion="editar-libre" data-id="${r.id}" role="button" aria-label="Editar ${esc(r.nombre)}"`,
     sub: `${r.ejercicios.length} ${r.ejercicios.length === 1 ? 'ejercicio' : 'ejercicios'}`,
     boton: editandoRutinas || !r.ejercicios.length
       ? `<button class="rc-boton" data-accion="editar-libre" data-id="${r.id}">${r.ejercicios.length ? 'Editar' : 'Añadir ejercicios'}</button>`
@@ -187,7 +191,7 @@ function vistaLibre() {
   if (!n) tarjetas.push(`<button class="rutina-card nueva" data-accion="nueva-libre"><span class="mas">＋</span><h3>Crea tu primera rutina</h3><p class="tenue">Elige ejercicios del catálogo y la app te marca los músculos que trabajas.</p></button>`);
   if (!puedeCrearRutinaLibre()) tarjetas.push(tarjetaPremium(textos.proDescripcion));
   return `<div class="cabeza-pestana"><h1>Rutinas</h1>
-      ${max != null ? `<span class="contador">${limitesActivos() && !estado.pro ? '🔒 ' : ''}${n} de ${max} rutinas</span>` : ''}
+      ${max != null ? `<span class="contador">${limitesActivos() && !estado.pro ? '🔒 ' : ''}${n}/${max} rutinas</span>` : ''}
       ${estado.pro ? '' : '<button class="mini" data-accion="ir" data-tab="perfil">Cambiar plan</button>'}</div>
     ${carrusel(tarjetas)}
     <div class="fila botones-rutina">
@@ -310,7 +314,7 @@ function vistaGuiada() {
   if (g === 'mujer') {
     cuerpo = `<div class="vacio">🚧 ${esc(config.rutinaGuiada.textoMujer)}</div>`;
   } else if (!diaGuiadaPermitido(diasGuiada)) {
-    cuerpo = carrusel([tarjetaPremium(`Las rutinas de ${diasGuiada} días son de Pro.`)]);
+    cuerpo = carrusel([tarjetaPremium(`Las rutinas de ${diasGuiada} días son del plan RIRMix.`)]);
   } else if (!r || !r.sesiones.length) {
     cuerpo = '<div class="vacio">Esta rutina está pendiente de escribir.</div>';
   } else {
@@ -434,7 +438,7 @@ function filtrarPorPlan(veces) {
   return { visibles, ocultas: veces.length - visibles.length, limite };
 }
 function avisoPlan(ocultas, limite, que) {
-  return (ocultas ? `<p class="tenue">🔒 Tienes ${ocultas === 1 ? '1 entreno más antiguo guardado' : `${ocultas} ${que} más antiguos guardados`}. Con Pro lo ves todo.</p>` : '')
+  return (ocultas ? `<p class="tenue">🔒 Tienes ${ocultas === 1 ? '1 entreno más antiguo guardado' : `${ocultas} ${que} más antiguos guardados`}. Con el plan RIRMix lo ves todo.</p>` : '')
     + (limite ? `<p class="tenue">Plan gratis: últimos ${limite} días.</p>` : '');
 }
 
@@ -596,11 +600,11 @@ function vistaPerfil() {
       <button class="mini" style="margin-top:10px" data-accion="rehacer-bienvenida">Cambiar mis datos</button></div>
     <h2>Planes</h2>
     <div class="tarjeta"><table class="series">
-      <tr><th></th><th>Gratis</th><th>Pro</th></tr>
+      <tr><th></th><th>Gratis</th><th>RIRMix</th></tr>
       <tr><td>Rutinas libres</td><td>${config.planes.gratis.rutinasLibresMax}</td><td>Ilimitadas</td></tr>
       <tr><td>Rutinas guiadas</td><td>${config.planes.gratis.diasGuiadaPermitidos.join(', ')} días</td><td>${config.planes.pro.diasGuiadaPermitidos.join(', ')} días</td></tr>
       <tr><td>Progresión</td><td>${config.planes.gratis.diasProgresion} días</td><td>Todo</td></tr></table>
-      <p style="margin-top:10px">Tu plan: <b>${estado.pro ? 'Pro ✨' : 'Gratis'}</b></p>
+      <p style="margin-top:10px">Tu plan: <b>${estado.pro ? 'RIRMix ✨' : 'Gratis'}</b></p>
       ${estado.pro ? '<button class="mini" data-accion="quitar-pro">Volver a Gratis</button>'
         : `<p class="tenue">El pago se conectará más adelante.</p>
            <div class="fila"><input id="codigo-pro" placeholder="Código de amigo"><button class="mini principal" data-accion="canjear">Canjear</button></div>

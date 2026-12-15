@@ -1,10 +1,10 @@
 // Guarda los archivos para que la app abra sin conexión.
 // Sube el número de versión cuando cambies archivos para que los móviles se actualicen.
-const CACHE = 'rirmix-v15';
+const CACHE = 'rirmix-v16';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/styles.css', 'js/app.js', 'js/cuerpo.js',
   'datos/config.json', 'datos/catalogo.json', 'datos/rutinas.json', 'datos/textos.json',
-  'iconos/logo.svg', 'iconos/icon-192.png', 'iconos/icon-512.png'
+  'iconos/logo.svg', 'fuentes/bebas-neue.woff2', 'iconos/icon-192.png', 'iconos/icon-512.png'
 ];
 
 self.addEventListener('install', (e) => {
