@@ -106,11 +106,16 @@ input:focus { outline: none; border-color: var(--coral); }
 .descanso {
   position: fixed; left: 16px; right: 16px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 30;
   max-width: 528px; margin: 0 auto; box-shadow: 0 6px 24px rgba(0,0,0,.4);
-  background: var(--coral); border-radius: var(--radio); padding: 12px 14px;
-  display: flex; align-items: center; gap: 10px; font-weight: 600;
+  background: #1A1A1A; border: 1px solid var(--coral); border-radius: var(--radio); padding: 10px 14px;
+  display: flex; align-items: center; gap: 12px; font-weight: 600; animation: subir .2s ease-out;
 }
-.descanso .tiempo { font-size: 24px; font-variant-numeric: tabular-nums; flex: 1; }
-.descanso button { background: rgba(0,0,0,.2); }
+.descanso .anillo { position: relative; width: 64px; height: 64px; flex: 0 0 64px; }
+.descanso .anillo svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.anillo-fondo { fill: none; stroke: #333; stroke-width: 5; }
+.anillo-lleno { fill: none; stroke: var(--coral); stroke-width: 5; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.descanso .tiempo { position: absolute; inset: 0; display: grid; place-items: center; font-size: 17px; font-variant-numeric: tabular-nums; }
+.descanso-txt { color: var(--tenue); font-weight: 500; }
+.descanso button { background: var(--tarjeta-2); }
 
 /* Menú de tres puntos */
 .menu { background: var(--tarjeta-2); border-radius: 12px; margin-top: 8px; overflow: hidden; }
@@ -376,3 +381,81 @@ h2.grupo .tenue { font-weight: 400; }
 .resumen-entreno span { color: var(--tenue); font-size: 12px; }
 .resumen-entreno b { font-size: 18px; font-variant-numeric: tabular-nums; }
 .resumen-entreno div:nth-child(1) b { color: var(--coral); }
+
+/* Iconos de línea */
+.ico { width: 1.1em; height: 1.1em; vertical-align: -0.18em; flex: 0 0 auto; }
+.ico.rojo { color: var(--coral); }
+.mini .ico, .chip-descanso .ico, .menu-hoja .ico { color: var(--coral); margin-right: 2px; }
+.peligro-texto .ico { color: inherit; }
+.ampliar .ico { width: 18px; height: 18px; vertical-align: middle; }
+.candado-plan .ico { width: 22px; height: 22px; color: var(--coral); }
+.nota-caja { position: relative; display: block; }
+.nota-caja .ico { position: absolute; left: 10px; top: 18px; color: #E8C46A; opacity: .8; pointer-events: none; }
+.nota-caja .nota-ej { padding-left: 34px; }
+
+/* Récord en directo */
+.check.record { background: linear-gradient(135deg, #F3D27A, #C9962B) !important; }
+.check.record.recien { animation: latido .6s ease-out; }
+.check.record .medalla { width: 22px; height: 26px; }
+@keyframes latido { 0% { transform: scale(.6); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
+/* Fin de entreno */
+.fin-entreno { text-align: center; padding-top: 18px; }
+.fin-pre { color: var(--coral); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: 13px; margin: 0; }
+.fin-titulo { margin: 6px 0 2px; font-size: 56px !important; }
+.fin-cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 18px 0; }
+.fin-cifras b { display: block; font-family: 'Bebas Neue', Impact, sans-serif; font-weight: 400; font-size: 34px; letter-spacing: .02em; }
+.fin-cifras span { color: var(--coral); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.fin-cuerpo { height: 300px; margin: 0 auto 16px; max-width: 280px; }
+.fin-cuerpo .cuerpo { width: 100%; height: 100%; }
+.fin-record { text-align: left; background: var(--tarjeta); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; gap: 12px; }
+.fin-record .medalla { width: 28px; height: 34px; flex: 0 0 28px; }
+.fin-record p { margin: 2px 0 0; }
+.fin-entreno .principal { margin-top: 16px; }
+
+/* Semana en Inicio */
+.semana-inicio h3 { margin: 0; }
+.semana-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 10px; text-align: center; }
+.semana-dias .dia { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border-radius: 10px; }
+.semana-dias span { font-size: 11px; color: var(--tenue); }
+.semana-dias b { font-size: 16px; }
+.semana-dias i { width: 7px; height: 7px; border-radius: 50%; background: transparent; }
+.semana-dias .hecho i { background: var(--coral); box-shadow: 0 0 6px rgba(214,40,40,.7); }
+.semana-dias .hoy { outline: 1px solid var(--coral); }
+.racha { margin: 10px 0 0; font-weight: 600; }
+.racha .ico { color: #FF8A3D; }
+/* Mapa de músculos */
+.mapa-musculos { height: 230px; max-width: 240px; margin: 6px auto 4px; }
+.mapa-musculos .cuerpo { width: 100%; height: 100%; }
+.leyenda-calor { display: flex; align-items: center; gap: 8px; justify-content: center; font-size: 12px; color: var(--tenue); }
+.leyenda-calor i { width: 80px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #383836, #D62828); }
+
+/* Sin animación todavía: el cuerpo con los músculos del ejercicio */
+.anim-cuerpo, .anim .falta-txt { display: none; }
+.anim.sin-anim .anim-cuerpo { display: block; position: absolute; inset: 6%; }
+.anim.sin-anim .anim-cuerpo { display: flex; justify-content: center; }
+.anim.sin-anim .anim-cuerpo .cuerpo { height: 100%; width: auto; aspect-ratio: 188 / 236; }
+.anim.sin-anim.grande { background: var(--tarjeta-2); }
+.anim.sin-anim.grande .anim-cuerpo { inset: 10% 6% 16%; }
+.anim.sin-anim .falta-txt { display: block; position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 13px; color: var(--tenue); }
+.anim.sin-anim .ampliar { display: none; }
+
+/* Pantalla de carga */
+#splash { position: fixed; inset: 0; z-index: 100; background: #121212; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; transition: opacity .4s ease; }
+#splash img { width: 120px; height: 120px; animation: girar 1.1s cubic-bezier(.5,.1,.3,1) infinite; filter: drop-shadow(0 0 18px rgba(214,40,40,.35)); }
+#splash span { font-family: 'Bebas Neue', Impact, sans-serif; font-size: 34px; letter-spacing: .12em; color: #F1EFE8; }
+#splash.fuera { opacity: 0; pointer-events: none; }
+@keyframes girar { to { transform: rotate(360deg); } }
+/* Pequeñas animaciones al tocar */
+button, .tocable, .rutina-card, [data-accion] { transition: transform .12s ease, background-color .15s ease, opacity .15s ease; }
+button:active, .tocable:active, .rutina-card:active, .tarjeta[data-accion]:active { transform: scale(.97); }
+.check { transition: transform .12s ease, background-color .2s ease; }
+.check.recien { animation: marcar .25s ease-out; }
+@keyframes marcar { 0% { transform: scale(.8); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+#capa > div.entra { animation: entrar .18s ease-out; }
+@keyframes entrar { from { opacity: 0; transform: translateY(8px); } }
+#hoja .rueda-hoja { animation: subir .2s ease-out; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Borde rojo fino en los rectángulos de rutinas y entrenos */
+.rutina-card, .tarjeta-ej-entreno, .entreno-inicio, .fin-record { border: 1px solid rgba(214, 40, 40, .75); }
+.rutina-card.nueva { border-style: dashed; }

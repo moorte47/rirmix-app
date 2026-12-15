@@ -2,7 +2,7 @@
 // El contenido (ejercicios, rutinas, textos) y las opciones están en la carpeta datos/.
 // Este archivo solo sabe cómo mostrarlos.
 
-import { svgCuerpo, zonasRutina, gruposRutina } from './cuerpo.js';
+import { svgCuerpo, svgCalor, zonasRutina, zonasEjercicio, gruposRutina } from './cuerpo.js';
 
 const CLAVE = 'rirmix-estado';
 const CLAVE_ENTRENO = 'rirmix-entreno-en-curso'; // el entreno sin terminar, aparte para escribirlo en cada toque
@@ -55,9 +55,9 @@ const diaGuiadaPermitido = (d) => plan().diasGuiadaPermitidos.includes(d);
 
 // ---------- Animaciones ----------
 // Busca config.animaciones.carpeta + ID + '.' + formato (vídeo mp4/webm o imagen svg/png/gif).
-// Si el ejercicio trae «animacion» en el catálogo, usa ese archivo. Si aún no existe, sale «Animación pendiente».
+// Si el ejercicio trae «animacion» en el catálogo, usa ese archivo. Si aún no existe, se ve el cuerpo con sus músculos en rojo.
 // Para pasar a un pack de pago basta con cambiar la carpeta y el formato en datos/config.json.
-const FALTA = "this.replaceWith(Object.assign(document.createElement('span'),{className:'falta',textContent:'Animación pendiente'}))";
+const FALTA = "this.parentNode.classList.add('sin-anim');this.remove()";
 function anim(id, grande = false) {
   const op = config.animaciones || { carpeta: 'animaciones/', formato: 'svg' };
   const archivo = ejercicio(id)?.animacion || `${id}.${op.formato}`;
@@ -65,10 +65,13 @@ function anim(id, grande = false) {
   const medio = /\.(mp4|webm)$/i.test(archivo)
     ? `<video src="${src}" autoplay loop muted playsinline preload="metadata" onerror="${FALTA}"></video>`
     : `<img src="${src}" alt="" loading="lazy" onerror="${FALTA}">`;
+  // Por debajo, el cuerpo con los músculos del ejercicio: se ve si todavía no hay animación.
+  const ej = ejercicio(id);
+  const cuerpo = `<div class="anim-cuerpo">${ej ? svgCuerpo(zonasRutina([ej]), ej.nombre) : ''}</div>`;
   // La grande se puede tocar para verla a pantalla completa.
   return grande
-    ? `<div class="anim grande" data-accion="ver-anim" data-id="${esc(id)}" role="button" aria-label="Ver la animación a pantalla completa">${medio}<span class="ampliar" aria-hidden="true">⤢</span></div>`
-    : `<div class="anim">${medio}</div>`;
+    ? `<div class="anim grande" data-accion="ver-anim" data-id="${esc(id)}" role="button" aria-label="Ver la animación a pantalla completa">${cuerpo}${medio}<span class="falta-txt">Animación en camino</span><span class="ampliar" aria-hidden="true">${ico('ampliar')}</span></div>`
+    : `<div class="anim">${cuerpo}${medio}</div>`;
 }
 
 // ---------- Iconos de la barra ----------
@@ -79,7 +82,23 @@ const ICONOS = {
   persona: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>',
   pesa: '<path d="M6 7v10M18 7v10M3 9.5v5M21 9.5v5M6 12h12"/>',
   r: '<path d="M7 20V4h6a4 4 0 0 1 0 8H7m6 0l5 8"/>',
+  // Iconos de línea para botones (sustituyen a los emojis, que cambian en cada móvil).
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>',
+  grafica: '<path d="M4 20V4M4 20h16"/><path d="M7 15l4-4 3 3 5-6"/>',
+  reloj: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
+  nota: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  lupa: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  candado: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  estrella: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z"/>',
+  cambiar: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
+  mover: '<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>',
+  ampliar: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
+  cerrar: '<path d="M6 6l12 12M18 6L6 18"/>',
+  compartir: '<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
+  fuego: '<path d="M12 21c-4 0-7-2.7-7-6.5C5 10 9 8 9 4c3 1.5 5 4 5 6.5 1-.5 1.6-1.6 1.8-2.8C18 9.5 19 12 19 14.5 19 18.3 16 21 12 21z"/>',
 };
+// Icono de línea en línea con el texto.
+const ico = (n, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS[n] || ''}</svg>`;
 function pintarBarra() {
   $('#barra').innerHTML = config.pestanas.map((p) => `
     <button data-tab="${p.id}" class="${p.id === pestanaActual ? 'activo' : ''}">
@@ -103,7 +122,7 @@ function pintar() {
 }
 
 // ---------- Capa a pantalla completa ----------
-function abrirCapa(html) { const c = $('#capa'); c.innerHTML = `<div>${html}</div>`; c.hidden = false; c.scrollTop = 0; }
+function abrirCapa(html) { const c = $('#capa'); const nueva = c.hidden; c.innerHTML = `<div${nueva ? ' class="entra"' : ''}>${html}</div>`; c.hidden = false; c.scrollTop = 0; }
 function cerrarCapa() { $('#capa').hidden = true; $('#capa').innerHTML = ''; pintar(); }
 const cabecera = (titulo, accion = 'cerrar', textoBoton = '✕') =>
   `<div class="cabecera-capa"><button class="icono-btn" data-accion="${accion}" aria-label="Cerrar">${textoBoton}</button><h1>${esc(titulo)}</h1></div>`;
@@ -161,17 +180,43 @@ function avanzarBienvenida() {
 }
 
 // ---------- Inicio ----------
+// Fila de la semana (L-D) con un punto rojo en los días entrenados, y la racha de semanas cumpliendo el objetivo.
+function semanaInicio() {
+  const lunes = lunesDe(hoy()), dias = new Set(estado.historial.map((h) => h.fecha));
+  const fila = ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((letra, k) => {
+    const d = new Date(`${lunes}T12:00`); d.setDate(d.getDate() + k);
+    const f = d.toISOString().slice(0, 10);
+    return `<div class="dia${dias.has(f) ? ' hecho' : ''}${f === hoy() ? ' hoy' : ''}"><span>${letra}</span><b>${d.getDate()}</b><i></i></div>`;
+  }).join('');
+  const objetivo = Number(estado.perfil?.diasSemana) || 0;
+  let racha = 0;
+  if (objetivo) {
+    const porSemana = {};
+    for (const h of estado.historial) { const l = lunesDe(h.fecha); (porSemana[l] = porSemana[l] || new Set()).add(h.fecha); }
+    const cumple = (l) => (porSemana[l]?.size || 0) >= objetivo;
+    const d = new Date(`${lunes}T12:00`);
+    if (!cumple(lunes)) d.setDate(d.getDate() - 7); // la semana actual aún no ha terminado
+    while (cumple(d.toISOString().slice(0, 10))) { racha++; d.setDate(d.getDate() - 7); }
+  }
+  const hechos = [...dias].filter((f) => f >= lunes).length;
+  return `<div class="tarjeta semana-inicio">
+    <div class="fila"><h3 class="crece">Esta semana</h3>${objetivo ? `<span class="tenue">${hechos} de ${objetivo}</span>` : ''}</div>
+    <div class="semana-dias">${fila}</div>
+    ${racha ? `<p class="racha">${ico('fuego')} ${racha === 1 ? '1 semana' : `${racha} semanas`} cumpliendo tu objetivo</p>` : ''}
+  </div>`;
+}
 function vistaInicio() {
   const ultimos = [...estado.historial].reverse().slice(0, 5);
   const ejerciciosHechos = [...new Set(estado.historial.flatMap((h) => h.ejercicios.map((e) => e.id)))];
-  return `<h1>Hola 👋</h1>
+  return `<h1>Hola${estado.perfil?.nombre ? `, ${esc(estado.perfil.nombre.split(' ')[0])}` : ''}</h1>
+    ${semanaInicio()}
     <div class="tarjeta"><h3>Tu plan: ${estado.pro ? 'REMIX' : 'Gratis'}</h3>
       <p class="tenue">${estado.historial.length} entrenos registrados.</p>
       <div class="fila"><button class="principal crece" data-accion="ir" data-tab="guiada">Rutina guiada</button>
       <button class="crece" data-accion="ir" data-tab="libre">Rutina libre</button></div></div>
     <h2>Últimos entrenos</h2>
-    ${ultimos.length ? ultimos.map((h) => `<div class="tarjeta"><h3>${esc(h.nombre)}</h3>
-      <p class="tenue">${esc(h.fecha)} · ${h.ejercicios.length} ejercicios · ${h.ejercicios.reduce((n, e) => n + e.series.length, 0)} series</p></div>`).join('')
+    ${ultimos.length ? ultimos.map((h) => `<div class="tarjeta entreno-inicio"><h3>${esc(h.nombre)}</h3>
+      <p class="tenue">${fechaCorta(h.fecha)} · ${h.ejercicios.length} ejercicios · ${h.ejercicios.reduce((n, e) => n + e.series.length, 0)} series</p></div>`).join('')
       : `<div class="vacio">${esc(textos.inicioSinEntrenos)}</div>`}
     ${ejerciciosHechos.length ? `<h2>Tu progresión</h2>${ejerciciosHechos.map((id) => {
       const e = ejercicio(id); return e ? `<div class="tarjeta fila" data-accion="progresion" data-id="${id}" style="cursor:pointer">${anim(id)}<div class="crece"><h3>${esc(e.nombre)}</h3><p class="tenue">Récords, gráfica e historial</p></div><span>›</span></div>` : '';
@@ -213,7 +258,7 @@ function vistaLibre() {
   if (!n) tarjetas.push(`<button class="rutina-card nueva" data-accion="nueva-libre"><span class="mas">＋</span><h3>Crea tu primera rutina</h3><p class="tenue">Elige ejercicios del catálogo y la app te marca los músculos que trabajas.</p></button>`);
   if (!puedeCrearRutinaLibre()) tarjetas.push(tarjetaPremium(textos.proDescripcion));
   return `<div class="cabeza-pestana"><h1>Rutinas</h1>
-      ${max != null ? `<span class="contador">${limitesActivos() && !estado.pro ? '🔒 ' : ''}${n}/${max} rutinas</span>` : ''}
+      ${max != null ? `<span class="contador">${limitesActivos() && !estado.pro ? ico('candado') + ' ' : ''}${n}/${max} rutinas</span>` : ''}
       ${estado.pro ? '' : '<button class="mini boton-plan" data-accion="ver-planes">Cámbiate al plan REMIX</button>'}</div>
     ${carrusel(tarjetas)}
     <div class="fila botones-rutina">
@@ -236,7 +281,7 @@ function vistaEditorLibre(r) {
         ${menuAbierto === i ? `<div class="menu">
           <button data-accion="mover" data-i="${i}" data-d="-1">↑ Subir</button>
           <button data-accion="mover" data-i="${i}" data-d="1">↓ Bajar</button>
-          <button data-accion="reemplazar" data-i="${i}">⇄ Reemplazar</button>
+          <button data-accion="reemplazar" data-i="${i}">${ico('cambiar')} Reemplazar</button>
           <button data-accion="quitar" data-i="${i}" style="color:var(--ambar)">✕ Eliminar</button></div>` : ''}
       </div>`;
     }).join('') || '<div class="vacio">Añade tu primer ejercicio.</div>'}
@@ -351,7 +396,7 @@ function vistaGuiada() {
       ${config.rutinaGuiada.mostrarPestanaMujer ? `<div class="segmentos"><button class="${g === 'hombre' ? 'activo' : ''}" data-accion="genero-guiada" data-g="hombre">Hombre</button>
         <button class="${g === 'mujer' ? 'activo' : ''}" data-accion="genero-guiada" data-g="mujer">Mujer</button></div>` : ''}
       <p class="tenue">¿Cuántos días por semana vas a entrenar?</p>
-      <div class="segmentos">${config.rutinaGuiada.diasDisponibles.map((d) => `<button class="${d === diasGuiada ? 'activo' : ''} ${diaGuiadaPermitido(d) ? '' : 'candado'}" data-accion="dias-guiada" data-d="${d}">${diaGuiadaPermitido(d) ? '' : '🔒 '}${d} días</button>`).join('')}</div></div>` : '';
+      <div class="segmentos">${config.rutinaGuiada.diasDisponibles.map((d) => `<button class="${d === diasGuiada ? 'activo' : ''} ${diaGuiadaPermitido(d) ? '' : 'candado'}" data-accion="dias-guiada" data-d="${d}">${diaGuiadaPermitido(d) ? '' : ico('candado') + ' '}${d} días</button>`).join('')}</div></div>` : '';
   const cabeza = `<div class="cabeza-pestana"><div class="crece"><h1>Mi plan</h1>
       <p class="tenue">${diasGuiada} días por semana${r?.nombre && g === 'hombre' ? ` · ${esc(r.nombre)}` : ''}</p></div>
       <button class="mini" data-accion="cambiar-plan-guiado">${planAbierto ? 'Listo' : 'Cambiar plan'}</button></div>${selector}`;
@@ -440,21 +485,21 @@ function vistaEntreno() {
           ${e.repeticiones ? `<p class="tenue objetivo-ej">Objetivo: ${esc(e.repeticiones)} reps · RIR ${esc(e.rir)}</p>` : ''}
 </div></div>
         <div class="fila ej-extras">
-          <button class="chip-descanso" data-accion="descanso-ej" data-i="${i}">⏱ Descanso ${mmss(descansoDe(e))}</button>
+          <button class="chip-descanso" data-accion="descanso-ej" data-i="${i}">${ico('reloj')} Descanso ${mmss(descansoDe(e))}</button>
         </div>
-        <textarea class="nota-ej" data-nota="${e.id}" rows="1" maxlength="200" placeholder="📝 Añade una nota (sale siempre en este ejercicio)">${esc(estado.notasEj?.[e.id] || '')}</textarea>
+        <label class="nota-caja">${ico('nota')}<textarea class="nota-ej" data-nota="${e.id}" rows="1" maxlength="200" placeholder="Añade una nota (sale siempre en este ejercicio)">${esc(estado.notasEj?.[e.id] || '')}</textarea></label>
         ${e.explicacion ? `<p style="margin-top:8px">${esc(e.explicacion)}</p>` : ''}
         ${e.porque ? `<p class="tenue"><b>${esc(textos.porqueTitulo)}:</b> ${esc(e.porque)}</p>` : ''}
-        ${e.opciones && e.opciones.length > 1 ? `<button class="mini" data-accion="cambiar-guiado" data-i="${i}">⇄ Cambiar ejercicio</button>` : ''}
-        <button class="mini" data-accion="info-ej" data-id="${e.id}">ℹ️ Cómo se hace</button>
-        <button class="mini" data-accion="progresion" data-id="${e.id}">📈 Progresión</button>
+        ${e.opciones && e.opciones.length > 1 ? `<button class="mini" data-accion="cambiar-guiado" data-i="${i}">${ico('cambiar')} Cambiar ejercicio</button>` : ''}
+        <button class="mini" data-accion="info-ej" data-id="${e.id}">${ico('info')} Cómo se hace</button>
+        <button class="mini" data-accion="progresion" data-id="${e.id}">${ico('grafica')} Progresión</button>
         <p class="tenue" style="margin:8px 0 0">${esc(textos.rirPregunta)}</p>
         <table class="series"><tr><th>Serie</th><th>Kg</th><th>Reps</th><th>RIR</th><th></th></tr>
         ${e.series.map((s, j) => `<tr class="${s.hecha ? 'hecha' : ''}"><td>${j + 1}</td>
           <td><input inputmode="decimal" data-campo="peso" data-i="${i}" data-j="${j}" value="${esc(s.peso)}" placeholder="${vacio(s.ant?.peso) ? '' : esc(kg(num(s.ant.peso)))}" aria-label="Kg"></td>
           <td><input inputmode="numeric" data-campo="reps" data-rueda readonly data-i="${i}" data-j="${j}" value="${esc(s.reps)}" placeholder="${esc(s.ant?.reps ?? '')}" aria-label="Repeticiones"></td>
           <td><input inputmode="numeric" data-campo="rir" data-i="${i}" data-j="${j}" value="${esc(s.rir)}" placeholder="${!vacio(s.ant?.rir) ? esc(s.ant.rir) : !vacio(e.rir) ? esc(e.rir) : ''}" aria-label="RIR"></td>
-          <td><button class="check" data-accion="serie-hecha" data-i="${i}" data-j="${j}" aria-label="Serie hecha">✓</button></td></tr>`).join('')}
+          <td><button class="check${s.hecha && s.record ? ' record' : ''}" data-accion="serie-hecha" data-i="${i}" data-j="${j}" aria-label="${s.record ? `Récord: ${esc(s.record.tipo)}` : 'Serie hecha'}">${s.hecha && s.record ? MEDALLA : '✓'}</button></td></tr>`).join('')}
         </table>
         ${avisoSubirPeso(e)}
         <button class="mini" style="margin-top:6px" data-accion="anadir-serie" data-i="${i}">＋ Serie</button>
@@ -483,7 +528,8 @@ function pintarDescanso() {
   const zona = $('#zona-descanso');
   const resto = Math.max(0, Math.round((temporizador.fin - Date.now()) / 1000));
   if (!temporizador.fin || resto <= 0) {
-    if (temporizador.fin && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    if (temporizador.fin && !temporizador.saltado && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    temporizador.saltado = false;
     if (temporizador.fin) { temporizador.fin = 0; guardarEntreno(); }
     if (zona) zona.innerHTML = '';
     clearInterval(temporizador.id); return;
@@ -491,18 +537,137 @@ function pintarDescanso() {
   if (!zona) return;
   const mm = String(Math.floor(resto / 60)).padStart(1, '0');
   const ss = String(resto % 60).padStart(2, '0');
-  zona.innerHTML = `<div class="descanso">Descanso<span class="tiempo">${mm}:${ss}</span>
+  // Anillo rojo que se vacía mientras descansas.
+  const total = Math.max(temporizador.total || 0, resto), R = 26, L = 2 * Math.PI * R;
+  zona.innerHTML = `<div class="descanso">
+    <div class="anillo"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R}" class="anillo-fondo"/>
+      <circle cx="32" cy="32" r="${R}" class="anillo-lleno" stroke-dasharray="${L.toFixed(1)}" stroke-dashoffset="${(L * (1 - resto / total)).toFixed(1)}"/></svg>
+      <span class="tiempo">${mm}:${ss}</span></div>
+    <span class="crece descanso-txt">Descanso</span>
     <button class="mini" data-accion="descanso-mas">+15 s</button><button class="mini" data-accion="descanso-fin">Saltar</button></div>`;
 }
 function iniciarDescanso(seg = config.descansoPorDefectoSegundos) {
   clearInterval(temporizador.id);
   temporizador.fin = Date.now() + seg * 1000;
+  temporizador.total = seg;
   pintarDescanso();
   temporizador.id = setInterval(pintarDescanso, 1000);
   guardarEntreno();
 }
 function ajustarNotas() { document.querySelectorAll('.nota-ej').forEach((t) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight}px`; }); }
 function refrescarEntreno() { guardarEntreno(); const y = $('#capa').scrollTop; abrirCapa(vistaEntreno()); ajustarNotas(); $('#capa').scrollTop = y; pintarDescanso(); }
+
+// ---------- Récords ----------
+// Mejores marcas de un ejercicio en el historial (sin contar el entreno en curso).
+function mejoresMarcas(id, historial = estado.historial) {
+  const m = { peso: 0, rm: 0, vol: 0 };
+  for (const h of historial) for (const e of h.ejercicios) if (e.id === id) for (const x of e.series) {
+    const peso = num(x.peso), reps = num(x.reps);
+    if (!(peso > 0 && reps > 0)) continue;
+    m.peso = Math.max(m.peso, peso); m.rm = Math.max(m.rm, unoRM(peso, reps)); m.vol = Math.max(m.vol, peso * reps);
+  }
+  return m;
+}
+// ¿Esta serie supera alguna marca anterior? Solo cuenta si ya habías hecho el ejercicio antes.
+function esRecord(id, serie, antes = mejoresMarcas(id)) {
+  const peso = num(serie.peso), reps = num(serie.reps);
+  if (!(peso > 0 && reps > 0) || !(antes.peso > 0)) return null;
+  if (peso > antes.peso) return { tipo: 'Mayor peso', valor: `${kg(peso)} kg` };
+  if (unoRM(peso, reps) > antes.rm + 0.05) return { tipo: 'Mejor 1RM estimado', valor: `${kg(unoRM(peso, reps))} kg` };
+  if (peso * reps > antes.vol) return { tipo: 'Mejor serie', valor: `${kg(peso)} kg × ${reps}` };
+  return null;
+}
+function recordsDelEntreno(ejercicios) {
+  const lista = [];
+  for (const e of ejercicios) {
+    const antes = mejoresMarcas(e.id);
+    let mejor = null;
+    for (const x of e.series) { const r = esRecord(e.id, x, antes); if (r && (!mejor || r.tipo === 'Mayor peso')) mejor = r; }
+    if (mejor) lista.push({ id: e.id, nombre: ejercicio(e.id)?.nombre || e.id, ...mejor });
+  }
+  return lista;
+}
+
+// ---------- Fin de entreno ----------
+let finEntreno = null;
+function datosFin(h) {
+  const series = h.ejercicios.reduce((n, e) => n + e.series.length, 0);
+  const volumen = h.ejercicios.reduce((n, e) => n + e.series.reduce((k, x) => k + num(x.peso) * num(x.reps), 0), 0);
+  const seg = h.duracionSeg ?? (h.duracionMin || 0) * 60;
+  const dur = seg >= 3600 ? `${Math.floor(seg / 3600)} h ${Math.floor((seg % 3600) / 60)} min` : `${Math.max(1, Math.round(seg / 60))} min`;
+  return { series, volumen: `${miles(volumen)} kg`, dur, zonas: zonasRutina(h.ejercicios.map((e) => ejercicio(e.id)).filter(Boolean)) };
+}
+const miles = (v) => kg(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+function vistaFinEntreno() {
+  const { h, records } = finEntreno, d = datosFin(h);
+  return `<div class="fin-entreno">
+    <p class="fin-pre">Entreno completado</p>
+    <h1 class="titulo-aura fin-titulo">${esc(h.nombre)}</h1>
+    <p class="tenue">${fechaCorta(h.fecha)} · ${h.ejercicios.length} ejercicios</p>
+    <div class="fin-cifras">
+      <div><b>${d.dur}</b><span>Duración</span></div>
+      <div><b>${d.volumen}</b><span>Volumen</span></div>
+      <div><b>${d.series}</b><span>Series</span></div>
+    </div>
+    <div class="fin-cuerpo">${svgCuerpo(d.zonas, 'Músculos trabajados')}</div>
+    ${records.length ? `<h3 class="titulo-rojo">Récords de hoy</h3>
+      ${records.map((r) => `<div class="fila fin-record">${MEDALLA}<div class="crece"><b>${esc(r.nombre)}</b><p class="tenue">${esc(r.tipo)}: ${esc(r.valor)}</p></div></div>`).join('')}` : ''}
+    <button class="principal ancho" data-accion="compartir-entreno">${ico('compartir')} Compartir en Instagram</button>
+    <button class="ancho" style="margin-top:10px" data-accion="cerrar-fin">Volver al inicio</button>
+  </div>`;
+}
+
+// Imagen de historia (1080×1920) para compartir.
+async function imagenEntreno() {
+  const { h, records } = finEntreno, d = datosFin(h);
+  await document.fonts.load('100px "Bebas Neue"').catch(() => {});
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
+  const g = c.getContext('2d');
+  const fondo = g.createLinearGradient(0, 0, 0, 1920);
+  fondo.addColorStop(0, '#1a0b0b'); fondo.addColorStop(.45, '#121212'); fondo.addColorStop(1, '#121212');
+  g.fillStyle = fondo; g.fillRect(0, 0, 1080, 1920);
+  const img = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+  const logo = await img('iconos/logo.svg');
+  if (logo) g.drawImage(logo, 80, 90, 120, 120);
+  g.textBaseline = 'alphabetic';
+  g.fillStyle = '#F1EFE8'; g.font = '64px "Bebas Neue", Impact, sans-serif'; g.fillText('RIRMIX', 220, 172);
+  g.fillStyle = '#D62828'; g.font = '600 40px system-ui, sans-serif'; g.fillText('ENTRENO COMPLETADO', 80, 330);
+  g.fillStyle = '#FFFFFF'; g.font = '150px "Bebas Neue", Impact, sans-serif';
+  g.shadowColor = 'rgba(214,40,40,.45)'; g.shadowBlur = 30;
+  let titulo = h.nombre.toUpperCase();
+  while (g.measureText(titulo).width > 920 && titulo.length > 4) titulo = titulo.slice(0, -2) + '…';
+  g.fillText(titulo, 80, 480); g.shadowBlur = 0;
+  g.fillStyle = '#B4B2A9'; g.font = '40px system-ui, sans-serif'; g.fillText(`${fechaCorta(h.fecha)} · ${h.ejercicios.length} ejercicios`, 80, 550);
+  [[d.dur, 'DURACIÓN'], [d.volumen, 'VOLUMEN'], [String(d.series), 'SERIES']].forEach(([v, t], k) => {
+    const x = 80 + k * 320;
+    g.fillStyle = '#FFFFFF'; g.font = '84px "Bebas Neue", Impact, sans-serif'; g.fillText(v, x, 700);
+    g.fillStyle = '#D62828'; g.font = '600 30px system-ui, sans-serif'; g.fillText(t, x, 750);
+  });
+  const svg = svgCuerpo(d.zonas).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="940" height="1000" ')
+    .replace('>', `><style>.z-silueta{fill:#2A2A2A}.z-base{fill:#383836;stroke:#121212;stroke-width:1}.z-principal{fill:#D62828;stroke:#121212;stroke-width:1}.z-secundaria{fill:#7E2A2A;stroke:#121212;stroke-width:1}</style>`);
+  const cuerpo = await img(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+  const altoCuerpo = records.length ? 720 : 900;
+  if (cuerpo) g.drawImage(cuerpo, 80 + (940 - altoCuerpo * 0.94) / 2, 820, altoCuerpo * 0.94, altoCuerpo);
+  let y = 820 + altoCuerpo + 70;
+  for (const r of records.slice(0, 3)) {
+    g.fillStyle = '#E8C46A'; g.beginPath(); g.arc(110, y - 14, 22, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#F1EFE8'; g.font = '600 38px system-ui, sans-serif'; g.fillText(r.nombre, 150, y);
+    g.fillStyle = '#B4B2A9'; g.font = '32px system-ui, sans-serif'; g.fillText(`Récord · ${r.tipo}: ${r.valor}`, 150, y + 44);
+    y += 110;
+  }
+  g.fillStyle = '#D62828'; g.fillRect(80, 1830, 920, 4);
+  return new Promise((ok) => c.toBlob(ok, 'image/png'));
+}
+async function compartirEntreno() {
+  const blob = await imagenEntreno();
+  const archivo = new File([blob], 'rirmix-entreno.png', { type: 'image/png' });
+  if (navigator.canShare?.({ files: [archivo] })) {
+    try { await navigator.share({ files: [archivo], title: 'Mi entreno en RIRMix' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  // Si el móvil no deja compartir directamente, se descarga la imagen para subirla a la historia.
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = archivo.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
 
 // ---------- Pantalla de un ejercicio (3 pestañas) ----------
 // Ejercicio: animación, gráfica de peso por fecha y récords.
@@ -530,7 +695,7 @@ function filtrarPorPlan(veces) {
   return { visibles, ocultas: veces.length - visibles.length, limite };
 }
 function avisoPlan(ocultas, limite, que) {
-  return (ocultas ? `<p class="tenue">🔒 Tienes ${ocultas === 1 ? '1 entreno más antiguo guardado' : `${ocultas} ${que} más antiguos guardados`}. Con el plan REMIX lo ves todo.</p>` : '')
+  return (ocultas ? `<p class="tenue">${ico('candado')} Tienes ${ocultas === 1 ? '1 entreno más antiguo guardado' : `${ocultas} ${que} más antiguos guardados`}. Con el plan REMIX lo ves todo.</p>` : '')
     + (limite ? `<p class="tenue">Plan gratis: últimos ${limite} días.</p>` : '');
 }
 
@@ -772,6 +937,19 @@ function estadisticas(nSemanas = 8) {
   return { entrenos: h.length, horas: minutos / 60, volumen, series, semanas, porSemana, estaSemana: porSemana[porSemana.length - 1] };
 }
 // Series por grupo muscular desde hace N días (cuentan en el músculo principal del ejercicio).
+// Series por zona del cuerpo en los últimos días (principal cuenta 1, secundario 0,5).
+const SERIES_ZONA_LLENA = 10;
+function mapaMusculos(dias = 7) {
+  const desde = new Date(Date.now() - (dias - 1) * 864e5).toISOString().slice(0, 10);
+  const series = {};
+  for (const h of estado.historial.filter((x) => x.fecha >= desde)) for (const e of h.ejercicios) {
+    const ej = ejercicio(e.id); if (!ej) continue;
+    const z = zonasEjercicio(ej), n = e.series.length;
+    z.principales.forEach((k) => { series[k] = (series[k] || 0) + n; });
+    z.secundarias.forEach((k) => { series[k] = (series[k] || 0) + n / 2; });
+  }
+  return Object.fromEntries(Object.entries(series).map(([k, v]) => [k, v / SERIES_ZONA_LLENA]));
+}
 function seriesPorGrupo(dias) {
   const desde = new Date(Date.now() - dias * 864e5).toISOString().slice(0, 10);
   const porGrupo = {};
@@ -815,13 +993,17 @@ function vistaPerfil() {
         <p class="tenue">@${esc(p.usuario || 'usuario')}</p>
         ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ''}
         <button class="mini" data-accion="editar-perfil">${p.usuario ? 'Editar perfil' : 'Completa tu perfil'}</button></div>
-      <button class="candado-plan${estado.pro ? ' activo' : ''}" data-accion="ver-planes" aria-label="${estado.pro ? 'Tienes el plan REMIX' : 'Cámbiate al plan REMIX'}">${estado.pro ? '✨' : CANDADO}</button>
+      <button class="candado-plan${estado.pro ? ' activo' : ''}" data-accion="ver-planes" aria-label="${estado.pro ? 'Tienes el plan REMIX' : 'Cámbiate al plan REMIX'}">${estado.pro ? ico('estrella') : CANDADO}</button>
     </div>
     <div class="perfil-cifras">
       <div><b>${st.entrenos}</b><span>Entrenos</span></div>
       <div class="${objetivo && st.estaSemana >= objetivo ? 'cumplido' : ''}"><b>${st.estaSemana}${objetivo ? `<small> de ${objetivo}</small>` : ''}</b><span>Esta semana</span></div>
       <button data-accion="cambiar-objetivo"><b>${objetivo ? `${objetivo}×` : '—'}</b><span>Objetivo semanal ✎</span></button>
     </div>
+
+    <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Tus músculos esta semana</h3>
+      <div class="mapa-musculos">${svgCalor(mapaMusculos(7), 'Músculos trabajados en los últimos 7 días')}</div>
+      <div class="leyenda-calor"><span>Sin trabajar</span><i></i><span>${SERIES_ZONA_LLENA}+ series</span></div></div>
 
     <div class="tarjeta con-titulo tocable" data-accion="abrir-estadisticas" role="button"><h3 class="titulo-rojo">Estadísticas <span class="ir">Ver más ›</span></h3>
       <p class="tenue" style="margin-bottom:4px">Entrenos por semana${objetivo ? ` · la línea es tu objetivo (${objetivo})` : ''}</p>
@@ -835,7 +1017,7 @@ function vistaPerfil() {
       <tr><td>Rutinas libres</td><td>${config.planes.gratis.rutinasLibresMax}</td><td>Ilimitadas</td></tr>
       <tr><td>Rutinas guiadas</td><td>${config.planes.gratis.diasGuiadaPermitidos.join(', ')} días</td><td>${config.planes.pro.diasGuiadaPermitidos.join(', ')} días</td></tr>
       <tr><td>Progresión</td><td>${config.planes.gratis.diasProgresion} días</td><td>Todo</td></tr></table>
-      <p style="margin-top:10px">Tu plan: <b>${estado.pro ? 'REMIX ✨' : 'Gratis'}</b></p>
+      <p style="margin-top:10px">Tu plan: <b>${estado.pro ? `REMIX ${ico('estrella', 'rojo')}` : 'Gratis'}</b></p>
       ${estado.pro ? '<button class="mini" data-accion="quitar-pro">Volver a Gratis</button>'
         : `<p class="tenue">El pago se conectará más adelante.</p>
            <div class="fila"><input id="codigo-pro" placeholder="Código de amigo"><button class="mini principal" data-accion="canjear">Canjear</button></div>
@@ -875,7 +1057,7 @@ function vistaEstadisticas() {
         <div><b>${kg(Math.round(st.volumen))}</b><span>kg levantados</span></div></div>
       <p class="tenue nota">Últimas 12 semanas, de lunes a domingo. Kg levantados: suma de peso × repeticiones de todas tus series.</p></div>
     <h2>Gráfica por ejercicio</h2>
-    <button class="principal ancho" data-accion="buscar-ej-stats">🔍 Buscar ejercicio</button>
+    <button class="principal ancho" data-accion="buscar-ej-stats">${ico('lupa')} Buscar ejercicio</button>
     ${hechos.length ? `<div class="chips-ejercicios">${hechos.slice(0, 12).map((id) => `<button class="chip${id === ejercicioStats ? ' coral' : ' linea'}" data-accion="ej-stats" data-id="${id}">${esc(ejercicio(id).nombre)}</button>`).join('')}</div>` : ''}
     ${graf || '<p class="tenue" style="margin-top:10px">Elige un ejercicio para ver cómo ha subido tu peso.</p>'}`;
 }
@@ -986,9 +1168,9 @@ document.addEventListener('click', (ev) => {
       const e = entreno.ejercicios[Number(d.i)];
       abrirHoja(`<p class="rueda-titulo">${esc(ejercicio(e.id)?.nombre || '')}</p>
         <div class="menu-hoja">
-          <button data-accion="reordenar-entreno">↕ Reordenar ejercicios</button>
-          <button data-accion="reemplazar-entreno" data-i="${d.i}">⇄ Reemplazar ejercicio</button>
-          <button data-accion="eliminar-entreno" data-i="${d.i}" class="peligro-texto">✕ Eliminar ejercicio</button>
+          <button data-accion="reordenar-entreno">${ico('mover')} Reordenar ejercicios</button>
+          <button data-accion="reemplazar-entreno" data-i="${d.i}">${ico('cambiar')} Reemplazar ejercicio</button>
+          <button data-accion="eliminar-entreno" data-i="${d.i}" class="peligro-texto">${ico('cerrar')} Eliminar ejercicio</button>
         </div>`);
     },
     'reordenar-entreno': () => { cerrarHoja(); abrirReordenarEntreno(); },
@@ -1010,6 +1192,8 @@ document.addEventListener('click', (ev) => {
       if (e.series.some((x) => x.hecha) && !confirm('Este ejercicio tiene series hechas. ¿Eliminarlo del entreno?')) return;
       cerrarHoja(); entreno.ejercicios.splice(i, 1); refrescarEntreno();
     },
+    'compartir-entreno': () => compartirEntreno(),
+    'cerrar-fin': () => { finEntreno = null; cerrarCapa(); pintar(); },
     'abrir-ej-entreno': () => abrirEjercicio(d.id, { volver: refrescarEntreno }),
     'descanso-ej': () => {
       const e = entreno.ejercicios[Number(d.i)], actual = descansoDe(e);
@@ -1053,8 +1237,13 @@ document.addEventListener('click', (ev) => {
         if (vacio(s[c]) && !vacio(s.ant?.[c])) s[c] = c === 'peso' ? kg(num(s.ant[c])) : s.ant[c];
         else if (c === 'rir' && vacio(s[c])) { const objetivo = entreno.ejercicios[Number(d.i)].rir; if (!vacio(objetivo)) s[c] = objetivo; }
       }
+      // Récord en directo: si la serie supera tu mejor marca, el ✓ se vuelve medalla dorada.
+      const ej = entreno.ejercicios[Number(d.i)];
+      s.record = s.hecha ? esRecord(ej.id, s) : null;
+      if (s.record) navigator.vibrate?.([60, 40, 60, 40, 120]);
       if (s.hecha) { const seg = descansoDe(entreno.ejercicios[Number(d.i)]); if (seg > 0) iniciarDescanso(seg); }
       refrescarEntreno();
+      if (s.hecha) $(`.check[data-i="${d.i}"][data-j="${d.j}"]`)?.classList.add('recien');
     },
     'anadir-serie': () => {
       const e = entreno.ejercicios[Number(d.i)];
@@ -1062,8 +1251,8 @@ document.addEventListener('click', (ev) => {
       const ant = antDeSerie(ultimaVez(e.id), j) || (vacio(ult.peso) && vacio(ult.reps) ? ult.ant || null : { peso: ult.peso, reps: ult.reps, rir: ult.rir });
       e.series.push({ peso: '', reps: '', rir: '', hecha: false, ant }); refrescarEntreno();
     },
-    'descanso-mas': () => { temporizador.fin += 15000; guardarEntreno(); pintarDescanso(); },
-    'descanso-fin': () => { temporizador.fin = Date.now(); pintarDescanso(); },
+    'descanso-mas': () => { temporizador.fin += 15000; temporizador.total = (temporizador.total || 0) + 15; guardarEntreno(); pintarDescanso(); },
+    'descanso-fin': () => { temporizador.fin = Date.now(); temporizador.saltado = true; pintarDescanso(); },
     'minimizar-entreno': () => { guardarEntreno(); cerrarCapa(); },
     'continuar-entreno': abrirEntreno,
     'descartar-entreno': () => { if (confirm('¿Descartar este entreno? Se perderán las series de hoy.')) { acabarEntreno(); cerrarCapa(); } },
@@ -1072,8 +1261,13 @@ document.addEventListener('click', (ev) => {
         .map((e) => ({ id: e.id, series: e.series.filter((s) => s.hecha).map(({ peso, reps, rir }) => ({ peso: num(peso), reps: num(reps), rir: rir === '' ? null : num(rir) })) }))
         .filter((e) => e.series.length);
       if (!ejercicios.length) { alert('Marca al menos una serie como hecha (✓).'); return; }
-      estado.historial.push({ fecha: hoy(), nombre: entreno.nombre, duracionMin: Math.round((Date.now() - entreno.inicio) / 60000), ejercicios });
-      guardar(); acabarEntreno(); pestanaActual = 'inicio'; cerrarCapa();
+      const seg = Math.round((Date.now() - entreno.inicio) / 1000);
+      const records = recordsDelEntreno(ejercicios);
+      const h = { fecha: hoy(), nombre: entreno.nombre, duracionMin: Math.round(seg / 60), duracionSeg: seg, ejercicios };
+      estado.historial.push(h);
+      guardar(); acabarEntreno(); pestanaActual = 'inicio';
+      finEntreno = { h, records };
+      abrirCapa(vistaFinEntreno());
     },
 
     progresion: () => abrirEjercicio(d.id, { volver: b.closest('#capa') && $('[data-accion=cerrar-estadisticas]') ? abrirEstadisticas : (entreno && !$('#capa').hidden ? refrescarEntreno : null) }),
@@ -1135,5 +1329,12 @@ async function arrancar() {
   addEventListener('pagehide', guardarEntreno);
   document.addEventListener('visibilitychange', () => { if (document.hidden) guardarEntreno(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  quitarSplash();
 }
-arrancar();
+// Pantalla de carga: el disco del logo gira un momento y se desvanece.
+const inicioCarga = performance.now();
+function quitarSplash() {
+  const sp = $('#splash'); if (!sp) return;
+  setTimeout(() => { sp.classList.add('fuera'); setTimeout(() => sp.remove(), 450); }, Math.max(0, 900 - (performance.now() - inicioCarga)));
+}
+arrancar().catch(quitarSplash);
