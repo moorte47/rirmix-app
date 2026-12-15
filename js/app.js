@@ -2,6 +2,8 @@
 // El contenido (ejercicios, rutinas, textos) y las opciones están en la carpeta datos/.
 // Este archivo solo sabe cómo mostrarlos.
 
+import { svgCuerpo, zonasRutina, gruposRutina } from './cuerpo.js';
+
 const CLAVE = 'rirmix-estado';
 const CLAVE_ENTRENO = 'rirmix-entreno-en-curso'; // el entreno sin terminar, aparte para escribirlo en cada toque
 let config, catalogo, rutinas, textos;
@@ -75,6 +77,8 @@ const ICONOS = {
   lista: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
   brujula: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
   persona: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>',
+  pesa: '<path d="M6 7v10M18 7v10M3 9.5v5M21 9.5v5M6 12h12"/>',
+  r: '<path d="M7 20V4h6a4 4 0 0 1 0 8H7m6 0l5 8"/>',
 };
 function pintarBarra() {
   $('#barra').innerHTML = config.pestanas.map((p) => `
@@ -91,6 +95,8 @@ $('#barra').addEventListener('click', (e) => {
 function pintar() {
   pintarBarra();
   const vistas = { inicio: vistaInicio, libre: vistaLibre, guiada: vistaGuiada, perfil: vistaPerfil };
+  // En Rutinas y RIRMix las tarjetas ocupan todo el alto hasta la barra de abajo.
+  $('#pantalla').classList.toggle('lleno', pestanaActual === 'libre' || pestanaActual === 'guiada');
   $('#pantalla').innerHTML = (entreno ? `<button class="banner-entreno" data-accion="continuar-entreno">
       <span class="punto"></span><span class="crece">Entreno en curso<br><b>${esc(entreno.nombre)}</b></span><span>Continuar ›</span></button>` : '')
     + (vistas[pestanaActual] || vistaInicio)();
@@ -137,7 +143,7 @@ function vistaInicio() {
   const ultimos = [...estado.historial].reverse().slice(0, 5);
   const ejerciciosHechos = [...new Set(estado.historial.flatMap((h) => h.ejercicios.map((e) => e.id)))];
   return `<h1>Hola 👋</h1>
-    <div class="tarjeta"><h3>Tu plan: ${estado.pro ? 'Pro' : 'Gratis'}</h3>
+    <div class="tarjeta"><h3>Tu plan: ${estado.pro ? 'REMIX' : 'Gratis'}</h3>
       <p class="tenue">${estado.historial.length} entrenos registrados.</p>
       <div class="fila"><button class="principal crece" data-accion="ir" data-tab="guiada">Rutina guiada</button>
       <button class="crece" data-accion="ir" data-tab="libre">Rutina libre</button></div></div>
@@ -150,18 +156,48 @@ function vistaInicio() {
     }).join('')}` : ''}`;
 }
 
-// ---------- Rutina libre ----------
+// ---------- Tarjetas verticales de rutina ----------
+// Nombre arriba, el cuerpo con los músculos que trabaja en rojo y el botón abajo.
+// Los músculos los calcula la app sola a partir de los ejercicios.
+function tarjetaRutina({ nombre, ids, sub, boton, tocar = '' }) {
+  const ejercicios = ids.map(ejercicio).filter(Boolean);
+  const grupos = gruposRutina(ejercicios);
+  return `<div class="rutina-card${tocar ? ' tocable' : ''}" ${tocar}>
+    <div class="rc-cabeza"><h3 class="titulo-aura">${esc(nombre)}</h3><p class="tenue">${esc(sub)}</p></div>
+    <div class="rc-cuerpo">${svgCuerpo(zonasRutina(ejercicios), grupos.join(', '))}</div>
+    <p class="rc-grupos">${grupos.length ? grupos.map(esc).join(' · ') : 'Sin ejercicios todavía'}</p>
+    ${boton}</div>`;
+}
+const tarjetaPremium = (texto) => `<div class="rutina-card premium">
+    <div class="candado-grande" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+    <h3>Plan REMIX</h3><p class="tenue">${esc(texto)}</p>
+    <button class="rc-boton" data-accion="ir" data-tab="perfil">Cámbiate al plan REMIX</button></div>`;
+const carrusel = (tarjetas) => `<div class="carrusel">${tarjetas.join('')}</div>`;
+
+// ---------- Rutinas (las que crea el usuario) ----------
+let editandoRutinas = false;
 function vistaLibre() {
   const max = plan().rutinasLibresMax;
-  return `<h1>Rutina libre</h1>
-    <p class="tenue">Crea tus rutinas con todo el catálogo. ${max != null ? `Plan gratis: ${estado.rutinasLibres.length} de ${max}.` : ''}</p>
-    ${estado.rutinasLibres.map((r) => `<div class="tarjeta"><div class="fila"><div class="crece"><h3>${esc(r.nombre)}</h3>
-      <p class="tenue">${r.ejercicios.length} ejercicios</p></div>
-      <button class="mini" data-accion="editar-libre" data-id="${r.id}">Editar</button>
-      <button class="mini principal" data-accion="empezar-libre" data-id="${r.id}">Empezar</button></div></div>`).join('')}
-    ${puedeCrearRutinaLibre()
-      ? '<button class="principal ancho" data-accion="nueva-libre">＋ Nueva rutina</button>'
-      : `<div class="tarjeta aviso"><h3>🔒 Has llegado a ${max} rutinas</h3><p class="tenue">${esc(textos.proDescripcion)}</p><button class="mini" data-accion="ir" data-tab="perfil">Ver Pro</button></div>`}`;
+  const n = estado.rutinasLibres.length;
+  const tarjetas = estado.rutinasLibres.map((r) => tarjetaRutina({
+    nombre: r.nombre, ids: r.ejercicios,
+    // Tocar la tarjeta (fuera de «Comenzar») abre la rutina para editarla.
+    tocar: `data-accion="editar-libre" data-id="${r.id}" role="button" aria-label="Editar ${esc(r.nombre)}"`,
+    sub: `${r.ejercicios.length} ${r.ejercicios.length === 1 ? 'ejercicio' : 'ejercicios'}`,
+    boton: editandoRutinas || !r.ejercicios.length
+      ? `<button class="rc-boton" data-accion="editar-libre" data-id="${r.id}">${r.ejercicios.length ? 'Editar' : 'Añadir ejercicios'}</button>`
+      : `<button class="rc-boton principal" data-accion="empezar-libre" data-id="${r.id}">Comenzar</button>`,
+  }));
+  if (!n) tarjetas.push(`<button class="rutina-card nueva" data-accion="nueva-libre"><span class="mas">＋</span><h3>Crea tu primera rutina</h3><p class="tenue">Elige ejercicios del catálogo y la app te marca los músculos que trabajas.</p></button>`);
+  if (!puedeCrearRutinaLibre()) tarjetas.push(tarjetaPremium(textos.proDescripcion));
+  return `<div class="cabeza-pestana"><h1>Rutinas</h1>
+      ${max != null ? `<span class="contador">${limitesActivos() && !estado.pro ? '🔒 ' : ''}${n}/${max} rutinas</span>` : ''}
+      ${estado.pro ? '' : '<button class="mini boton-plan" data-accion="ir" data-tab="perfil">Cámbiate al plan REMIX</button>'}</div>
+    ${carrusel(tarjetas)}
+    <div class="fila botones-rutina">
+      <button class="crece${puedeCrearRutinaLibre() ? ' principal' : ' candado'}" data-accion="nueva-libre">＋ Rutina</button>
+      ${n ? `<button class="crece" data-accion="modo-editar">${editandoRutinas ? 'Listo' : 'Editar'}</button>` : ''}</div>
+    ${editandoRutinas ? '<p class="tenue" style="text-align:center">Toca «Editar» en la rutina que quieras cambiar.</p>' : ''}`;
 }
 
 let menuAbierto = null;
@@ -259,28 +295,36 @@ function vistaCatalogo(titulo, ids) {
 }
 let volverDelCatalogo = null;
 
-// ---------- Rutina guiada ----------
+// ---------- RIRMix: mi plan (rutinas guiadas) ----------
 let generoGuiada = null;
 let diasGuiada = 3;
+let planAbierto = false;
 function vistaGuiada() {
   const g = generoGuiada || (estado.perfil?.genero === 'Mujer' && config.rutinaGuiada.mostrarPestanaMujer ? 'mujer' : 'hombre');
-  const seg = config.rutinaGuiada.mostrarPestanaMujer
-    ? `<div class="segmentos"><button class="${g === 'hombre' ? 'activo' : ''}" data-accion="genero-guiada" data-g="hombre">Hombre</button>
-       <button class="${g === 'mujer' ? 'activo' : ''}" data-accion="genero-guiada" data-g="mujer">Mujer</button></div>` : '';
-  if (g === 'mujer') return `<h1>Rutina guiada</h1>${seg}<div class="vacio">🚧 ${esc(config.rutinaGuiada.textoMujer)}</div>`;
-  const dias = config.rutinaGuiada.diasDisponibles.map((d) => `<button class="${d === diasGuiada ? 'activo' : ''} ${diaGuiadaPermitido(d) ? '' : 'candado'}" data-accion="dias-guiada" data-d="${d}">${diaGuiadaPermitido(d) ? '' : '🔒 '}${d} días</button>`).join('');
   const r = rutinas.guiadas.find((x) => x.genero === 'hombre' && x.dias === diasGuiada);
+  const selector = planAbierto ? `<div class="tarjeta panel-plan">
+      ${config.rutinaGuiada.mostrarPestanaMujer ? `<div class="segmentos"><button class="${g === 'hombre' ? 'activo' : ''}" data-accion="genero-guiada" data-g="hombre">Hombre</button>
+        <button class="${g === 'mujer' ? 'activo' : ''}" data-accion="genero-guiada" data-g="mujer">Mujer</button></div>` : ''}
+      <p class="tenue">¿Cuántos días por semana vas a entrenar?</p>
+      <div class="segmentos">${config.rutinaGuiada.diasDisponibles.map((d) => `<button class="${d === diasGuiada ? 'activo' : ''} ${diaGuiadaPermitido(d) ? '' : 'candado'}" data-accion="dias-guiada" data-d="${d}">${diaGuiadaPermitido(d) ? '' : '🔒 '}${d} días</button>`).join('')}</div></div>` : '';
+  const cabeza = `<div class="cabeza-pestana"><div class="crece"><h1>Mi plan</h1>
+      <p class="tenue">${diasGuiada} días por semana${r?.nombre && g === 'hombre' ? ` · ${esc(r.nombre)}` : ''}</p></div>
+      <button class="mini" data-accion="cambiar-plan-guiado">${planAbierto ? 'Listo' : 'Cambiar plan'}</button></div>${selector}`;
   let cuerpo;
-  if (!diaGuiadaPermitido(diasGuiada)) {
-    cuerpo = `<div class="tarjeta aviso"><h3>🔒 Solo en Pro</h3><p class="tenue">${esc(textos.proDescripcion)}</p><button class="mini" data-accion="ir" data-tab="perfil">Ver Pro</button></div>`;
+  if (g === 'mujer') {
+    cuerpo = `<div class="vacio">🚧 ${esc(config.rutinaGuiada.textoMujer)}</div>`;
+  } else if (!diaGuiadaPermitido(diasGuiada)) {
+    cuerpo = carrusel([tarjetaPremium(`Las rutinas de ${diasGuiada} días son del plan REMIX.`)]);
   } else if (!r || !r.sesiones.length) {
     cuerpo = '<div class="vacio">Esta rutina está pendiente de escribir.</div>';
   } else {
-    cuerpo = `<p class="tenue">${esc(r.descripcion)}</p>` + r.sesiones.map((s) => `<div class="tarjeta"><div class="fila"><div class="crece"><h3>${esc(s.nombre)}</h3>
-      <p class="tenue">${s.pasos.length ? s.pasos.map((p) => esc(p.enfoque)).join(' · ') : 'Pendiente de escribir'}</p></div>
-      ${s.pasos.length ? `<button class="mini principal" data-accion="empezar-guiada" data-r="${r.id}" data-s="${s.id}">Empezar</button>` : ''}</div></div>`).join('');
+    cuerpo = (r.descripcion ? `<p class="tenue">${esc(r.descripcion)}</p>` : '') + carrusel(r.sesiones.map((s) => tarjetaRutina({
+      nombre: s.nombre, ids: s.pasos.map((p) => p.opciones[0]),
+      sub: s.pasos.length ? `${s.pasos.length} ejercicios` : 'Pendiente de escribir',
+      boton: s.pasos.length ? `<button class="rc-boton principal" data-accion="empezar-guiada" data-r="${r.id}" data-s="${s.id}">Comenzar</button>` : '',
+    })));
   }
-  return `<h1>Rutina guiada</h1>${seg}<div class="segmentos">${dias}</div>${cuerpo}`;
+  return cabeza + cuerpo;
 }
 
 // ---------- Entreno ----------
@@ -394,7 +438,7 @@ function filtrarPorPlan(veces) {
   return { visibles, ocultas: veces.length - visibles.length, limite };
 }
 function avisoPlan(ocultas, limite, que) {
-  return (ocultas ? `<p class="tenue">🔒 Tienes ${ocultas === 1 ? '1 entreno más antiguo guardado' : `${ocultas} ${que} más antiguos guardados`}. Con Pro lo ves todo.</p>` : '')
+  return (ocultas ? `<p class="tenue">🔒 Tienes ${ocultas === 1 ? '1 entreno más antiguo guardado' : `${ocultas} ${que} más antiguos guardados`}. Con el plan REMIX lo ves todo.</p>` : '')
     + (limite ? `<p class="tenue">Plan gratis: últimos ${limite} días.</p>` : '');
 }
 
@@ -556,11 +600,11 @@ function vistaPerfil() {
       <button class="mini" style="margin-top:10px" data-accion="rehacer-bienvenida">Cambiar mis datos</button></div>
     <h2>Planes</h2>
     <div class="tarjeta"><table class="series">
-      <tr><th></th><th>Gratis</th><th>Pro</th></tr>
+      <tr><th></th><th>Gratis</th><th>REMIX</th></tr>
       <tr><td>Rutinas libres</td><td>${config.planes.gratis.rutinasLibresMax}</td><td>Ilimitadas</td></tr>
       <tr><td>Rutinas guiadas</td><td>${config.planes.gratis.diasGuiadaPermitidos.join(', ')} días</td><td>${config.planes.pro.diasGuiadaPermitidos.join(', ')} días</td></tr>
       <tr><td>Progresión</td><td>${config.planes.gratis.diasProgresion} días</td><td>Todo</td></tr></table>
-      <p style="margin-top:10px">Tu plan: <b>${estado.pro ? 'Pro ✨' : 'Gratis'}</b></p>
+      <p style="margin-top:10px">Tu plan: <b>${estado.pro ? 'REMIX ✨' : 'Gratis'}</b></p>
       ${estado.pro ? '<button class="mini" data-accion="quitar-pro">Volver a Gratis</button>'
         : `<p class="tenue">El pago se conectará más adelante.</p>
            <div class="fila"><input id="codigo-pro" placeholder="Código de amigo"><button class="mini principal" data-accion="canjear">Canjear</button></div>
@@ -594,7 +638,7 @@ document.addEventListener('click', (ev) => {
     'rehacer-bienvenida': () => { pasoBienvenida = 1; respuestas = { ...(estado.perfil || {}) }; abrirCapa(vistaBienvenida()); },
 
     'nueva-libre': () => {
-      if (!puedeCrearRutinaLibre()) return;
+      if (!puedeCrearRutinaLibre()) { pestanaActual = 'perfil'; pintar(); return; }
       const r = { id: uid(), nombre: `Rutina ${estado.rutinasLibres.length + 1}`, ejercicios: [] };
       estado.rutinasLibres.push(r); guardar(); menuAbierto = null; abrirEditor(r);
     },
@@ -640,6 +684,8 @@ document.addEventListener('click', (ev) => {
 
     'genero-guiada': () => { generoGuiada = d.g; pintar(); },
     'dias-guiada': () => { diasGuiada = Number(d.d); pintar(); },
+    'cambiar-plan-guiado': () => { planAbierto = !planAbierto; pintar(); },
+    'modo-editar': () => { editandoRutinas = !editandoRutinas; pintar(); },
     'empezar-guiada': () => {
       const r = rutinas.guiadas.find((x) => x.id === d.r);
       const s = r.sesiones.find((x) => x.id === d.s);

@@ -11,7 +11,13 @@
   --barra-alto: 64px;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
+@font-face {
+  font-family: 'Bebas Neue'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../fuentes/bebas-neue.woff2') format('woff2');
+}
+/* Fondo oscuro en todo, también detrás de las barras del sistema y al estirar la pantalla. */
+html { background: #121212; height: 100%; }
+body { margin: 0; min-height: 100%; min-height: 100dvh; overscroll-behavior-y: none; }
 body {
   background: var(--fondo); color: var(--claro);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -189,3 +195,66 @@ h2.grupo .tenue { font-weight: 400; }
 .vacio-record .valor { color: var(--tenue); }
 .record .crece { flex: 1; min-width: 0; }
 .grafica-vacia p { left: 60px; right: 30px; background: var(--tarjeta); padding: 6px 8px; border-radius: 8px; }
+
+/* Cabecera de las pestañas Rutinas y RIRMix */
+.cabeza-pestana { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.cabeza-pestana h1 { margin: 0; flex: 1; }
+.cabeza-pestana .crece { flex: 1; }
+.cabeza-pestana .crece .tenue { margin: 2px 0 0; }
+.contador { font-size: 13px; color: var(--tenue); background: var(--tarjeta); border-radius: 999px; padding: 6px 10px; }
+.panel-plan .segmentos { margin-bottom: 10px; }
+
+/* Carrusel de tarjetas verticales: se desliza de lado */
+.carrusel {
+  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
+  margin: 0 -16px; padding: 4px 16px 14px; scroll-padding-inline: 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.carrusel::-webkit-scrollbar { display: none; }
+.rutina-card {
+  flex: 0 0 80%; max-width: 340px; min-height: 340px; scroll-snap-align: start;
+  background: var(--tarjeta); border: 1px solid #2B2B2B; border-radius: 18px; padding: 14px 12px 12px;
+  display: flex; flex-direction: column; text-align: center; color: var(--claro);
+}
+.rc-cabeza h3 { font-size: 19px; margin: 0; overflow-wrap: anywhere; }
+.rc-cabeza .tenue { margin: 2px 0 0; font-size: 13px; }
+.rc-cuerpo { flex: 1; display: grid; place-items: center; padding: 8px 0; }
+.rc-cuerpo { min-height: 0; }
+/* El cuerpo llena el hueco de la tarjeta: se estira a lo alto como mucho un 20 % sobre su forma natural
+   (188 × 236), para que no quede vacío entre el nombre y «Comenzar» sin deformarse de más. */
+.rc-cuerpo { padding: 4px 0; container-type: size; }
+.cuerpo { width: 100%; height: min(100cqh, 151cqw); aspect-ratio: auto; }
+@supports not (height: 1cqh) { .cuerpo { height: auto; aspect-ratio: 188 / 236; } }
+.z-silueta { fill: #2A2A2A; }
+.z-base { fill: #383836; stroke: var(--tarjeta); stroke-width: 1; }
+.z-principal { fill: var(--coral); stroke: var(--tarjeta); stroke-width: 1; }
+.z-secundaria { fill: #7E2A2A; stroke: var(--tarjeta); stroke-width: 1; }
+.rc-grupos { font-size: 13px; color: var(--tenue); margin: 0 0 10px; min-height: 18px; }
+.rc-boton { width: 100%; font-weight: 600; }
+.rutina-card.nueva { border: 1.5px dashed #4A4A48; background: transparent; justify-content: center; gap: 6px; font: inherit; cursor: pointer; }
+.rutina-card.nueva .mas { font-size: 44px; color: var(--coral); line-height: 1; }
+.rutina-card.premium { justify-content: center; gap: 8px; background: linear-gradient(180deg, #1F1F1F, #2A1212); border-color: #4A1A1A; }
+.candado-grande { width: 72px; height: 72px; margin: 0 auto 4px; color: var(--coral); }
+.candado-grande svg { width: 100%; height: 100%; }
+.rutina-card.premium .rc-boton { background: var(--coral); }
+.botones-rutina { margin-top: 2px; }
+
+/* Rutinas y RIRMix a toda la altura: las tarjetas llegan hasta los botones, y estos tocan la barra. */
+#pantalla.lleno {
+  height: 100vh; height: 100dvh; display: flex; flex-direction: column;
+  padding-bottom: calc(var(--barra-alto) + 10px + env(safe-area-inset-bottom));
+}
+#pantalla.lleno > * { flex-shrink: 0; }
+#pantalla.lleno > .carrusel { flex: 1 1 auto; min-height: 0; flex-shrink: 1; }
+#pantalla.lleno > .vacio { flex: 1; }
+#pantalla.lleno .botones-rutina { margin-top: 0; }
+.rutina-card.tocable { cursor: pointer; }
+.rutina-card.tocable:active { transform: scale(.99); }
+
+/* Títulos de las rutinas con letra deportiva y un halo rojo */
+.titulo-aura {
+  font-family: 'Bebas Neue', 'Oswald', Impact, sans-serif; font-weight: 400;
+  font-size: 46px !important; line-height: .95; letter-spacing: .03em; text-transform: uppercase;
+  color: #fff; text-shadow: 0 0 14px rgba(214, 40, 40, .35);
+}
+
+.boton-plan { background: transparent; border: 1px solid var(--coral); color: var(--claro); white-space: nowrap; }
