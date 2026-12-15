@@ -328,3 +328,51 @@ h2.grupo .tenue { font-weight: 400; }
 /* Etiquetas de semana: siempre exactamente dos líneas, sin cortes */
 .barras-etq span { white-space: pre; overflow: visible; min-width: 0; letter-spacing: -.01em; }
 .barras-ancho .barras-etq span { font-size: 8.5px; }
+
+/* Rueda de repeticiones */
+#rueda { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; }
+.rueda-hoja { width: 100%; max-width: 480px; background: var(--tarjeta); border-radius: 18px 18px 0 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; animation: subir .18s ease-out; }
+@keyframes subir { from { transform: translateY(40px); opacity: 0; } }
+.rueda-titulo { margin: 0; text-align: center; color: var(--tenue); font-size: 14px; }
+.rueda-marco { position: relative; height: 220px; }
+.rueda-lista { height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; padding: 88px 0; box-sizing: border-box; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); }
+.rueda-lista::-webkit-scrollbar { display: none; }
+.rueda-num { height: 44px; line-height: 44px; text-align: center; font-size: 22px; color: var(--tenue); scroll-snap-align: center; cursor: pointer; transition: color .1s, font-size .1s; }
+.rueda-num.activo { color: var(--claro); font-size: 30px; font-weight: 700; }
+.rueda-sel { position: absolute; left: 20%; right: 20%; top: 88px; height: 44px; border-top: 2px solid var(--coral); border-bottom: 2px solid var(--coral); pointer-events: none; }
+.rueda-manual { background: none; border: none; color: var(--tenue); font-size: 13px; text-decoration: underline; padding: 4px; align-self: center; }
+
+/* Tarjeta de ejercicio en el entreno */
+.ej-rojo { color: var(--coral); cursor: pointer; margin: 0; }
+.objetivo-ej { margin: 2px 0 0; font-size: 13px; }
+.anim-toque { cursor: pointer; flex: 0 0 auto; }
+.ej-extras { margin-top: 10px; gap: 8px; flex-wrap: wrap; }
+.chip-descanso { background: var(--tarjeta-2); border: 1px solid var(--coral); color: var(--claro); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+.nota-ej { width: 100%; box-sizing: border-box; margin-top: 8px; background: transparent; border: 1px dashed #444; border-radius: 10px; color: #E8C46A; padding: 8px 10px; font: inherit; font-size: 14px; resize: none; overflow: hidden; }
+.nota-ej:focus { outline: none; border-color: var(--coral); }
+.nota-ej::placeholder { color: var(--tenue); }
+#hoja { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; }
+.opciones-descanso { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.opciones-descanso button { padding: 12px 0; border-radius: 12px; background: var(--tarjeta-2); color: var(--claro); border: 1px solid transparent; font-size: 16px; }
+.opciones-descanso button.activo { border-color: var(--coral); background: rgba(214,40,40,.18); font-weight: 700; }
+.opciones-descanso button:first-child { grid-column: 1 / -1; }
+
+.tarjeta-ej-entreno { position: relative; }
+.menu-entreno { position: absolute; top: 6px; right: 6px; font-size: 22px; width: 40px; height: 40px; padding: 0; background: transparent; color: var(--tenue); }
+.tarjeta-ej-entreno > .chip:first-of-type, .tarjeta-ej-entreno > .fila:first-of-type { margin-right: 36px; }
+.menu-hoja { display: flex; flex-direction: column; gap: 8px; }
+.menu-hoja button { text-align: left; padding: 14px 16px; border-radius: 12px; background: var(--tarjeta-2); color: var(--claro); border: none; font-size: 16px; }
+.menu-hoja .peligro-texto { color: #FF6B6B; }
+.reordenar { align-items: center; gap: 12px; margin-bottom: 8px; user-select: none; -webkit-user-select: none; }
+.reordenar .anim { width: 56px; height: 56px; flex: 0 0 56px; }
+.reordenar h3 { font-size: 16px; margin: 0; }
+.reordenar .asa { font-size: 24px; padding: 10px 6px 10px 14px; }
+.arrastrando { box-shadow: 0 8px 24px rgba(0,0,0,.6); transform: scale(1.02); }
+.reordenar .anim { font-size: 10px; }
+
+.resumen-entreno { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--fondo); padding: 8px 0 10px; margin-bottom: 4px; border-bottom: 1px solid #2a2a2a; }
+.resumen-entreno div { display: flex; flex-direction: column; }
+.resumen-entreno span { color: var(--tenue); font-size: 12px; }
+.resumen-entreno b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.resumen-entreno div:nth-child(1) b { color: var(--coral); }
