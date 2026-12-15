@@ -95,6 +95,7 @@ const ICONOS = {
   ampliar: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
   cerrar: '<path d="M6 6l12 12M18 6L6 18"/>',
   compartir: '<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
+  diana: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
   fuego: '<path d="M12 21c-4 0-7-2.7-7-6.5C5 10 9 8 9 4c3 1.5 5 4 5 6.5 1-.5 1.6-1.6 1.8-2.8C18 9.5 19 12 19 14.5 19 18.3 16 21 12 21z"/>',
 };
 // Icono de línea en línea con el texto.
@@ -181,6 +182,61 @@ function avanzarBienvenida() {
 
 // ---------- Inicio ----------
 // Fila de la semana (L-D) con un punto rojo en los días entrenados, y la racha de semanas cumpliendo el objetivo.
+// «Hoy toca»: la rutina que hace más que no haces (o una que nunca has hecho), lista para empezar.
+function hoyToca() {
+  if (entreno) return ''; // ya sale el aviso de «Entreno en curso» arriba
+  const rutinas = (estado.rutinasLibres || []).filter((r) => r.ejercicios.length);
+  if (!rutinas.length) return '';
+  const ultima = (r) => [...estado.historial].reverse().find((h) => h.nombre === r.nombre)?.fecha || '';
+  const r = [...rutinas].sort((a, b) => ultima(a).localeCompare(ultima(b)))[0];
+  const f = ultima(r), dias = f ? Math.round((Date.parse(hoy()) - Date.parse(f)) / 864e5) : null;
+  const hace = dias == null ? 'nunca la has hecho' : dias === 0 ? 'la hiciste hoy' : dias === 1 ? 'última vez ayer' : `última vez hace ${dias} días`;
+  return `<div class="tarjeta hoy-toca"><p class="hoy-pre">Hoy toca</p><div class="fila"><div class="crece"><h2>${esc(r.nombre)}</h2>
+    <p class="tenue">${plural(r.ejercicios.length, 'ejercicio', 'ejercicios')} · ${hace}</p></div>
+    <button class="principal" data-accion="empezar-libre" data-id="${r.id}">Comenzar</button></div></div>`;
+}
+// Semanas seguidas cumpliendo el objetivo (la actual cuenta si ya está cumplida).
+function rachaSemanas() {
+  const objetivo = Number(estado.perfil?.diasSemana) || 0;
+  if (!objetivo) return 0;
+  const porSemana = {};
+  for (const h of estado.historial) { const l = lunesDe(h.fecha); (porSemana[l] = porSemana[l] || new Set()).add(h.fecha); }
+  const cumple = (l) => (porSemana[l]?.size || 0) >= objetivo;
+  const lunes = lunesDe(hoy()), d = new Date(`${lunes}T12:00`);
+  if (!cumple(lunes)) d.setDate(d.getDate() - 7); // la semana actual aún no ha terminado
+  let racha = 0;
+  while (cumple(d.toISOString().slice(0, 10))) { racha++; d.setDate(d.getDate() - 7); }
+  return racha;
+}
+// ---------- Logros ----------
+// «1 ejercicio», «3 ejercicios»
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+const LOGROS = [
+  { id: 'e1', nombre: 'Primer entreno', txt: 'Has empezado. Lo más difícil.', ok: (st) => st.entrenos >= 1 },
+  { id: 'e10', nombre: '10 entrenos', txt: 'Ya es un hábito.', ok: (st) => st.entrenos >= 10 },
+  { id: 'e25', nombre: '25 entrenos', txt: 'Constancia de verdad.', ok: (st) => st.entrenos >= 25 },
+  { id: 'e50', nombre: '50 entrenos', txt: 'Medio centenar.', ok: (st) => st.entrenos >= 50 },
+  { id: 'e100', nombre: '100 entrenos', txt: 'Leyenda RIRMix.', ok: (st) => st.entrenos >= 100 },
+  { id: 'fallo', nombre: 'Al fallo', txt: 'Tu primera serie con RIR 0.', ok: (st) => st.alFallo },
+  { id: 'record', nombre: 'Primer récord', txt: 'Has superado tu mejor marca.', ok: (st) => st.records },
+  { id: 'r2', nombre: 'Racha de 2 semanas', txt: 'Dos semanas cumpliendo tu objetivo.', ok: (st) => st.racha >= 2 },
+  { id: 'r4', nombre: 'Racha de 4 semanas', txt: 'Un mes sin fallar.', ok: (st) => st.racha >= 4 },
+  { id: 'r8', nombre: 'Racha de 8 semanas', txt: 'Dos meses imparable.', ok: (st) => st.racha >= 8 },
+  { id: 'ef100', nombre: '100 series efectivas', txt: '100 series cerca del fallo.', ok: (st) => st.efectivas >= 100 },
+  { id: 'ef500', nombre: '500 series efectivas', txt: 'Trabajo que se nota.', ok: (st) => st.efectivas >= 500 },
+];
+function estadoLogros() {
+  const todas = estado.historial.flatMap((h) => h.ejercicios.flatMap((e) => e.series));
+  return { entrenos: estado.historial.length, alFallo: todas.some((x) => !vacio(x.rir) && num(x.rir) === 0),
+    records: !!estado.huboRecord, racha: rachaSemanas(), efectivas: nEfectivas(todas) };
+}
+// Marca los logros nuevos y los devuelve.
+function logrosNuevos() {
+  const st = estadoLogros(), hechos = estado.logros || {};
+  const nuevos = LOGROS.filter((l) => !hechos[l.id] && l.ok(st));
+  if (nuevos.length) { estado.logros = { ...hechos, ...Object.fromEntries(nuevos.map((l) => [l.id, hoy()])) }; guardar(); }
+  return nuevos;
+}
 function semanaInicio() {
   const lunes = lunesDe(hoy()), dias = new Set(estado.historial.map((h) => h.fecha));
   const fila = ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((letra, k) => {
@@ -189,15 +245,7 @@ function semanaInicio() {
     return `<div class="dia${dias.has(f) ? ' hecho' : ''}${f === hoy() ? ' hoy' : ''}"><span>${letra}</span><b>${d.getDate()}</b><i></i></div>`;
   }).join('');
   const objetivo = Number(estado.perfil?.diasSemana) || 0;
-  let racha = 0;
-  if (objetivo) {
-    const porSemana = {};
-    for (const h of estado.historial) { const l = lunesDe(h.fecha); (porSemana[l] = porSemana[l] || new Set()).add(h.fecha); }
-    const cumple = (l) => (porSemana[l]?.size || 0) >= objetivo;
-    const d = new Date(`${lunes}T12:00`);
-    if (!cumple(lunes)) d.setDate(d.getDate() - 7); // la semana actual aún no ha terminado
-    while (cumple(d.toISOString().slice(0, 10))) { racha++; d.setDate(d.getDate() - 7); }
-  }
+  const racha = rachaSemanas();
   const hechos = [...dias].filter((f) => f >= lunes).length;
   return `<div class="tarjeta semana-inicio">
     <div class="fila"><h3 class="crece">Esta semana</h3>${objetivo ? `<span class="tenue">${hechos} de ${objetivo}</span>` : ''}</div>
@@ -209,14 +257,16 @@ function vistaInicio() {
   const ultimos = [...estado.historial].reverse().slice(0, 5);
   const ejerciciosHechos = [...new Set(estado.historial.flatMap((h) => h.ejercicios.map((e) => e.id)))];
   return `<h1>Hola${estado.perfil?.nombre ? `, ${esc(estado.perfil.nombre.split(' ')[0])}` : ''}</h1>
+    ${hoyToca()}
     ${semanaInicio()}
     <div class="tarjeta"><h3>Tu plan: ${estado.pro ? 'REMIX' : 'Gratis'}</h3>
-      <p class="tenue">${estado.historial.length} entrenos registrados.</p>
-      <div class="fila"><button class="principal crece" data-accion="ir" data-tab="guiada">Rutina guiada</button>
-      <button class="crece" data-accion="ir" data-tab="libre">Rutina libre</button></div></div>
+      <p class="tenue">${plural(estado.historial.length, 'entreno registrado', 'entrenos registrados')}.</p>
+      <div class="fila"><button class="principal crece" data-accion="ir" data-tab="guiada">RIRMix</button>
+      <button class="crece" data-accion="ir" data-tab="libre">Rutinas</button></div></div>
     <h2>Últimos entrenos</h2>
     ${ultimos.length ? ultimos.map((h) => `<div class="tarjeta entreno-inicio"><h3>${esc(h.nombre)}</h3>
-      <p class="tenue">${fechaCorta(h.fecha)} · ${h.ejercicios.length} ejercicios · ${h.ejercicios.reduce((n, e) => n + e.series.length, 0)} series</p></div>`).join('')
+      <p class="tenue">${fechaCorta(h.fecha)} · ${plural(h.ejercicios.length, 'ejercicio', 'ejercicios')}${h.duracionMin ? ` · ${h.duracionMin} min` : ''} · ${plural(nEfectivas(h.ejercicios.flatMap((e) => e.series)), 'serie efectiva', 'series efectivas')}</p>
+      ${huellaRIR(h.ejercicios.flatMap((e) => e.series))}</div>`).join('')
       : `<div class="vacio">${esc(textos.inicioSinEntrenos)}</div>`}
     ${ejerciciosHechos.length ? `<h2>Tu progresión</h2>${ejerciciosHechos.map((id) => {
       const e = ejercicio(id); return e ? `<div class="tarjeta fila" data-accion="progresion" data-id="${id}" style="cursor:pointer">${anim(id)}<div class="crece"><h3>${esc(e.nombre)}</h3><p class="tenue">Récords, gráfica e historial</p></div><span>›</span></div>` : '';
@@ -226,11 +276,20 @@ function vistaInicio() {
 // ---------- Tarjetas verticales de rutina ----------
 // Nombre arriba, el cuerpo con los músculos que trabaja en rojo y el botón abajo.
 // Los músculos los calcula la app sola a partir de los ejercicios.
+// «Hace 2 días · 50 min · 6 series efectivas», de la última vez que hiciste esa rutina.
+function lineaUltimaRutina(nombre) {
+  const h = [...estado.historial].reverse().find((x) => x.nombre === nombre);
+  if (!h) return '';
+  const dias = Math.round((new Date(`${hoy()}T12:00`) - new Date(`${h.fecha}T12:00`)) / 864e5);
+  const cuando = dias === 0 ? 'Hoy' : dias === 1 ? 'Ayer' : `Hace ${dias} días`;
+  return [cuando, h.duracionMin ? `${h.duracionMin} min` : '', plural(nEfectivas(h.ejercicios.flatMap((e) => e.series)), 'serie efectiva', 'series efectivas')].filter(Boolean).join(' · ');
+}
 function tarjetaRutina({ nombre, ids, sub, boton, tocar = '' }) {
   const ejercicios = ids.map(ejercicio).filter(Boolean);
   const grupos = gruposRutina(ejercicios);
+  const ultima = lineaUltimaRutina(nombre);
   return `<div class="rutina-card${tocar ? ' tocable' : ''}" ${tocar}>
-    <div class="rc-cabeza"><h3 class="titulo-aura">${esc(nombre)}</h3><p class="tenue">${esc(sub)}</p></div>
+    <div class="rc-cabeza"><h3 class="titulo-aura">${esc(nombre)}</h3><p class="tenue">${esc(sub)}</p>${ultima ? `<p class="rc-ultima">${esc(ultima)}</p>` : ''}</div>
     <div class="rc-cuerpo">${svgCuerpo(zonasRutina(ejercicios), grupos.join(', '))}</div>
     <p class="rc-grupos">${grupos.length ? grupos.map(esc).join(' · ') : 'Sin ejercicios todavía'}</p>
     ${boton}</div>`;
@@ -439,6 +498,7 @@ function abrirHoja(html) {
   h.addEventListener('click', (ev) => { if (ev.target === h) cerrarHoja(); });
   document.body.appendChild(h);
 }
+function pintarConScroll() { const y = window.scrollY; pintar(); window.scrollTo(0, y); }
 function cerrarHoja() { $('#hoja')?.remove(); }
 const vacio = (v) => v === '' || v == null;
 // Lo de la última vez sale en gris en cada serie (serie 1 con la serie 1, etc.). Si escribes, lo sustituyes;
@@ -452,6 +512,33 @@ function nuevoEjercicioEntreno(id, extra = {}) {
   const n = extra.series || antes.length || 3;
   return { ...extra, id, series: Array.from({ length: n }, (_, j) => ({ peso: '', reps: '', rir: '', hecha: false, ant: antDeSerie(antes, j) })) };
 }
+// Sugerencia de peso para hoy, explicada con el RIR de la última vez.
+const redondeo = (kgs) => Math.round(kgs * 4) / 4;
+function rangoReps(e) {
+  const m = String(e.repeticiones || '').match(/(\d+)\D+(\d+)/);
+  return m ? [Number(m[1]), Number(m[2])] : (e.repeticiones ? [num(e.repeticiones), num(e.repeticiones)] : config.sugerencia.rangoReps);
+}
+function sugerencia(e) {
+  const antes = ultimaVez(e.id).filter((x) => num(x.peso) > 0 && num(x.reps) > 0);
+  if (!antes.length) return null;
+  const cfg = config.sugerencia, [lo, hi] = rangoReps(e);
+  const objetivo = !vacio(e.rir) ? num(e.rir) : cfg.rirObjetivo;
+  const top = antes.reduce((m, x) => (num(x.peso) > num(m.peso) ? x : m), antes[0]);
+  const peso = num(top.peso), reps = num(top.reps);
+  const conRIR = antes.filter((x) => !vacio(x.rir));
+  const rirMedio = conRIR.length ? conRIR.reduce((n, x) => n + num(x.rir), 0) / conRIR.length : null;
+  const salto = peso <= cfg.pesoLigeroHasta ? cfg.subirKgLigero : cfg.subirKg;
+  const antesTxt = `La última vez: ${kg(peso)} × ${reps}${rirMedio != null ? ` con RIR ${kg(rirMedio)}` : ''}.`;
+  const rango = lo === hi ? `${lo}` : `${lo}-${hi}`;
+  let nuevo = peso, porque;
+  if (reps >= hi && (rirMedio == null || rirMedio >= objetivo - 1)) { nuevo = peso + salto; porque = 'Llegaste arriba del rango: toca subir.'; }
+  else if (rirMedio != null && rirMedio >= objetivo + 1 && reps >= lo) { nuevo = peso + salto; porque = 'Te sobraban repeticiones.'; }
+  else if (rirMedio != null && rirMedio < objetivo - 1) porque = 'Fuiste muy al límite: repite el peso.';
+  else if (reps < lo) porque = 'Te quedaste corto de reps: repite el peso.';
+  else porque = 'Mismo peso: busca una rep más.';
+  return { peso: redondeo(nuevo), texto: `Hoy: ${kg(redondeo(nuevo))} kg × ${rango} · RIR ${objetivo}`, porque: `${antesTxt} ${porque}` };
+}
+
 // Si en una serie hecha llegas a las repeticiones del aviso, propone subir peso el próximo día.
 function avisoSubirPeso(e) {
   const regla = config.avisoSubirPeso;
@@ -473,17 +560,19 @@ function abrirEntreno() { abrirCapa(vistaEntreno()); ajustarNotas(); pintarDesca
 function vistaEntreno() {
   return `${cabecera(entreno.nombre, 'minimizar-entreno', '⌄')}
     <div class="resumen-entreno">${resumenEntreno()}</div>
-    <p class="tenue guardado">✓ Se guarda solo. Puedes cerrar la app y seguir luego.</p>
+    <p class="tenue guardado">✓ Se guarda solo. ${esc(textos.rirPregunta)}</p>
     ${entreno.ejercicios.map((e, i) => {
-      const ej = ejercicio(e.id);
+      const ej = ejercicio(e.id), sug = sugerencia(e);
       return `<div class="tarjeta tarjeta-ej-entreno">
         <button class="icono-btn menu-entreno" data-accion="menu-entreno" data-i="${i}" aria-label="Opciones del ejercicio">⋮</button>
         ${e.enfoque ? `<span class="chip coral">${esc(e.enfoque)}</span>` : ''}
         <div class="fila" style="margin-top:6px">
           <div class="anim-toque" data-accion="ver-anim" data-id="${e.id}" role="button" aria-label="Ver la animación a pantalla completa">${anim(e.id)}</div>
           <div class="crece"><h3 class="ej-rojo" data-accion="abrir-ej-entreno" data-id="${e.id}" role="button">${esc(ej?.nombre || e.id)}</h3>
-          ${e.repeticiones ? `<p class="tenue objetivo-ej">Objetivo: ${esc(e.repeticiones)} reps · RIR ${esc(e.rir)}</p>` : ''}
-</div></div>
+          ${e.repeticiones && !sug ? `<p class="tenue objetivo-ej">Objetivo: ${esc(e.repeticiones)} reps · RIR ${esc(e.rir)}</p>` : ''}
+          </div></div>
+        ${sug ? `<div class="sug"><div class="crece"><b>${esc(sug.texto)}</b><small>${esc(sug.porque)}</small></div>
+          <button data-accion="aplicar-sug" data-i="${i}" data-peso="${sug.peso}">Aplicar</button></div>` : ''}
         <div class="fila ej-extras">
           <button class="chip-descanso" data-accion="descanso-ej" data-i="${i}">${ico('reloj')} Descanso ${mmss(descansoDe(e))}</button>
         </div>
@@ -491,14 +580,11 @@ function vistaEntreno() {
         ${e.explicacion ? `<p style="margin-top:8px">${esc(e.explicacion)}</p>` : ''}
         ${e.porque ? `<p class="tenue"><b>${esc(textos.porqueTitulo)}:</b> ${esc(e.porque)}</p>` : ''}
         ${e.opciones && e.opciones.length > 1 ? `<button class="mini" data-accion="cambiar-guiado" data-i="${i}">${ico('cambiar')} Cambiar ejercicio</button>` : ''}
-        <button class="mini" data-accion="info-ej" data-id="${e.id}">${ico('info')} Cómo se hace</button>
-        <button class="mini" data-accion="progresion" data-id="${e.id}">${ico('grafica')} Progresión</button>
-        <p class="tenue" style="margin:8px 0 0">${esc(textos.rirPregunta)}</p>
         <table class="series"><tr><th>Serie</th><th>Kg</th><th>Reps</th><th>RIR</th><th></th></tr>
-        ${e.series.map((s, j) => `<tr class="${s.hecha ? 'hecha' : ''}"><td>${j + 1}</td>
+        ${e.series.map((s, j) => `<tr class="${s.hecha ? 'hecha' : ''}${s.calentamiento ? ' calentamiento' : ''}${zonaRIR(s.rir) ? ` rir-${zonaRIR(s.rir).clase}` : ''}"><td>${s.calentamiento ? 'C' : j + 1 - e.series.slice(0, j).filter((x) => x.calentamiento).length}</td>
           <td><input inputmode="decimal" data-campo="peso" data-i="${i}" data-j="${j}" value="${esc(s.peso)}" placeholder="${vacio(s.ant?.peso) ? '' : esc(kg(num(s.ant.peso)))}" aria-label="Kg"></td>
           <td><input inputmode="numeric" data-campo="reps" data-rueda readonly data-i="${i}" data-j="${j}" value="${esc(s.reps)}" placeholder="${esc(s.ant?.reps ?? '')}" aria-label="Repeticiones"></td>
-          <td><input inputmode="numeric" data-campo="rir" data-i="${i}" data-j="${j}" value="${esc(s.rir)}" placeholder="${!vacio(s.ant?.rir) ? esc(s.ant.rir) : !vacio(e.rir) ? esc(e.rir) : ''}" aria-label="RIR"></td>
+          <td><input inputmode="numeric" data-campo="rir" data-rueda readonly data-i="${i}" data-j="${j}" value="${esc(s.rir)}" placeholder="${!vacio(s.ant?.rir) ? esc(s.ant.rir) : !vacio(e.rir) ? esc(e.rir) : ''}" aria-label="RIR"></td>
           <td><button class="check${s.hecha && s.record ? ' record' : ''}" data-accion="serie-hecha" data-i="${i}" data-j="${j}" aria-label="${s.record ? `Récord: ${esc(s.record.tipo)}` : 'Serie hecha'}">${s.hecha && s.record ? MEDALLA : '✓'}</button></td></tr>`).join('')}
         </table>
         ${avisoSubirPeso(e)}
@@ -511,14 +597,15 @@ function vistaEntreno() {
 }
 // Arriba del entreno: duración (corre sola), volumen (kg × reps de las series hechas) y series hechas.
 function resumenEntreno() {
-  const hechas = entreno.ejercicios.flatMap((e) => e.series.filter((x) => x.hecha));
+  const hechas = entreno.ejercicios.flatMap((e) => e.series.filter((x) => x.hecha && !x.calentamiento));
   const volumen = hechas.reduce((n, x) => n + num(x.peso) * num(x.reps), 0);
   const seg = Math.max(0, Math.floor((Date.now() - entreno.inicio) / 1000));
   const h = Math.floor(seg / 3600), m = Math.floor((seg % 3600) / 60), ss = String(seg % 60).padStart(2, '0');
   const dur = h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
   return `<div><span>Duración</span><b id="duracion-entreno">${dur}</b></div>
     <div><span>Volumen</span><b>${kg(volumen).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} kg</b></div>
-    <div><span>Series</span><b>${hechas.length}</b></div>`;
+    <div><span>Series</span><b>${hechas.length}</b></div>
+    <div class="prog-entreno" aria-label="Ejercicios terminados"><i style="width:${Math.round(100 * entreno.ejercicios.filter((e) => e.series.length && e.series.every((x) => x.hecha)).length / Math.max(1, entreno.ejercicios.length))}%"></i></div>`;
 }
 setInterval(() => {
   const z = $('.resumen-entreno');
@@ -564,7 +651,7 @@ function mejoresMarcas(id, historial = estado.historial) {
   for (const h of historial) for (const e of h.ejercicios) if (e.id === id) for (const x of e.series) {
     const peso = num(x.peso), reps = num(x.reps);
     if (!(peso > 0 && reps > 0)) continue;
-    m.peso = Math.max(m.peso, peso); m.rm = Math.max(m.rm, unoRM(peso, reps)); m.vol = Math.max(m.vol, peso * reps);
+    m.peso = Math.max(m.peso, peso); m.rm = Math.max(m.rm, unoRM(peso, reps, x.rir)); m.vol = Math.max(m.vol, peso * reps);
   }
   return m;
 }
@@ -573,7 +660,7 @@ function esRecord(id, serie, antes = mejoresMarcas(id)) {
   const peso = num(serie.peso), reps = num(serie.reps);
   if (!(peso > 0 && reps > 0) || !(antes.peso > 0)) return null;
   if (peso > antes.peso) return { tipo: 'Mayor peso', valor: `${kg(peso)} kg` };
-  if (unoRM(peso, reps) > antes.rm + 0.05) return { tipo: 'Mejor 1RM estimado', valor: `${kg(unoRM(peso, reps))} kg` };
+  if (unoRM(peso, reps, serie.rir) > antes.rm + 0.05) return { tipo: 'Mejor 1RM estimado', valor: `${kg(unoRM(peso, reps, serie.rir))} kg` };
   if (peso * reps > antes.vol) return { tipo: 'Mejor serie', valor: `${kg(peso)} kg × ${reps}` };
   return null;
 }
@@ -603,17 +690,36 @@ function vistaFinEntreno() {
   return `<div class="fin-entreno">
     <p class="fin-pre">Entreno completado</p>
     <h1 class="titulo-aura fin-titulo">${esc(h.nombre)}</h1>
-    <p class="tenue">${fechaCorta(h.fecha)} · ${h.ejercicios.length} ejercicios</p>
+    <p class="tenue">${fechaCorta(h.fecha)} · ${plural(h.ejercicios.length, 'ejercicio', 'ejercicios')}</p>
     <div class="fin-cifras">
       <div><b>${d.dur}</b><span>Duración</span></div>
       <div><b>${d.volumen}</b><span>Volumen</span></div>
       <div><b>${d.series}</b><span>Series</span></div>
     </div>
+    ${tarjetaHuellaFin()}
     <div class="fin-cuerpo">${svgCuerpo(d.zonas, 'Músculos trabajados')}</div>
+    ${finEntreno.logros?.length ? `<h3 class="titulo-rojo">Logro desbloqueado</h3>${finEntreno.logros.map((l) => `<div class="fila logro nuevo">${ico('estrella')}<div class="crece"><b>${esc(l.nombre)}</b><p class="tenue">${esc(l.txt)}</p></div></div>`).join('')}` : ''}
     ${records.length ? `<h3 class="titulo-rojo">Récords de hoy</h3>
       ${records.map((r) => `<div class="fila fin-record">${MEDALLA}<div class="crece"><b>${esc(r.nombre)}</b><p class="tenue">${esc(r.tipo)}: ${esc(r.valor)}</p></div></div>`).join('')}` : ''}
     <button class="principal ancho" data-accion="compartir-entreno">${ico('compartir')} Compartir en Instagram</button>
     <button class="ancho" style="margin-top:10px" data-accion="cerrar-fin">Volver al inicio</button>
+  </div>`;
+}
+
+const volumenDe = (h) => h.ejercicios.reduce((n, e) => n + e.series.reduce((k, x) => k + num(x.peso) * num(x.reps), 0), 0);
+function tarjetaHuellaFin() {
+  const { h, anterior } = finEntreno;
+  const series = h.ejercicios.flatMap((e) => e.series), conRIR = series.filter((x) => !vacio(x.rir));
+  const rirMedio = conRIR.length ? conRIR.reduce((n, x) => n + num(x.rir), 0) / conRIR.length : null;
+  const va = anterior ? volumenDe(anterior) : 0, vh = volumenDe(h);
+  const cambio = va ? Math.round(((vh - va) / va) * 100) : null;
+  const val = h.valoracion;
+  return `<div class="tarjeta huella-fin">
+    <div class="fila"><b class="crece">Huella del entreno</b>${cambio != null ? `<span class="${cambio >= 0 ? 'sube' : 'baja'}">${cambio >= 0 ? '+' : ''}${cambio} % volumen</span>` : ''}</div>
+    ${huellaRIR(series, true)}
+    <p class="tenue">${nEfectivas(series)} de ${series.length} series efectivas${rirMedio != null ? ` · RIR medio ${kg(rirMedio)}` : ''}${anterior ? ` · frente al ${fechaCorta(anterior.fecha)}` : ''}</p>
+    <p class="valorar-txt">¿Qué tal la sesión?</p>
+    <div class="fila valorar">${['Fácil', 'Bien', 'Dura'].map((v) => `<button class="crece${val === v ? ' principal' : ''}" data-accion="valorar" data-v="${v}">${v}</button>`).join('')}</div>
   </div>`;
 }
 
@@ -637,7 +743,7 @@ async function imagenEntreno() {
   let titulo = h.nombre.toUpperCase();
   while (g.measureText(titulo).width > 920 && titulo.length > 4) titulo = titulo.slice(0, -2) + '…';
   g.fillText(titulo, 80, 480); g.shadowBlur = 0;
-  g.fillStyle = '#B4B2A9'; g.font = '40px system-ui, sans-serif'; g.fillText(`${fechaCorta(h.fecha)} · ${h.ejercicios.length} ejercicios`, 80, 550);
+  g.fillStyle = '#B4B2A9'; g.font = '40px system-ui, sans-serif'; g.fillText(`${fechaCorta(h.fecha)} · ${plural(h.ejercicios.length, 'ejercicio', 'ejercicios')}`, 80, 550);
   [[d.dur, 'DURACIÓN'], [d.volumen, 'VOLUMEN'], [String(d.series), 'SERIES']].forEach(([v, t], k) => {
     const x = 80 + k * 320;
     g.fillStyle = '#FFFFFF'; g.font = '84px "Bebas Neue", Impact, sans-serif'; g.fillText(v, x, 700);
@@ -658,11 +764,11 @@ async function imagenEntreno() {
   g.fillStyle = '#D62828'; g.fillRect(80, 1830, 920, 4);
   return new Promise((ok) => c.toBlob(ok, 'image/png'));
 }
-async function compartirEntreno() {
-  const blob = await imagenEntreno();
-  const archivo = new File([blob], 'rirmix-entreno.png', { type: 'image/png' });
+const compartirEntreno = async () => compartirImagen(await imagenEntreno(), 'rirmix-entreno.png', 'Mi entreno en RIRMix');
+async function compartirImagen(blob, nombre, titulo) {
+  const archivo = new File([blob], nombre, { type: 'image/png' });
   if (navigator.canShare?.({ files: [archivo] })) {
-    try { await navigator.share({ files: [archivo], title: 'Mi entreno en RIRMix' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({ files: [archivo], title: titulo }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   // Si el móvil no deja compartir directamente, se descarga la imagen para subirla a la historia.
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = archivo.name; a.click();
@@ -679,8 +785,21 @@ const PESTANAS_EJ = [['ejercicio', 'Ejercicio'], ['instrucciones', 'Instruccione
 const kg = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 const fechaCorta = (f) => new Date(`${f}T12:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
 const fechaLarga = (f) => new Date(`${f}T12:00`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-// 1RM estimado con la fórmula de Epley: peso × (1 + reps ÷ 30). Con 1 repetición es el propio peso.
-const unoRM = (peso, reps) => (reps <= 1 ? peso : peso * (1 + reps / 30));
+// 1RM estimado con Epley usando el RIR: las reps hasta el fallo son las hechas + las que te quedaban.
+// peso × (1 + (reps + RIR) ÷ 30). Con 1 repetición al fallo es el propio peso.
+const unoRM = (peso, reps, rir) => { const r = num(reps) + (vacio(rir) ? 0 : num(rir)); return r <= 1 ? peso : peso * (1 + r / 30); };
+// Serie efectiva: acaba cerca del fallo (RIR 3 o menos). Sin RIR apuntado, cuenta como efectiva.
+const efectiva = (s) => !s.calentamiento && (vacio(s.rir) || num(s.rir) <= config.seriesEfectivasRIRMax);
+const nEfectivas = (series) => series.filter(efectiva).length;
+// Huella de RIR: una barrita por serie, con la altura y el color de su zona.
+function huellaRIR(series, grande = false) {
+  if (!series.length) return '';
+  const alto = { z0: 100, z12: 82, z3: 58, z4: 34 };
+  return `<div class="huella${grande ? ' grande' : ''}" aria-label="Huella de RIR">${series.map((x) => {
+    const z = zonaRIR(x.rir)?.clase || 'sin';
+    return `<i class="h-${z}" style="height:${alto[z] || 70}%"></i>`;
+  }).join('')}</div>`;
+}
 
 // Todas las veces que se ha hecho el ejercicio, de la más antigua a la más reciente.
 function vecesEjercicio(id) {
@@ -699,6 +818,22 @@ function avisoPlan(ocultas, limite, que) {
     + (limite ? `<p class="tenue">Plan gratis: últimos ${limite} días.</p>` : '');
 }
 
+const COLOR_ZONA = { z0: '#FF3B3B', z12: '#D62828', z3: '#7E2A2A', z4: '#6B6B6B' };
+// Escalera: el mejor peso que has movido para cada número de repeticiones (de 1 a 15).
+function escaleraReps(veces) {
+  const mejor = {};
+  for (const v of veces) for (const s of v.series) if (s.peso > 0 && s.reps >= 1 && s.reps <= 15 && !(mejor[s.reps]?.peso >= s.peso)) mejor[s.reps] = { peso: s.peso, fecha: v.fecha };
+  const reps = Object.keys(mejor).map(Number).sort((a, b) => a - b);
+  if (!reps.length) return '';
+  // Si moviste 60 kg × 10, también puedes con 60 kg × 9: cada peldaño vale al menos lo del de arriba.
+  for (let k = reps.length - 2; k >= 0; k--) if (mejor[reps[k + 1]].peso > mejor[reps[k]].peso) mejor[reps[k]] = mejor[reps[k + 1]];
+  const tope = Math.max(...reps.map((r) => mejor[r].peso));
+  return `<div class="tarjeta con-titulo"><h3 class="titulo-rojo">Tu escalera de repeticiones</h3>
+    <p class="tenue">El peso máximo con el que has hecho al menos esas repeticiones.</p>
+    <div class="escalera">${reps.map((r) => `<div class="peldano"><span>${r} rep${r === 1 ? '' : 's'}</span>
+      <div class="barra-esc"><i style="width:${Math.round((mejor[r].peso / tope) * 100)}%"></i></div>
+      <b>${kg(mejor[r].peso)} kg</b></div>`).join('')}</div></div>`;
+}
 function graficaPeso(veces) {
   // Mejor serie de cada día: más peso; a igual peso, más repeticiones.
   const porDia = {};
@@ -718,12 +853,17 @@ function graficaPeso(veces) {
   }
   const W = 340, H = 190, iz = 40, de = 14, ar = 14, ab = 30;
   const pesos = dias.map((d) => porDia[d].peso);
-  let lo = Math.min(...pesos), hi = Math.max(...pesos);
+  // 1RM estimado de cada día (línea discontinua), contando el RIR.
+  const rmDia = {};
+  for (const v of veces) for (const s of v.series) if (s.peso > 0 && s.reps > 0) rmDia[v.fecha] = Math.max(rmDia[v.fecha] || 0, unoRM(s.peso, s.reps, s.rir));
+  const rms = dias.map((d) => rmDia[d] || porDia[d].peso);
+  let lo = Math.min(...pesos), hi = Math.max(...pesos, ...rms);
   const margen = Math.max(2.5, (hi - lo) * 0.15);
-  lo = Math.max(0, lo - margen); hi += margen;
+  lo = Math.max(0, Math.floor((lo - margen) / 2.5) * 2.5); hi = Math.ceil((hi + margen) / 2.5) * 2.5;
   const x = (i) => (dias.length === 1 ? (iz + W - de) / 2 : iz + (i * (W - iz - de)) / (dias.length - 1));
   const y = (v) => ar + (1 - (v - lo) / (hi - lo)) * (H - ar - ab);
   const linea = dias.map((d, i) => `${x(i).toFixed(1)},${y(porDia[d].peso).toFixed(1)}`).join(' ');
+  const lineaRM = dias.map((d, i) => `${x(i).toFixed(1)},${y(rms[i]).toFixed(1)}`).join(' ');
   const marcasY = [hi, (hi + lo) / 2, lo].map((v) => `<line x1="${iz}" x2="${W - de}" y1="${y(v)}" y2="${y(v)}" stroke="#2B2B2B"/>
     <text x="${iz - 6}" y="${y(v) + 4}" text-anchor="end" fill="#B4B2A9" font-size="11">${kg(v)}</text>`).join('');
   const idxX = [...new Set([0, Math.floor((dias.length - 1) / 2), dias.length - 1])];
@@ -732,9 +872,11 @@ function graficaPeso(veces) {
     <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D62828" stop-opacity=".7"/><stop offset="1" stop-color="#D62828" stop-opacity=".03"/></linearGradient></defs>
     ${marcasY}
     ${dias.length > 1 ? `<polygon points="${x(0)},${H - ab} ${linea} ${x(dias.length - 1)},${H - ab}" fill="url(#g)"/>
+    <polyline points="${lineaRM}" fill="none" stroke="#B4B2A9" stroke-width="1.5" stroke-dasharray="4 4" opacity=".7"/>
     <polyline points="${linea}" fill="none" stroke="#D62828" stroke-width="2.5" stroke-linejoin="round"/>` : ''}
-    ${dias.map((d, i) => `<circle cx="${x(i)}" cy="${y(porDia[d].peso)}" r="4" fill="#F1EFE8" stroke="#D62828" stroke-width="2"><title>${fechaCorta(d)}: ${kg(porDia[d].peso)} kg × ${porDia[d].reps}</title></circle>`).join('')}
-    ${marcasX}</svg>`;
+    ${dias.map((d, i) => { const z = zonaRIR(porDia[d].rir); return `<circle cx="${x(i)}" cy="${y(porDia[d].peso)}" r="5" fill="${COLOR_ZONA[z?.clase] || '#F1EFE8'}" stroke="#121212" stroke-width="1.5"><title>${fechaCorta(d)}: ${kg(porDia[d].peso)} kg × ${porDia[d].reps}${z ? ` · RIR ${porDia[d].rir} (${z.nombre})` : ''}</title></circle>`; }).join('')}
+    ${marcasX}</svg>
+    <div class="leyenda-rir">${Object.entries({ z0: 'Al fallo', z12: 'RIR 1-2', z3: 'RIR 3', z4: 'RIR 4+' }).map(([k, t]) => `<span><i style="background:${COLOR_ZONA[k]}"></i>${t}</span>`).join('')}<span><i class="discont"></i>1RM est.</span></div>`;
 }
 
 // Medalla roja y blanca para cada récord.
@@ -752,7 +894,7 @@ function tablaRecords(veces) {
     }
     return m;
   };
-  const peso = mejor((s) => s.peso), rm = mejor((s) => unoRM(s.peso, s.reps)), vol = mejor((s) => s.peso * s.reps);
+  const peso = mejor((s) => s.peso), rm = mejor((s) => unoRM(s.peso, s.reps, s.rir)), vol = mejor((s) => s.peso * s.reps);
   const fila = (nombre, r, valor, detalle) => `<div class="record${r ? '' : ' vacio-record'}">${MEDALLA}
     <div class="crece"><div class="nombre">${nombre}</div><div class="tenue">${r ? detalle : 'Aún sin récord'}</div></div>
     <div class="valor">${r ? valor : '—'}</div></div>`;
@@ -761,7 +903,7 @@ function tablaRecords(veces) {
     ${fila('Mejor 1RM estimado', rm, rm && `${kg(rm.val)} kg`, rm && `Con ${kg(rm.s.peso)} kg × ${rm.s.reps} · ${fechaCorta(rm.fecha)}`)}
     ${fila('Mejor serie', vol, vol && `${kg(vol.val)} kg`, vol && `${kg(vol.s.peso)} kg × ${vol.s.reps} · ${fechaCorta(vol.fecha)}`)}
     </div>
-    <p class="tenue nota">1RM estimado: el peso que podrías levantar una sola vez, calculado con la fórmula de Epley (peso × (1 + reps ÷ 30)). Es una estimación, no hace falta probarlo. Volumen: peso × repeticiones de una serie.</p>`;
+    <p class="tenue nota">1RM estimado: el peso que podrías levantar una sola vez, calculado con la fórmula de Epley sumando tu RIR (peso × (1 + (reps + RIR) ÷ 30)): 10 reps con RIR 2 cuentan como 12 hasta el fallo. Es una estimación, no hace falta probarlo. Volumen: peso × repeticiones de una serie.</p>`;
 }
 
 function calendarioMes(veces) {
@@ -784,12 +926,15 @@ function pestanaEjercicio(id) {
   const veces = vecesEjercicio(id);
   const { visibles, ocultas, limite } = filtrarPorPlan(veces);
   const paso = pantallaEj.paso;
+  const nota = estado.notasEj?.[id];
   return `${anim(id, true)}
+    ${nota ? `<div class="tarjeta nota-fijada">${ico('nota')}<p>${esc(nota)}</p></div>` : ''}
     ${paso ? `<div class="tarjeta"><h3>${esc(paso.enfoque)}</h3>
       ${paso.explicacion ? `<p class="tenue">${esc(paso.explicacion)}</p>` : ''}
       ${paso.porque ? `<p class="tenue"><b>${esc(textos.porqueTitulo)}:</b> ${esc(paso.porque)}</p>` : ''}</div>` : ''}
     <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Peso de tu mejor serie (kg)</h3>${graficaPeso(visibles)}${avisoPlan(ocultas, limite, 'entrenos')}</div>
-    <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Récords</h3>${tablaRecords(veces)}</div>`;
+    <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Récords</h3>${tablaRecords(veces)}</div>
+    ${escaleraReps(visibles)}`;
 }
 // «Cómo se hace» en pasos numerados: un paso por línea en el catálogo (o por frase, si viene todo junto).
 function pasosTecnica(texto) {
@@ -818,7 +963,7 @@ function pestanaHistorial(id) {
       return `<div class="tarjeta"><h3 class="capitalizar">${esc(fechaLarga(v.fecha))}</h3>
         <p class="tenue">${esc(v.rutina)} · ${v.series.length} series · ${kg(volumen)} kg en total</p>
         <table class="series historial"><tr><th>Serie</th><th>Kg</th><th>Reps</th><th>RIR</th><th>1RM est.</th></tr>
-        ${v.series.map((s, j) => `<tr><td>${j + 1}</td><td>${kg(s.peso)}</td><td>${s.reps}</td><td>${s.rir ?? '—'}</td><td class="tenue">${s.peso && s.reps ? kg(unoRM(s.peso, s.reps)) : '—'}</td></tr>`).join('')}
+        ${v.series.map((s, j) => `<tr><td>${j + 1}</td><td>${kg(s.peso)}</td><td>${s.reps}</td><td class="${zonaRIR(s.rir) ? `rir-celda ${zonaRIR(s.rir).clase}` : ''}">${vacio(s.rir) ? '—' : s.rir}</td><td class="tenue">${s.peso && s.reps ? kg(unoRM(s.peso, s.reps, s.rir)) : '—'}</td></tr>`).join('')}
         </table></div>`;
     }).join('')}`;
 }
@@ -843,18 +988,37 @@ function abrirVisor(id) {
   document.body.appendChild(v);
 }
 // Rueda para elegir las repeticiones (1-20) sin sacar el teclado. «Escribir a mano» abre el teclado.
-const RUEDA_ALTO = 44, RUEDA_MAX = 20;
-let ruedaInput = null;
+// Ruedas para elegir sin teclado: repeticiones (1-20) y RIR (0-5, con el nombre de cada zona).
+const RUEDA_ALTO = 44;
+const RUEDAS = {
+  reps: { titulo: 'Repeticiones', min: 1, max: 20, inicial: 10 },
+  rir: { titulo: 'RIR · ¿cuántas te quedaban?', min: 0, max: 5, inicial: 2 },
+};
+let ruedaInput = null, ruedaCfg = RUEDAS.reps;
+// Zonas de RIR: el color de RIRMix para cada nivel de esfuerzo.
+function zonaRIR(v) {
+  if (vacio(v)) return null;
+  const n = num(v);
+  if (n <= 0) return { clase: 'z0', nombre: 'Al fallo' };
+  if (n <= 2) return { clase: 'z12', nombre: 'Zona RIRMix' };
+  if (n <= 3) return { clase: 'z3', nombre: 'Cerca' };
+  return { clase: 'z4', nombre: 'Reserva' };
+}
 function abrirRueda(input) {
   cerrarRueda();
   ruedaInput = input;
-  const actual = num(input.value) || num(input.placeholder) || 10;
+  ruedaCfg = RUEDAS[input.dataset.campo] || RUEDAS.reps;
+  const { min, max } = ruedaCfg;
+  const actual = !vacio(input.value) ? num(input.value) : !vacio(input.placeholder) ? num(input.placeholder) : ruedaCfg.inicial;
   const r = document.createElement('div');
   r.id = 'rueda';
-  r.innerHTML = `<div class="rueda-hoja" role="dialog" aria-label="Elegir repeticiones">
-      <p class="rueda-titulo">Repeticiones</p>
+  r.innerHTML = `<div class="rueda-hoja" role="dialog" aria-label="${esc(ruedaCfg.titulo)}">
+      <p class="rueda-titulo">${esc(ruedaCfg.titulo)}</p>
       <div class="rueda-marco"><div class="rueda-lista" tabindex="0">
-        ${Array.from({ length: RUEDA_MAX }, (_, k) => `<div class="rueda-num" data-n="${k + 1}">${k + 1}</div>`).join('')}
+        ${Array.from({ length: max - min + 1 }, (_, k) => {
+          const n = min + k, z = input.dataset.campo === 'rir' ? zonaRIR(n) : null;
+          return `<div class="rueda-num" data-n="${n}">${n}${z ? `<small class="zona-txt ${z.clase}">${z.nombre}</small>` : ''}</div>`;
+        }).join('')}
       </div><div class="rueda-sel" aria-hidden="true"></div></div>
       <button class="principal ancho" data-accion="rueda-listo">Listo</button>
       <button class="rueda-manual" data-accion="rueda-manual">Escribir a mano</button>
@@ -870,14 +1034,15 @@ function abrirRueda(input) {
   // Tocar un número lo centra.
   lista.addEventListener('click', (ev) => {
     const el = ev.target.closest('.rueda-num');
-    if (el) lista.scrollTo({ top: (Number(el.dataset.n) - 1) * RUEDA_ALTO, behavior: 'smooth' });
+    if (el) lista.scrollTo({ top: (Number(el.dataset.n) - min) * RUEDA_ALTO, behavior: 'smooth' });
   });
-  lista.scrollTop = (Math.min(Math.max(actual, 1), RUEDA_MAX) - 1) * RUEDA_ALTO;
+  lista.scrollTop = (Math.min(Math.max(actual, min), max) - min) * RUEDA_ALTO;
   marcar();
 }
 function ruedaValor() {
   const lista = $('#rueda .rueda-lista');
-  return lista ? Math.min(RUEDA_MAX, Math.max(1, Math.round(lista.scrollTop / RUEDA_ALTO) + 1)) : null;
+  const { min, max } = ruedaCfg;
+  return lista ? Math.min(max, Math.max(min, Math.round(lista.scrollTop / RUEDA_ALTO) + min)) : null;
 }
 function cerrarRueda() { $('#rueda')?.remove(); ruedaInput = null; }
 function ponerReps(input, valor) {
@@ -944,11 +1109,122 @@ function mapaMusculos(dias = 7) {
   const series = {};
   for (const h of estado.historial.filter((x) => x.fecha >= desde)) for (const e of h.ejercicios) {
     const ej = ejercicio(e.id); if (!ej) continue;
-    const z = zonasEjercicio(ej), n = e.series.length;
+    const z = zonasEjercicio(ej), n = nEfectivas(e.series);
     z.principales.forEach((k) => { series[k] = (series[k] || 0) + n; });
     z.secundarias.forEach((k) => { series[k] = (series[k] || 0) + n / 2; });
   }
   return Object.fromEntries(Object.entries(series).map(([k, v]) => [k, v / SERIES_ZONA_LLENA]));
+}
+// Cansancio de cada zona: series efectivas de los últimos días, que se van recuperando en unos 3 días.
+const DIAS_RECUPERAR = 3;
+function cansancioMusculos() {
+  const res = {};
+  for (const h of estado.historial) {
+    const dias = (new Date(`${hoy()}T12:00`) - new Date(`${h.fecha}T12:00`)) / 864e5;
+    const peso = Math.max(0, 1 - dias / DIAS_RECUPERAR);
+    if (!peso) continue;
+    for (const e of h.ejercicios) {
+      const ej = ejercicio(e.id); if (!ej) continue;
+      const z = zonasEjercicio(ej), n = nEfectivas(e.series) * peso;
+      z.principales.forEach((k) => { res[k] = (res[k] || 0) + n; });
+      z.secundarias.forEach((k) => { res[k] = (res[k] || 0) + n / 2; });
+    }
+  }
+  return Object.fromEntries(Object.entries(res).map(([k, v]) => [k, Math.min(1, v / 8)]));
+}
+const NOMBRE_ZONA = { pecho: 'Pecho', hombro: 'Hombro', trapecio: 'Trapecio', dorsal: 'Dorsal', lumbar: 'Lumbar', biceps: 'Bíceps', triceps: 'Tríceps',
+  antebrazo: 'Antebrazo', abdomen: 'Abdomen', gluteo: 'Glúteo', isquios: 'Isquios', cuadriceps: 'Cuádriceps', aductores: 'Aductores', gemelo: 'Gemelo' };
+let modoMapa = 'esfuerzo', zonaElegida = null;
+function detalleZona(zona) {
+  const desde = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
+  const porEj = {};
+  let total = 0;
+  for (const h of estado.historial.filter((x) => x.fecha >= desde)) for (const e of h.ejercicios) {
+    const ej = ejercicio(e.id); if (!ej) continue;
+    const z = zonasEjercicio(ej), f = z.principales.has(zona) ? 1 : z.secundarias.has(zona) ? 0.5 : 0;
+    if (!f) continue;
+    const n = nEfectivas(e.series) * f; total += n;
+    porEj[ej.nombre] = (porEj[ej.nombre] || 0) + n;
+  }
+  const cans = cansancioMusculos()[zona] || 0;
+  const rec = Math.round((1 - cans) * 100);
+  return `<div class="detalle-zona"><b>${NOMBRE_ZONA[zona] || zona}</b> · ${kg(total)} series efectivas en 7 días · recuperado al ${rec} %
+    ${Object.keys(porEj).length ? `<ul>${Object.entries(porEj).sort((a, b) => b[1] - a[1]).map(([n, v]) => `<li>${esc(n)} <span class="tenue">${kg(v)} series</span></li>`).join('')}</ul>` : '<p class="tenue">Esta semana no lo has trabajado.</p>'}</div>`;
+}
+function tarjetaMapa() {
+  const esf = modoMapa === 'esfuerzo';
+  return `<div class="tarjeta con-titulo"><h3 class="titulo-rojo">Tus músculos</h3>
+    <div class="segmentos mini-seg"><button class="${esf ? 'activo' : ''}" data-accion="modo-mapa" data-m="esfuerzo">Esfuerzo (7 días)</button><button class="${esf ? '' : 'activo'}" data-accion="modo-mapa" data-m="recuperacion">Recuperación</button></div>
+    <div class="mapa-musculos tocable-mapa">${svgCalor(esf ? mapaMusculos(7) : cansancioMusculos(), esf ? 'Músculos trabajados en los últimos 7 días' : 'Músculos que aún se están recuperando', zonaElegida)}</div>
+    <div class="leyenda-calor">${esf ? `<span>Sin trabajar</span><i></i><span>${SERIES_ZONA_LLENA}+ series</span>` : '<span>Recuperado</span><i></i><span>Cansado</span>'}</div>
+    ${zonaElegida ? detalleZona(zonaElegida) : '<p class="tenue" style="text-align:center;margin:6px 0 0">Toca un músculo para ver sus series.</p>'}
+    ${esf ? '' : `<p class="tenue nota">Cuenta tus series efectivas y da unos ${DIAS_RECUPERAR} días para recuperar. Es una guía, no una regla: escucha a tu cuerpo.</p>`}</div>`;
+}
+// Resumen del mes en curso, con imagen para compartir.
+function datosMes() {
+  const mes = hoy().slice(0, 7);
+  const h = estado.historial.filter((x) => x.fecha.startsWith(mes));
+  const series = h.flatMap((x) => x.ejercicios.flatMap((e) => e.series));
+  const rirs = series.filter((x) => !vacio(x.rir)).map((x) => num(x.rir));
+  return { h, mes, entrenos: h.length, efectivas: nEfectivas(series), volumen: series.reduce((n, x) => n + num(x.peso) * num(x.reps), 0),
+    minutos: h.reduce((n, x) => n + (x.duracionMin || 0), 0), rirMedio: rirs.length ? rirs.reduce((a, b) => a + b, 0) / rirs.length : null,
+    nombre: new Date(`${mes}-15T12:00`).toLocaleDateString('es-ES', { month: 'long' }) };
+}
+function tarjetaMes() {
+  const m = datosMes();
+  if (!m.entrenos) return '';
+  return `<div class="tarjeta con-titulo"><h3 class="titulo-rojo capitalizar">Tu ${esc(m.nombre)}</h3>
+    <div class="cifras-mes">
+      <div><b>${m.entrenos}</b><span>Entrenos</span></div><div><b>${m.efectivas}</b><span>Series efectivas</span></div>
+      <div><b>${m.volumen >= 1000 ? `${kg(m.volumen / 1000)} t` : `${kg(m.volumen)} kg`}</b><span>Volumen</span></div>
+      <div><b>${m.rirMedio == null ? '—' : kg(m.rirMedio)}</b><span>RIR medio</span></div></div>
+    <button class="ancho" data-accion="compartir-mes">${ico('compartir')} Compartir mi mes</button></div>`;
+}
+function tarjetaPrecision() {
+  const p = estado.precisionRIR || [];
+  if (!p.length) return `<div class="tarjeta con-titulo"><h3 class="titulo-rojo">Precisión de tu RIR</h3>
+    <p class="tenue">¿Calculas bien las repeticiones que te quedan? Dentro del entreno, en los 3 puntitos de un ejercicio, toca «Comprobar mi RIR» y lo sabrás.</p></div>`;
+  const err = p.reduce((n, x) => n + Math.abs(x.real - x.dicho), 0) / p.length;
+  const sesgo = p.reduce((n, x) => n + (x.real - x.dicho), 0) / p.length;
+  const pct = Math.max(0, Math.round(100 - err * 25));
+  return `<div class="tarjeta con-titulo"><h3 class="titulo-rojo">Precisión de tu RIR</h3>
+    <div class="precision"><div class="precision-num">${pct}<small>%</small></div>
+      <div class="crece"><p>Fallas de media <b>±${kg(err)} reps</b> en ${plural(p.length, 'prueba', 'pruebas')}.</p>
+      <p class="tenue">${Math.abs(sesgo) < 0.75 ? 'Tu RIR es fiable: las sugerencias de peso aciertan más.' : sesgo > 0 ? 'Sueles guardarte más de lo que crees: puedes apretar un poco.' : 'Sueles ir más cerca del fallo de lo que crees.'}</p></div></div></div>`;
+}
+function tarjetaLogros() {
+  const hechos = estado.logros || {};
+  return `<div class="tarjeta con-titulo"><h3 class="titulo-rojo">Logros <span class="ir">${Object.keys(hechos).length} de ${LOGROS.length}</span></h3>
+    <div class="logros-grid">${LOGROS.map((l) => `<div class="logro-mini${hechos[l.id] ? ' hecho' : ''}" title="${esc(l.txt)}">${hechos[l.id] ? ico('estrella') : ico('candado')}<span>${esc(l.nombre)}</span></div>`).join('')}</div></div>`;
+}
+async function imagenMes() {
+  const m = datosMes();
+  await document.fonts.load('100px "Bebas Neue"').catch(() => {});
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
+  const g = c.getContext('2d');
+  const fondo = g.createLinearGradient(0, 0, 0, 1920);
+  fondo.addColorStop(0, '#1a0b0b'); fondo.addColorStop(.45, '#121212'); fondo.addColorStop(1, '#121212');
+  g.fillStyle = fondo; g.fillRect(0, 0, 1080, 1920);
+  const img = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+  const logo = await img('iconos/logo.svg');
+  if (logo) g.drawImage(logo, 80, 90, 120, 120);
+  g.fillStyle = '#F1EFE8'; g.font = '64px "Bebas Neue", Impact, sans-serif'; g.fillText('RIRMIX', 220, 172);
+  g.fillStyle = '#D62828'; g.font = '600 40px system-ui, sans-serif'; g.fillText('MI MES', 80, 330);
+  g.fillStyle = '#FFFFFF'; g.font = '170px "Bebas Neue", Impact, sans-serif'; g.shadowColor = 'rgba(214,40,40,.45)'; g.shadowBlur = 30;
+  g.fillText(m.nombre.toUpperCase(), 80, 500); g.shadowBlur = 0;
+  [[String(m.entrenos), 'ENTRENOS'], [String(m.efectivas), 'SERIES EFECTIVAS'], [m.volumen >= 1000 ? `${kg(m.volumen / 1000)} T` : `${kg(m.volumen)} KG`, 'VOLUMEN']].forEach(([v, t], k) => {
+    const x = 80 + k * 320;
+    g.fillStyle = '#FFFFFF'; g.font = '96px "Bebas Neue", Impact, sans-serif'; g.fillText(v, x, 660);
+    g.fillStyle = '#D62828'; g.font = '600 28px system-ui, sans-serif'; g.fillText(t, x, 710);
+  });
+  const svg = svgCalor(mapaMusculos(31)).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="940" height="1000" ')
+    .replace('>', '><style>.z-silueta{fill:#2A2A2A}.z-base{stroke:#121212;stroke-width:1}</style>');
+  const cuerpo = await img(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+  if (cuerpo) g.drawImage(cuerpo, 80 + (940 - 900 * 0.94) / 2, 800, 900 * 0.94, 900);
+  g.fillStyle = '#B4B2A9'; g.font = '36px system-ui, sans-serif';
+  g.fillText(`${Math.round(m.minutos / 60)} h entrenando${m.rirMedio == null ? '' : ` · RIR medio ${kg(m.rirMedio)}`}`, 80, 1790);
+  g.fillStyle = '#D62828'; g.fillRect(80, 1830, 920, 4);
+  return new Promise((ok) => c.toBlob(ok, 'image/png'));
 }
 function seriesPorGrupo(dias) {
   const desde = new Date(Date.now() - dias * 864e5).toISOString().slice(0, 10);
@@ -1001,9 +1277,10 @@ function vistaPerfil() {
       <button data-accion="cambiar-objetivo"><b>${objetivo ? `${objetivo}×` : '—'}</b><span>Objetivo semanal ✎</span></button>
     </div>
 
-    <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Tus músculos esta semana</h3>
-      <div class="mapa-musculos">${svgCalor(mapaMusculos(7), 'Músculos trabajados en los últimos 7 días')}</div>
-      <div class="leyenda-calor"><span>Sin trabajar</span><i></i><span>${SERIES_ZONA_LLENA}+ series</span></div></div>
+    ${tarjetaMapa()}
+    ${tarjetaMes()}
+    ${tarjetaPrecision()}
+    ${tarjetaLogros()}
 
     <div class="tarjeta con-titulo tocable" data-accion="abrir-estadisticas" role="button"><h3 class="titulo-rojo">Estadísticas <span class="ir">Ver más ›</span></h3>
       <p class="tenue" style="margin-bottom:4px">Entrenos por semana${objetivo ? ` · la línea es tu objetivo (${objetivo})` : ''}</p>
@@ -1088,7 +1365,7 @@ document.addEventListener('click', (ev) => {
   const acciones = {
     ir: () => { pestanaActual = d.tab; pintar(); },
     cerrar: cerrarCapa,
-    'rueda-listo': () => { const inp = ruedaInput, n = ruedaValor(); cerrarRueda(); if (inp && n) ponerReps(inp, n); },
+    'rueda-listo': () => { const inp = ruedaInput, n = ruedaValor(); cerrarRueda(); if (inp && n != null) ponerReps(inp, n); },
     'rueda-manual': () => { const inp = ruedaInput; cerrarRueda(); if (inp) { inp.readOnly = false; inp.focus(); inp.select?.(); } },
 
     'bienvenida-siguiente': avanzarBienvenida,
@@ -1162,16 +1439,59 @@ document.addEventListener('click', (ev) => {
       abrirEjercicio(d.id, { elegir: true, paso: cat.paso,
         volver: () => { catalogoActual = cat; abrirCapa(vistaCatalogo(cat.titulo, cat.ids)); $('#capa').scrollTop = cat.scroll || 0; } });
     },
-    'info-ej': () => abrirEjercicio(d.id, { pestana: 'instrucciones', volver: refrescarEntreno }),
+    'info-ej': () => { cerrarHoja(); abrirEjercicio(d.id, { pestana: 'instrucciones', volver: entreno && !$('#capa').hidden ? refrescarEntreno : null }); },
     'ver-anim': () => abrirVisor(d.id),
     'menu-entreno': () => {
       const e = entreno.ejercicios[Number(d.i)];
       abrirHoja(`<p class="rueda-titulo">${esc(ejercicio(e.id)?.nombre || '')}</p>
         <div class="menu-hoja">
+          <button data-accion="info-ej" data-id="${e.id}">${ico('info')} Cómo se hace</button>
+          <button data-accion="progresion" data-id="${e.id}">${ico('grafica')} Progresión</button>
+          <button data-accion="calentamiento" data-i="${d.i}">${ico('fuego')} Añadir series de calentamiento</button>
+          <button data-accion="prueba-rir" data-i="${d.i}">${ico('diana')} Comprobar mi RIR</button>
           <button data-accion="reordenar-entreno">${ico('mover')} Reordenar ejercicios</button>
           <button data-accion="reemplazar-entreno" data-i="${d.i}">${ico('cambiar')} Reemplazar ejercicio</button>
           <button data-accion="eliminar-entreno" data-i="${d.i}" class="peligro-texto">${ico('cerrar')} Eliminar ejercicio</button>
         </div>`);
+    },
+    // Prueba de RIR: tras una serie con RIR X, otra al fallo con el mismo peso dice si lo calculaste bien.
+    'prueba-rir': () => {
+      const e = entreno.ejercicios[Number(d.i)];
+      const base = [...e.series].reverse().find((x) => x.hecha && !x.calentamiento && !x.pruebaRIR && !vacio(x.rir) && num(x.reps) > 0);
+      if (!base) { abrirHoja(`<p class="rueda-titulo">Comprobar mi RIR</p><p class="tenue" style="text-align:center">Primero marca con ✓ una serie de este ejercicio con su RIR. Luego vuelve aquí.</p><button class="ancho" data-accion="cerrar-hoja">Vale</button>`); return; }
+      abrirHoja(`<p class="rueda-titulo">Comprobar mi RIR</p>
+        <p class="tenue" style="text-align:center">Tu última serie: <b>${kg(num(base.peso))} kg × ${base.reps}</b> y dijiste <b>RIR ${base.rir}</b>.<br>Descansa y haz otra con el mismo peso <b>hasta el fallo</b> (con seguridad, mejor en máquina o con ayuda). ¿Cuántas sacaste?</p>
+        <input id="reps-prueba" type="number" inputmode="numeric" min="0" max="50" placeholder="Repeticiones" style="text-align:center;font-size:22px;margin:10px 0">
+        <button class="principal ancho" data-accion="guardar-prueba-rir" data-i="${d.i}">Guardar</button>`);
+    },
+    'guardar-prueba-rir': () => {
+      const e = entreno.ejercicios[Number(d.i)], real = Number($('#reps-prueba').value);
+      if (!(real >= 0) || $('#reps-prueba').value === '') return;
+      const base = [...e.series].reverse().find((x) => x.hecha && !x.calentamiento && !x.pruebaRIR && !vacio(x.rir) && num(x.reps) > 0);
+      // Lo que dijiste que te quedaba (RIR) frente a lo que sacaste después; se resta 1 por el cansancio de la serie anterior.
+      const dicho = num(base.rir), sacado = Math.max(0, real - 1);
+      estado.precisionRIR = [...(estado.precisionRIR || []), { fecha: hoy(), id: e.id, dicho, real: sacado, peso: num(base.peso) }].slice(-50);
+      guardar();
+      e.series.push({ peso: base.peso, reps: String(real), rir: '0', hecha: true, pruebaRIR: true });
+      cerrarHoja(); refrescarEntreno();
+      const dif = sacado - dicho;
+      abrirHoja(`<p class="rueda-titulo">${Math.abs(dif) <= 1 ? '¡Bien calculado!' : dif > 1 ? 'Te quedaban más' : 'Ibas más justo'}</p>
+        <p class="tenue" style="text-align:center">Dijiste RIR ${dicho} y en realidad te quedaban unas ${sacado}${Math.abs(dif) <= 1 ? '. Tu RIR es fiable.' : dif > 1 ? '. Puedes apretar un poco más en tus series.' : '. Cuidado: estás más cerca del fallo de lo que crees.'}</p>
+        <button class="ancho" data-accion="cerrar-hoja">Vale</button>`);
+    },
+    'aplicar-sug': () => {
+      const e = entreno.ejercicios[Number(d.i)];
+      e.series.forEach((x) => { if (!x.hecha && !x.calentamiento) x.peso = kg(Number(d.peso)); });
+      refrescarEntreno();
+    },
+    calentamiento: () => {
+      cerrarHoja();
+      const e = entreno.ejercicios[Number(d.i)];
+      if (e.series.some((x) => x.calentamiento)) { refrescarEntreno(); return; }
+      const base = sugerencia(e)?.peso || num(e.series.find((x) => !x.calentamiento)?.peso) || num(e.series[0]?.ant?.peso);
+      if (!base) { alert('Pon primero el peso de tu primera serie y lo calculo.'); return; }
+      const cal = config.calentamiento.series.map(([pct, reps]) => ({ peso: kg(Math.max(0, Math.round(base * pct / 2.5) * 2.5)), reps: String(reps), rir: '', hecha: false, calentamiento: true, ant: null }));
+      e.series.unshift(...cal); refrescarEntreno();
     },
     'reordenar-entreno': () => { cerrarHoja(); abrirReordenarEntreno(); },
     'fin-reordenar': () => refrescarEntreno(),
@@ -1193,6 +1513,11 @@ document.addEventListener('click', (ev) => {
       cerrarHoja(); entreno.ejercicios.splice(i, 1); refrescarEntreno();
     },
     'compartir-entreno': () => compartirEntreno(),
+    'compartir-mes': async () => compartirImagen(await imagenMes(), 'rirmix-mes.png', 'Mi mes en RIRMix'),
+    'cerrar-hoja': () => cerrarHoja(),
+    'modo-mapa': () => { modoMapa = d.m; pintarConScroll(); },
+    'zona-musculo': () => { zonaElegida = zonaElegida === d.zona ? null : d.zona; pintarConScroll(); },
+    valorar: () => { finEntreno.h.valoracion = d.v; guardar(); const y = $('#capa').scrollTop; abrirCapa(vistaFinEntreno()); $('#capa').scrollTop = y; },
     'cerrar-fin': () => { finEntreno = null; cerrarCapa(); pintar(); },
     'abrir-ej-entreno': () => abrirEjercicio(d.id, { volver: refrescarEntreno }),
     'descanso-ej': () => {
@@ -1239,7 +1564,7 @@ document.addEventListener('click', (ev) => {
       }
       // Récord en directo: si la serie supera tu mejor marca, el ✓ se vuelve medalla dorada.
       const ej = entreno.ejercicios[Number(d.i)];
-      s.record = s.hecha ? esRecord(ej.id, s) : null;
+      s.record = s.hecha && !s.calentamiento ? esRecord(ej.id, s) : null;
       if (s.record) navigator.vibrate?.([60, 40, 60, 40, 120]);
       if (s.hecha) { const seg = descansoDe(entreno.ejercicios[Number(d.i)]); if (seg > 0) iniciarDescanso(seg); }
       refrescarEntreno();
@@ -1258,19 +1583,21 @@ document.addEventListener('click', (ev) => {
     'descartar-entreno': () => { if (confirm('¿Descartar este entreno? Se perderán las series de hoy.')) { acabarEntreno(); cerrarCapa(); } },
     'terminar-entreno': () => {
       const ejercicios = entreno.ejercicios
-        .map((e) => ({ id: e.id, series: e.series.filter((s) => s.hecha).map(({ peso, reps, rir }) => ({ peso: num(peso), reps: num(reps), rir: rir === '' ? null : num(rir) })) }))
+        .map((e) => ({ id: e.id, series: e.series.filter((s) => s.hecha && !s.calentamiento).map(({ peso, reps, rir }) => ({ peso: num(peso), reps: num(reps), rir: rir === '' ? null : num(rir) })) }))
         .filter((e) => e.series.length);
       if (!ejercicios.length) { alert('Marca al menos una serie como hecha (✓).'); return; }
       const seg = Math.round((Date.now() - entreno.inicio) / 1000);
       const records = recordsDelEntreno(ejercicios);
       const h = { fecha: hoy(), nombre: entreno.nombre, duracionMin: Math.round(seg / 60), duracionSeg: seg, ejercicios };
+      const anterior = [...estado.historial].reverse().find((x) => x.nombre === h.nombre);
       estado.historial.push(h);
+      if (records.length) estado.huboRecord = true;
       guardar(); acabarEntreno(); pestanaActual = 'inicio';
-      finEntreno = { h, records };
+      finEntreno = { h, records, anterior, logros: logrosNuevos() };
       abrirCapa(vistaFinEntreno());
     },
 
-    progresion: () => abrirEjercicio(d.id, { volver: b.closest('#capa') && $('[data-accion=cerrar-estadisticas]') ? abrirEstadisticas : (entreno && !$('#capa').hidden ? refrescarEntreno : null) }),
+    progresion: () => cerrarHoja() || abrirEjercicio(d.id, { volver: b.closest('#capa') && $('[data-accion=cerrar-estadisticas]') ? abrirEstadisticas : (entreno && !$('#capa').hidden ? refrescarEntreno : null) }),
 
     canjear: () => {
       const c = $('#codigo-pro').value.trim().toUpperCase();
@@ -1300,6 +1627,12 @@ document.addEventListener('input', (ev) => {
   if (t.dataset.campo && entreno) {
     entreno.ejercicios[Number(t.dataset.i)].series[Number(t.dataset.j)][t.dataset.campo] = t.value;
     guardarEntreno();
+    // Al elegir el RIR, la fila de la serie se sombrea con el color de su zona.
+    if (t.dataset.campo === 'rir') {
+      const tr = t.closest('tr');
+      tr.className = tr.className.replace(/\s*rir-z\w+/g, '');
+      const z = zonaRIR(t.value); if (z) tr.classList.add(`rir-${z.clase}`);
+    }
   } else if (t.id === 'buscar' || t.id === 'f-musculo' || t.id === 'f-material') {
     filtro = { texto: $('#buscar').value, musculo: $('#f-musculo').value, material: $('#f-material').value };
     const titulo = $('#capa h1').textContent;
@@ -1321,6 +1654,8 @@ async function arrancar() {
   const leer = (f) => fetch(`datos/${f}.json`).then((r) => r.json());
   [config, catalogo, rutinas, textos] = await Promise.all(['config', 'catalogo', 'rutinas', 'textos'].map(leer));
   cargarEstado();
+  // Los logros que ya tenías antes de que existieran no salen como nuevos.
+  if (!estado.logros) { estado.logros = {}; logrosNuevos(); }
   const habiaEntreno = recuperarEntreno();
   pintar();
   if (!estado.perfil) { pasoBienvenida = 0; respuestas = {}; abrirCapa(vistaBienvenida()); }

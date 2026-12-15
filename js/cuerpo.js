@@ -80,18 +80,20 @@ export function gruposRutina(ejercicios) {
 
 // Del gris de base (#383836) al rojo de marca (#D62828) según t (0-1).
 const mezcla = (t) => `rgb(${[[0x38, 0xD6], [0x38, 0x28], [0x36, 0x28]].map(([a, b]) => Math.round(a + (b - a) * t)).join(',')})`;
-function figura(mapa, x, { principales = new Set(), secundarias = new Set(), calor = null }) {
+function figura(mapa, x, { principales = new Set(), secundarias = new Set(), calor = null, elegida = null }) {
   const capa = (zona, formas) => {
     const clase = principales.has(zona) ? 'z-principal' : secundarias.has(zona) ? 'z-secundaria' : 'z-base';
     const izq = formas.join('');
     const estilo = calor ? ` style="fill:${mezcla(Math.min(1, calor[zona] || 0))}"` : '';
-    return `<g class="${calor ? 'z-base' : clase}"${estilo}>${izq}<g transform="scale(-1 1)">${izq}</g></g>`;
+    // En el mapa de calor cada zona se puede tocar para ver sus series.
+    const toque = calor ? ` data-accion="zona-musculo" data-zona="${zona}"` : '';
+    return `<g class="${calor ? `z-base${zona === elegida ? ' z-elegida' : ''}` : clase}"${estilo}${toque}>${izq}<g transform="scale(-1 1)">${izq}</g></g>`;
   };
   return `<g transform="translate(${x} 6)"><g class="z-silueta">${SILUETA}</g>${Object.entries(mapa).map(([z, f]) => capa(z, f)).join('')}</g>`;
 }
 
 // Mapa de calor: calor = { zona: 0-1 } (0 gris, 1 rojo fuerte).
-export const svgCalor = (calor, etiqueta = '') => svgCuerpo({ calor }, etiqueta);
+export const svgCalor = (calor, etiqueta = '', elegida = null) => svgCuerpo({ calor, elegida }, etiqueta);
 export function svgCuerpo(zonas, etiqueta = '') {
   // Figuras juntas y sin márgenes para que el cuerpo se vea lo más grande posible.
   return `<svg class="cuerpo" viewBox="6 4 188 236" preserveAspectRatio="none" role="img" aria-label="${etiqueta}">
