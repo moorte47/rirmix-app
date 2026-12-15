@@ -358,3 +358,16 @@ h2.grupo .tenue { font-weight: 400; }
 .opciones-descanso button { padding: 12px 0; border-radius: 12px; background: var(--tarjeta-2); color: var(--claro); border: 1px solid transparent; font-size: 16px; }
 .opciones-descanso button.activo { border-color: var(--coral); background: rgba(214,40,40,.18); font-weight: 700; }
 .opciones-descanso button:first-child { grid-column: 1 / -1; }
+
+.tarjeta-ej-entreno { position: relative; }
+.menu-entreno { position: absolute; top: 6px; right: 6px; font-size: 22px; width: 40px; height: 40px; padding: 0; background: transparent; color: var(--tenue); }
+.tarjeta-ej-entreno > .chip:first-of-type, .tarjeta-ej-entreno > .fila:first-of-type { margin-right: 36px; }
+.menu-hoja { display: flex; flex-direction: column; gap: 8px; }
+.menu-hoja button { text-align: left; padding: 14px 16px; border-radius: 12px; background: var(--tarjeta-2); color: var(--claro); border: none; font-size: 16px; }
+.menu-hoja .peligro-texto { color: #FF6B6B; }
+.reordenar { align-items: center; gap: 12px; margin-bottom: 8px; user-select: none; -webkit-user-select: none; }
+.reordenar .anim { width: 56px; height: 56px; flex: 0 0 56px; }
+.reordenar h3 { font-size: 16px; margin: 0; }
+.reordenar .asa { font-size: 24px; padding: 10px 6px 10px 14px; }
+.arrastrando { box-shadow: 0 8px 24px rgba(0,0,0,.6); transform: scale(1.02); }
+.reordenar .anim { font-size: 10px; }

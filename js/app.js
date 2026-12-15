@@ -248,34 +248,56 @@ let rutinaEditando = null;
 function abrirEditor(r) { rutinaEditando = r; abrirCapa(vistaEditorLibre(r)); activarArrastre(); }
 function refrescarEditor() { abrirEditor(rutinaEditando); }
 
-// Reordenar arrastrando el asa (≡), como una cola de reproducción.
-function activarArrastre() {
-  const lista = $('#lista-ejercicios');
-  if (!lista) return;
-  lista.querySelectorAll('[data-asa]').forEach((asa) => {
+// Reordenar arrastrando el asa (≡), como una cola de reproducción: la tarjeta se mueve mientras arrastras.
+// lista: el array que se reordena; alSoltar: qué hacer después (guardar y repintar).
+function activarArrastre(lista = rutinaEditando?.ejercicios, alSoltar = () => { guardar(); refrescarEditor(); }) {
+  const cont = $('#lista-ejercicios');
+  if (!cont || !lista) return;
+  cont.querySelectorAll('[data-asa]').forEach((asa) => {
     asa.addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
-      const desde = Number(asa.dataset.asa);
-      const tarjeta = asa.closest('.tarjeta');
+      const tarjeta = asa.closest('[data-indice]');
       tarjeta.classList.add('arrastrando');
-      let hasta = desde;
+      navigator.vibrate?.(15);
       const mover = (m) => {
-        const tarjetas = [...lista.querySelectorAll('.tarjeta[data-indice]')];
-        hasta = tarjetas.findIndex((t) => m.clientY < t.getBoundingClientRect().bottom);
-        if (hasta === -1) hasta = tarjetas.length - 1;
+        const otras = [...cont.querySelectorAll('[data-indice]')].filter((t) => t !== tarjeta);
+        const antes = otras.find((t) => { const r = t.getBoundingClientRect(); return m.clientY < r.top + r.height / 2; });
+        if (antes) { if (tarjeta.nextElementSibling !== antes) cont.insertBefore(tarjeta, antes); }
+        else if (cont.lastElementChild !== tarjeta) cont.appendChild(tarjeta);
       };
       const soltar = () => {
         document.removeEventListener('pointermove', mover);
         document.removeEventListener('pointerup', soltar);
-        const lista2 = rutinaEditando.ejercicios;
-        const [x] = lista2.splice(desde, 1);
-        lista2.splice(hasta, 0, x);
-        guardar(); refrescarEditor();
+        document.removeEventListener('pointercancel', soltar);
+        const orden = [...cont.querySelectorAll('[data-indice]')].map((t) => Number(t.dataset.indice));
+        const copia = orden.map((k) => lista[k]);
+        lista.splice(0, lista.length, ...copia);
+        alSoltar();
       };
       document.addEventListener('pointermove', mover);
       document.addEventListener('pointerup', soltar);
+      document.addEventListener('pointercancel', soltar);
     });
   });
+}
+
+// Reordenar los ejercicios del entreno en curso, en pantalla completa.
+function vistaReordenarEntreno() {
+  return `${cabecera('Reordenar ejercicios', 'fin-reordenar', '‹')}
+    <p class="tenue">Mantén pulsadas las tres rayas (≡) y arrastra para cambiar el orden.</p>
+    <div id="lista-ejercicios">
+    ${entreno.ejercicios.map((e, i) => {
+      const ej = ejercicio(e.id), hechas = e.series.filter((x) => x.hecha).length;
+      return `<div class="tarjeta fila reordenar" data-indice="${i}">${anim(e.id)}
+        <div class="crece"><h3>${esc(ej?.nombre || e.id)}</h3><p class="tenue">${hechas}/${e.series.length} series hechas</p></div>
+        <span class="asa" data-asa="${i}" aria-label="Arrastrar">≡</span></div>`;
+    }).join('')}
+    </div>
+    <button class="principal ancho" data-accion="fin-reordenar">Listo</button>`;
+}
+function abrirReordenarEntreno() {
+  abrirCapa(vistaReordenarEntreno());
+  activarArrastre(entreno.ejercicios, () => { guardarEntreno(); abrirReordenarEntreno(); });
 }
 
 // ---------- Catálogo (selector) ----------
@@ -415,7 +437,8 @@ function vistaEntreno() {
     <p class="tenue guardado">✓ Se guarda solo. Puedes cerrar la app y seguir luego.</p>
     ${entreno.ejercicios.map((e, i) => {
       const ej = ejercicio(e.id);
-      return `<div class="tarjeta">
+      return `<div class="tarjeta tarjeta-ej-entreno">
+        <button class="icono-btn menu-entreno" data-accion="menu-entreno" data-i="${i}" aria-label="Opciones del ejercicio">⋮</button>
         ${e.enfoque ? `<span class="chip coral">${esc(e.enfoque)}</span>` : ''}
         <div class="fila" style="margin-top:6px">
           <div class="anim-toque" data-accion="ver-anim" data-id="${e.id}" role="button" aria-label="Ver la animación a pantalla completa">${anim(e.id)}</div>
@@ -950,6 +973,34 @@ document.addEventListener('click', (ev) => {
     },
     'info-ej': () => abrirEjercicio(d.id, { pestana: 'instrucciones', volver: refrescarEntreno }),
     'ver-anim': () => abrirVisor(d.id),
+    'menu-entreno': () => {
+      const e = entreno.ejercicios[Number(d.i)];
+      abrirHoja(`<p class="rueda-titulo">${esc(ejercicio(e.id)?.nombre || '')}</p>
+        <div class="menu-hoja">
+          <button data-accion="reordenar-entreno">↕ Reordenar ejercicios</button>
+          <button data-accion="reemplazar-entreno" data-i="${d.i}">⇄ Reemplazar ejercicio</button>
+          <button data-accion="eliminar-entreno" data-i="${d.i}" class="peligro-texto">✕ Eliminar ejercicio</button>
+        </div>`);
+    },
+    'reordenar-entreno': () => { cerrarHoja(); abrirReordenarEntreno(); },
+    'fin-reordenar': () => refrescarEntreno(),
+    'reemplazar-entreno': () => {
+      cerrarHoja();
+      const i = Number(d.i), e = entreno.ejercicios[i];
+      volverDelCatalogo = refrescarEntreno;
+      // En la guiada solo se cambia entre los propuestos para ese paso; en la libre, por cualquiera.
+      const guiado = e.opciones && e.opciones.length > 1;
+      abrirCatalogo(guiado ? e.enfoque || 'Reemplazar ejercicio' : 'Reemplazar ejercicio', guiado ? e.opciones : null, (id) => {
+        const { series, ...resto } = e;
+        entreno.ejercicios[i] = nuevoEjercicioEntreno(id, { ...resto, series: series.length });
+        refrescarEntreno();
+      }, guiado ? { enfoque: e.enfoque, explicacion: e.explicacion, porque: e.porque } : null);
+    },
+    'eliminar-entreno': () => {
+      const i = Number(d.i), e = entreno.ejercicios[i];
+      if (e.series.some((x) => x.hecha) && !confirm('Este ejercicio tiene series hechas. ¿Eliminarlo del entreno?')) return;
+      cerrarHoja(); entreno.ejercicios.splice(i, 1); refrescarEntreno();
+    },
     'abrir-ej-entreno': () => abrirEjercicio(d.id, { volver: refrescarEntreno }),
     'descanso-ej': () => {
       const e = entreno.ejercicios[Number(d.i)], actual = descansoDe(e);
