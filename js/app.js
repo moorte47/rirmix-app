@@ -63,7 +63,10 @@ function anim(id, grande = false) {
   const medio = /\.(mp4|webm)$/i.test(archivo)
     ? `<video src="${src}" autoplay loop muted playsinline preload="metadata" onerror="${FALTA}"></video>`
     : `<img src="${src}" alt="" loading="lazy" onerror="${FALTA}">`;
-  return `<div class="anim${grande ? ' grande' : ''}">${medio}</div>`;
+  // La grande se puede tocar para verla a pantalla completa.
+  return grande
+    ? `<div class="anim grande" data-accion="ver-anim" data-id="${esc(id)}" role="button" aria-label="Ver la animación a pantalla completa">${medio}<span class="ampliar" aria-hidden="true">⤢</span></div>`
+    : `<div class="anim">${medio}</div>`;
 }
 
 // ---------- Iconos de la barra ----------
@@ -403,7 +406,15 @@ function graficaPeso(veces) {
     if (!m || s.peso > m.peso || (s.peso === m.peso && s.reps > m.reps)) porDia[v.fecha] = s;
   }
   const dias = Object.keys(porDia).sort();
-  if (!dias.length) return '<div class="vacio">Aún no hay series de este ejercicio. Cuando lo hagas, aquí verás cómo sube tu peso.</div>';
+  if (!dias.length) {
+    // Ejes vacíos con una curva de muestra muy tenue, para que se vea qué saldrá aquí.
+    return `<div class="grafica-vacia"><svg class="montana" viewBox="0 0 340 190" aria-hidden="true">
+      ${[14, 87, 160].map((yy) => `<line x1="40" x2="326" y1="${yy}" y2="${yy}" stroke="#2B2B2B"/>`).join('')}
+      <polyline points="40,150 100,135 160,120 220,100 280,85 326,60" fill="none" stroke="#3A3A3A" stroke-width="2.5" stroke-dasharray="6 6"/>
+      <text x="34" y="18" text-anchor="end" fill="#5A5A58" font-size="11">kg</text>
+      <text x="326" y="180" text-anchor="end" fill="#5A5A58" font-size="11">fecha</text></svg>
+      <p>Tu gráfica aparecerá aquí cuando entrenes este ejercicio.</p></div>`;
+  }
   const W = 340, H = 190, iz = 40, de = 14, ar = 14, ab = 30;
   const pesos = dias.map((d) => porDia[d].peso);
   let lo = Math.min(...pesos), hi = Math.max(...pesos);
@@ -425,6 +436,11 @@ function graficaPeso(veces) {
     ${marcasX}</svg>`;
 }
 
+// Medalla roja y blanca para cada récord.
+const MEDALLA = `<svg class="medalla" viewBox="0 0 32 40" aria-hidden="true">
+  <path d="M8 2h6l4 12h-6zM24 2h-6l-4 12h6z" fill="#D62828"/><path d="M14 2h4l-2 6z" fill="#8E1B1B"/>
+  <circle cx="16" cy="26" r="11" fill="#121212" stroke="#D62828" stroke-width="2.5"/>
+  <path d="M16 19.5l2 4.1 4.5.6-3.3 3.1.8 4.4-4-2.1-4 2.1.8-4.4-3.3-3.1 4.5-.6z" fill="#F1EFE8"/></svg>`;
 function tablaRecords(veces) {
   const mejor = (valor) => {
     let m = null;
@@ -436,13 +452,14 @@ function tablaRecords(veces) {
     return m;
   };
   const peso = mejor((s) => s.peso), rm = mejor((s) => unoRM(s.peso, s.reps)), vol = mejor((s) => s.peso * s.reps);
-  if (!peso) return '<p class="tenue">Tus récords saldrán aquí en cuanto marques una serie con peso y repeticiones.</p>';
-  const fila = (nombre, valor, detalle) => `<tr><td>${nombre}</td><td class="valor">${valor}</td><td class="tenue">${detalle}</td></tr>`;
-  return `<table class="records">
-    ${fila('Mayor peso', `${kg(peso.val)} kg`, `× ${peso.s.reps} · ${fechaCorta(peso.fecha)}`)}
-    ${fila('Mejor 1RM estimado', `${kg(rm.val)} kg`, `${kg(rm.s.peso)} × ${rm.s.reps} · ${fechaCorta(rm.fecha)}`)}
-    ${fila('Mejor serie (volumen)', `${kg(vol.val)} kg`, `${kg(vol.s.peso)} × ${vol.s.reps} · ${fechaCorta(vol.fecha)}`)}
-    </table>
+  const fila = (nombre, r, valor, detalle) => `<div class="record${r ? '' : ' vacio-record'}">${MEDALLA}
+    <div class="crece"><div class="nombre">${nombre}</div><div class="tenue">${r ? detalle : 'Aún sin récord'}</div></div>
+    <div class="valor">${r ? valor : '—'}</div></div>`;
+  return `<div class="records">
+    ${fila('Mayor peso', peso, peso && `${kg(peso.val)} kg`, peso && `${kg(peso.val)} kg × ${peso.s.reps} · ${fechaCorta(peso.fecha)}`)}
+    ${fila('Mejor 1RM estimado', rm, rm && `${kg(rm.val)} kg`, rm && `Con ${kg(rm.s.peso)} kg × ${rm.s.reps} · ${fechaCorta(rm.fecha)}`)}
+    ${fila('Mejor serie', vol, vol && `${kg(vol.val)} kg`, vol && `${kg(vol.s.peso)} kg × ${vol.s.reps} · ${fechaCorta(vol.fecha)}`)}
+    </div>
     <p class="tenue nota">1RM estimado: el peso que podrías levantar una sola vez, calculado con la fórmula de Epley (peso × (1 + reps ÷ 30)). Es una estimación, no hace falta probarlo. Volumen: peso × repeticiones de una serie.</p>`;
 }
 
@@ -470,8 +487,8 @@ function pestanaEjercicio(id) {
     ${paso ? `<div class="tarjeta"><h3>${esc(paso.enfoque)}</h3>
       ${paso.explicacion ? `<p class="tenue">${esc(paso.explicacion)}</p>` : ''}
       ${paso.porque ? `<p class="tenue"><b>${esc(textos.porqueTitulo)}:</b> ${esc(paso.porque)}</p>` : ''}</div>` : ''}
-    <div class="tarjeta"><h3>Peso de tu mejor serie (kg)</h3>${graficaPeso(visibles)}${avisoPlan(ocultas, limite, 'entrenos')}</div>
-    <div class="tarjeta"><h3>Récords</h3>${tablaRecords(veces)}</div>`;
+    <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Peso de tu mejor serie (kg)</h3>${graficaPeso(visibles)}${avisoPlan(ocultas, limite, 'entrenos')}</div>
+    <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Récords</h3>${tablaRecords(veces)}</div>`;
 }
 // «Cómo se hace» en pasos numerados: un paso por línea en el catálogo (o por frase, si viene todo junto).
 function pasosTecnica(texto) {
@@ -513,6 +530,19 @@ function vistaPantallaEj() {
     ${cuerpo}
     ${elegir ? `<div class="pie-elegir"><button class="principal ancho" data-accion="elegir" data-id="${id}">Elegir este ejercicio</button></div>` : ''}`;
 }
+// Animación a pantalla completa, encima de todo. Se cierra con ✕, tocando fuera o con «atrás».
+function abrirVisor(id) {
+  cerrarVisor();
+  const v = document.createElement('div');
+  v.id = 'visor';
+  v.innerHTML = `<button class="icono-btn cerrar-visor" data-accion="cerrar-visor" aria-label="Cerrar">✕</button>
+    <div class="visor-medio">${anim(id).replace('class="anim"', 'class="anim visor-anim"')}</div>
+    <p class="visor-nombre">${esc(ejercicio(id)?.nombre || '')}</p>`;
+  v.addEventListener('click', (ev) => { if (ev.target === v) cerrarVisor(); });
+  document.body.appendChild(v);
+}
+function cerrarVisor() { $('#visor')?.remove(); }
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cerrarVisor(); });
 function abrirEjercicio(id, opciones = {}) {
   pantallaEj = { id, pestana: 'ejercicio', volver: null, elegir: false, paso: null, ...opciones };
   abrirCapa(vistaPantallaEj());
@@ -602,6 +632,8 @@ document.addEventListener('click', (ev) => {
         volver: () => { catalogoActual = cat; abrirCapa(vistaCatalogo(cat.titulo, cat.ids)); $('#capa').scrollTop = cat.scroll || 0; } });
     },
     'info-ej': () => abrirEjercicio(d.id, { pestana: 'instrucciones', volver: refrescarEntreno }),
+    'ver-anim': () => abrirVisor(d.id),
+    'cerrar-visor': cerrarVisor,
     'pestana-ej': () => { pantallaEj.pestana = d.p; abrirCapa(vistaPantallaEj()); },
     'volver-ej': () => { const v = pantallaEj?.volver; pantallaEj = null; v ? v() : cerrarCapa(); },
     'volver-catalogo': () => { alElegir = null; catalogoActual = null; volverDelCatalogo ? volverDelCatalogo() : cerrarCapa(); },
