@@ -282,17 +282,18 @@ function activarArrastre() {
 let alElegir = null;
 let filtro = { texto: '', musculo: '', material: '' };
 let catalogoActual = null; // { titulo, ids, paso }
-function abrirCatalogo(titulo, ids, callback, paso = null) {
+// directo: tocar un ejercicio lo elige sin pasar por su ficha (por ejemplo, en Estadísticas).
+function abrirCatalogo(titulo, ids, callback, paso = null, directo = false) {
   alElegir = callback;
   filtro = { texto: '', musculo: '', material: '' };
-  catalogoActual = { titulo, ids, paso };
+  catalogoActual = { titulo, ids, paso, directo };
   abrirCapa(vistaCatalogo(titulo, ids));
 }
 const musculos = (e) => `<span class="chip coral">${esc(e.principal)}</span>${(e.secundarios || []).map((s) => `<span class="chip linea">${esc(s)}</span>`).join('')}`;
 
 // Búsqueda sin importar tildes ni mayúsculas («biceps» encuentra «Bíceps»).
 const normal = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const tarjetaEjercicio = (e) => `<div class="tarjeta ejercicio" data-accion="ficha" data-id="${e.id}"><div class="fila">${anim(e.id)}
+const tarjetaEjercicio = (e) => `<div class="tarjeta ejercicio" data-accion="${catalogoActual?.directo ? 'elegir' : 'ficha'}" data-id="${e.id}"><div class="fila">${anim(e.id)}
   <div class="crece"><h3>${esc(e.nombre)}</h3><p class="tenue" style="margin:0 0 4px">${esc(e.material)}</p>${musculos(e)}</div><span class="flecha">›</span></div></div>`;
 function vistaCatalogo(titulo, ids) {
   const genero = estado.perfil?.genero === 'Mujer' ? 'mujer' : 'hombre';
@@ -632,71 +633,82 @@ function leerFoto(archivo) {
 const CANDADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 
 // Estadísticas que salen del historial.
-function estadisticas() {
+// Lunes (AAAA-MM-DD) de la semana de una fecha.
+function lunesDe(f) { const d = new Date(`${f}T12:00`); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); }
+// «14-20 dic» (o «29 dic-4 ene» si cambia de mes).
+function etiquetaSemana(lunes) {
+  const a = new Date(`${lunes}T12:00`), b = new Date(a); b.setDate(a.getDate() + 6);
+  const mes = (d) => d.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '');
+  return a.getMonth() === b.getMonth() ? `${a.getDate()}-${b.getDate()}\n${mes(b)}` : `${a.getDate()} ${mes(a)}-\n${b.getDate()} ${mes(b)}`;
+}
+// Estadísticas que salen del historial.
+function estadisticas(nSemanas = 8) {
   const h = estado.historial;
   const minutos = h.reduce((n, x) => n + (x.duracionMin || 0), 0);
   const volumen = h.reduce((n, x) => n + x.ejercicios.reduce((m, e) => m + e.series.reduce((k, s) => k + num(s.peso) * num(s.reps), 0), 0), 0);
   const series = h.reduce((n, x) => n + x.ejercicios.reduce((m, e) => m + e.series.length, 0), 0);
-  // Entrenos de cada una de las últimas 8 semanas (lunes a domingo).
-  const lunes = (f) => { const d = new Date(`${f}T12:00`); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
-  const semanas = Array.from({ length: 8 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 7 * (7 - i)); return lunes(d.toISOString().slice(0, 10)); });
-  const porSemana = semanas.map((s) => h.filter((x) => lunes(x.fecha) === s).length);
-  // Series por grupo muscular en los últimos 30 días (para REMIX).
-  const desde = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+  const esta = lunesDe(hoy());
+  const semanas = Array.from({ length: nSemanas }, (_, i) => { const d = new Date(`${esta}T12:00`); d.setDate(d.getDate() - 7 * (nSemanas - 1 - i)); return d.toISOString().slice(0, 10); });
+  const porSemana = semanas.map((s) => h.filter((x) => lunesDe(x.fecha) === s).length);
+  return { entrenos: h.length, horas: minutos / 60, volumen, series, semanas, porSemana, estaSemana: porSemana[porSemana.length - 1] };
+}
+// Series por grupo muscular desde hace N días (cuentan en el músculo principal del ejercicio).
+function seriesPorGrupo(dias) {
+  const desde = new Date(Date.now() - dias * 864e5).toISOString().slice(0, 10);
   const porGrupo = {};
-  for (const x of h.filter((x) => x.fecha >= desde)) for (const e of x.ejercicios) {
+  for (const x of estado.historial.filter((x) => x.fecha >= desde)) for (const e of x.ejercicios) {
     const g = ejercicio(e.id)?.musculo || 'Otros';
     porGrupo[g] = (porGrupo[g] || 0) + e.series.length;
   }
-  return { entrenos: h.length, horas: minutos / 60, volumen, series, semanas, porSemana, porGrupo };
+  return Object.entries(porGrupo).sort((a, b) => b[1] - a[1]);
 }
 function barras(valores, etiquetas, objetivo) {
   const max = Math.max(...valores, objetivo || 0, 1) * 1.15; // un poco de aire por arriba
   return `<div class="barras"><div class="barras-area">
       ${valores.map((v) => `<div class="barra-col"><span class="barra-valor">${v || ''}</span><div class="barra${objetivo && v >= objetivo ? ' cumplida' : ''}" style="height:${(v / max) * 100}%"></div></div>`).join('')}
-      ${objetivo ? `<div class="barra-objetivo" style="bottom:${(objetivo / max) * 100}%"><span>Objetivo ${objetivo}</span></div>` : ''}
+      ${objetivo ? `<div class="barra-objetivo" style="bottom:${(objetivo / max) * 100}%"></div>` : ''}
     </div><div class="barras-etq">${etiquetas.map((e) => `<span>${esc(e)}</span>`).join('')}</div></div>`;
+}
+const PERIODOS = [[7, 'Semana'], [30, 'Mes'], [182, '6 meses']];
+let periodoRemix = 7;
+function bloqueRemix() {
+  const remix = estado.pro || !limitesActivos();
+  if (!remix) return `<div class="bloqueado"><div class="candado-grande">${CANDADO}</div><p>Series por músculo en la semana, el mes y los 6 meses, con porcentajes, y todo tu historial con el plan REMIX.</p>
+    <button class="principal" data-accion="ver-planes">Cámbiate al plan REMIX</button></div>`;
+  const grupos = seriesPorGrupo(periodoRemix);
+  const total = grupos.reduce((n, [, v]) => n + v, 0);
+  return `<div class="segmentos">${PERIODOS.map(([d, t]) => `<button class="${d === periodoRemix ? 'activo' : ''}" data-accion="periodo-remix" data-d="${d}">${t}</button>`).join('')}</div>
+    ${grupos.length ? `<p class="tenue">${total} series en total</p>${grupos.map(([g, n]) => `<div class="fila-musculo"><span>${esc(g)}</span>
+        <div class="pista"><div style="width:${(n / grupos[0][1]) * 100}%"></div></div><b>${n}</b><em>${Math.round((n / total) * 100)}%</em></div>`).join('')}
+      <p class="tenue nota">Cada serie cuenta en el músculo principal del ejercicio. El porcentaje es sobre todas tus series del periodo.</p>`
+      : '<p class="tenue">No hay series en este periodo.</p>'}`;
 }
 
 function vistaPerfil() {
   const p = estado.perfil || {};
   const st = estadisticas();
   const objetivo = Number(p.diasSemana) || null;
-  const horas = st.horas < 10 ? kg(st.horas) : Math.round(st.horas);
-  const remix = estado.pro || !limitesActivos();
-  const semanasEtq = st.semanas.map((s) => fechaCorta(s).split(' ')[0]);
-  const gruposOrden = Object.entries(st.porGrupo).sort((a, b) => b[1] - a[1]);
   return `<div class="perfil-cabeza">
       <label class="avatar" aria-label="Cambiar foto de perfil">
         ${p.foto ? `<img src="${p.foto}" alt="">` : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>`}
         <span class="avatar-mas">＋</span><input type="file" id="foto-perfil" accept="image/*" hidden></label>
       <div class="crece"><h1 class="perfil-nombre">${esc(p.nombre || 'Tu nombre')}</h1>
         <p class="tenue">@${esc(p.usuario || 'usuario')}</p>
+        ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ''}
         <button class="mini" data-accion="editar-perfil">${p.usuario ? 'Editar perfil' : 'Completa tu perfil'}</button></div>
       <button class="candado-plan${estado.pro ? ' activo' : ''}" data-accion="ver-planes" aria-label="${estado.pro ? 'Tienes el plan REMIX' : 'Cámbiate al plan REMIX'}">${estado.pro ? '✨' : CANDADO}</button>
     </div>
     <div class="perfil-cifras">
       <div><b>${st.entrenos}</b><span>Entrenos</span></div>
-      <div><b>${horas}</b><span>Horas entrenadas</span></div>
-      <div><b>${objetivo ? `${objetivo}×` : '—'}</b><span>Objetivo semanal</span></div>
+      <div class="${objetivo && st.estaSemana >= objetivo ? 'cumplido' : ''}"><b>${st.estaSemana}${objetivo ? `<small> de ${objetivo}</small>` : ''}</b><span>Esta semana</span></div>
+      <button data-accion="cambiar-objetivo"><b>${objetivo ? `${objetivo}×` : '—'}</b><span>Objetivo semanal ✎</span></button>
     </div>
 
-    <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Estadísticas</h3>
-      <p class="tenue" style="margin-bottom:4px">Entrenos por semana (últimas 8)</p>
-      ${barras(st.porSemana, semanasEtq, objetivo)}
-      <div class="mini-cifras"><div><b>${st.series}</b><span>series</span></div><div><b>${kg(Math.round(st.volumen))}</b><span>kg levantados</span></div>
-        <div><b>${st.entrenos ? Math.round((st.horas * 60) / st.entrenos) : 0}</b><span>min por entreno</span></div></div>
-      <p class="tenue nota">Kg levantados: suma de peso × repeticiones de todas tus series.</p></div>
+    <div class="tarjeta con-titulo tocable" data-accion="abrir-estadisticas" role="button"><h3 class="titulo-rojo">Estadísticas <span class="ir">Ver más ›</span></h3>
+      <p class="tenue" style="margin-bottom:4px">Entrenos por semana${objetivo ? ` · la línea es tu objetivo (${objetivo})` : ''}</p>
+      ${barras(st.porSemana.slice(-5), st.semanas.slice(-5).map(etiquetaSemana), objetivo)}</div>
 
-    <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Estadísticas REMIX</h3>
-      ${remix ? (gruposOrden.length
-        ? `<p class="tenue">Series por músculo en los últimos 30 días</p>${gruposOrden.map(([g, n]) => `<div class="fila-musculo"><span>${esc(g)}</span>
-            <div class="pista"><div style="width:${(n / gruposOrden[0][1]) * 100}%"></div></div><b>${n}</b></div>`).join('')}
-           <p class="tenue nota">Cuenta las series de cada ejercicio en su músculo principal.</p>`
-        : '<p class="tenue">Cuando entrenes, aquí verás cuántas series haces de cada músculo.</p>')
-      : `<div class="bloqueado"><div class="candado-grande">${CANDADO}</div><p>Series por músculo, todo tu historial y más con el plan REMIX.</p>
-          <button class="principal" data-accion="ver-planes">Cámbiate al plan REMIX</button></div>`}
-    </div>
+    <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Estadísticas REMIX</h3>${bloqueRemix()}</div>
 
     <h2 id="planes">Planes</h2>
     <div class="tarjeta"><table class="series">
@@ -720,10 +732,46 @@ function vistaPerfil() {
     <button class="ancho" style="margin-top:16px;color:var(--ambar);background:transparent" data-accion="borrar-todo">Borrar todos mis datos</button>
     <p class="tenue" style="text-align:center">RIRMix ${esc(config.version)}</p>`;
 }
+// Pantalla de Estadísticas: entrenos por semana (12 semanas) y gráfica de cualquier ejercicio.
+let ejercicioStats = null;
+function vistaEstadisticas() {
+  const p = estado.perfil || {};
+  const objetivo = Number(p.diasSemana) || null;
+  const st = estadisticas(12);
+  const hechos = [...new Set([...estado.historial].reverse().flatMap((h) => h.ejercicios.map((e) => e.id)))].filter(ejercicio);
+  let graf = '';
+  if (ejercicioStats) {
+    const veces = vecesEjercicio(ejercicioStats);
+    const { visibles, ocultas, limite } = filtrarPorPlan(veces);
+    graf = `<div class="tarjeta con-titulo"><h3 class="titulo-rojo">${esc(ejercicio(ejercicioStats).nombre)}</h3>
+      <p class="tenue" style="margin-bottom:0">Peso de tu mejor serie (kg)</p>${graficaPeso(visibles)}${avisoPlan(ocultas, limite, 'entrenos')}
+      ${tablaRecords(veces)}
+      <button class="mini" data-accion="progresion" data-id="${ejercicioStats}">Ver ejercicio completo ›</button></div>`;
+  }
+  return `${cabecera('Estadísticas', 'cerrar-estadisticas', '‹')}
+    <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Entrenos por semana</h3>
+      ${objetivo ? `<p class="tenue" style="margin-bottom:4px">La línea es tu objetivo: ${objetivo} por semana. En rojo, las semanas que lo cumples.</p>` : ''}
+      <div class="barras-ancho">${barras(st.porSemana, st.semanas.map(etiquetaSemana), objetivo)}</div>
+      <div class="mini-cifras"><div><b>${st.entrenos}</b><span>entrenos</span></div><div><b>${st.series}</b><span>series</span></div>
+        <div><b>${kg(Math.round(st.volumen))}</b><span>kg levantados</span></div></div>
+      <p class="tenue nota">Últimas 12 semanas, de lunes a domingo. Kg levantados: suma de peso × repeticiones de todas tus series.</p></div>
+    <h2>Gráfica por ejercicio</h2>
+    <button class="principal ancho" data-accion="buscar-ej-stats">🔍 Buscar ejercicio</button>
+    ${hechos.length ? `<div class="chips-ejercicios">${hechos.slice(0, 12).map((id) => `<button class="chip${id === ejercicioStats ? ' coral' : ' linea'}" data-accion="ej-stats" data-id="${id}">${esc(ejercicio(id).nombre)}</button>`).join('')}</div>` : ''}
+    ${graf || '<p class="tenue" style="margin-top:10px">Elige un ejercicio para ver cómo ha subido tu peso.</p>'}`;
+}
+function abrirEstadisticas() { abrirCapa(vistaEstadisticas()); }
+function vistaObjetivo() {
+  const actual = String(estado.perfil?.diasSemana || '');
+  return `${cabecera('Objetivo semanal')}<h1>¿Cuántos días por semana quieres entrenar?</h1>
+    ${['2', '3', '4', '5', '6'].map((d) => `<button class="ancho" style="margin-bottom:8px;${actual === d ? 'background:var(--coral)' : ''}" data-accion="elegir-objetivo" data-d="${d}">${d} días</button>`).join('')}`;
+}
 function vistaEditarPerfil() {
   const p = estado.perfil || {};
   return `${cabecera('Editar perfil')}
     ${camposCuenta(p)}
+    <label class="campo">Biografía <span class="contador-bio" id="c-bio-n">${(p.bio || '').length}/150</span>
+      <textarea id="c-bio" maxlength="150" rows="3" placeholder="Cuéntale a la gente cómo entrenas">${esc(p.bio || '')}</textarea></label>
     <label class="campo">Días por semana que quieres entrenar
       <select id="c-dias">${['2', '3', '4', '5', '6'].map((d) => `<option ${String(p.diasSemana) === d ? 'selected' : ''}>${d}</option>`).join('')}</select></label>
     <p id="error" class="tenue" style="color:var(--ambar)"></p>
@@ -750,10 +798,20 @@ document.addEventListener('click', (ev) => {
       respuestas[p.id] = v; avanzarBienvenida();
     },
     'editar-perfil': () => abrirCapa(vistaEditarPerfil()),
+    'cambiar-objetivo': () => abrirCapa(vistaObjetivo()),
+    'elegir-objetivo': () => { estado.perfil = { ...(estado.perfil || {}), diasSemana: d.d }; guardar(); cerrarCapa(); },
+    'abrir-estadisticas': abrirEstadisticas,
+    'cerrar-estadisticas': cerrarCapa,
+    'ej-stats': () => { ejercicioStats = d.id; abrirEstadisticas(); },
+    'buscar-ej-stats': () => {
+      volverDelCatalogo = abrirEstadisticas;
+      abrirCatalogo('Buscar ejercicio', null, (id) => { ejercicioStats = id; abrirEstadisticas(); }, null, true);
+    },
+    'periodo-remix': () => { periodoRemix = Number(d.d); pintar(); },
     'guardar-perfil': () => {
       const c = leerCuenta();
       if (c.error) { $('#error').textContent = c.error; return; }
-      estado.perfil = { ...(estado.perfil || {}), ...c, diasSemana: $('#c-dias').value }; guardar(); cerrarCapa();
+      estado.perfil = { ...(estado.perfil || {}), ...c, bio: $('#c-bio').value.trim().slice(0, 150), diasSemana: $('#c-dias').value }; guardar(); cerrarCapa();
     },
     'ver-planes': () => { pestanaActual = 'perfil'; pintar(); $('#planes')?.scrollIntoView({ behavior: 'smooth' }); },
     'bienvenida-cuenta': () => {
@@ -851,7 +909,7 @@ document.addEventListener('click', (ev) => {
       guardar(); acabarEntreno(); pestanaActual = 'inicio'; cerrarCapa();
     },
 
-    progresion: () => abrirEjercicio(d.id, { volver: entreno && !$('#capa').hidden ? refrescarEntreno : null }),
+    progresion: () => abrirEjercicio(d.id, { volver: b.closest('#capa') && $('[data-accion=cerrar-estadisticas]') ? abrirEstadisticas : (entreno && !$('#capa').hidden ? refrescarEntreno : null) }),
 
     canjear: () => {
       const c = $('#codigo-pro').value.trim().toUpperCase();
@@ -870,6 +928,7 @@ document.addEventListener('click', (ev) => {
 // Cambios en campos de texto
 document.addEventListener('input', (ev) => {
   const t = ev.target;
+  if (t.id === 'c-bio') { $('#c-bio-n').textContent = `${t.value.length}/150`; return; }
   if (t.dataset.campo && entreno) {
     entreno.ejercicios[Number(t.dataset.i)].series[Number(t.dataset.j)][t.dataset.campo] = t.value;
     guardarEntreno();

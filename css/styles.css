@@ -306,3 +306,22 @@ h2.grupo .tenue { font-weight: 400; }
 .con-arroba { display: flex; align-items: center; background: var(--tarjeta-2); border-radius: 10px; margin-top: 4px; }
 .con-arroba span { padding-left: 10px; color: var(--tenue); }
 .con-arroba input { margin: 0; background: transparent; padding-left: 4px; }
+
+/* Ajustes del perfil */
+.bio { margin: 0 0 8px; font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+.perfil-cifras > button { display: flex; flex-direction: column; align-items: center; padding: 14px 4px; background: transparent; border-radius: 0; border-left: 1px solid #2B2B2B; font: inherit; color: var(--claro); }
+.perfil-cifras > button span { font-size: 12px; color: var(--tenue); }
+.perfil-cifras b small { font-size: 14px; color: var(--tenue); font-weight: 600; }
+.perfil-cifras .cumplido b { color: var(--coral); }
+.tarjeta.tocable { cursor: pointer; }
+.titulo-rojo .ir { float: right; font-size: 13px; font-weight: 500; opacity: .9; }
+.barras-etq span { white-space: pre-line; line-height: 1.15; font-size: 10px; }
+.barras-ancho .barras-area { gap: 4px; }
+.barras-ancho .barras-etq { gap: 4px; }
+.barras-ancho .barras-etq span { font-size: 9px; }
+.chips-ejercicios { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.chips-ejercicios .chip { margin: 0; font: inherit; font-size: 13px; padding: 6px 12px; color: var(--claro); cursor: pointer; }
+.fila-musculo em { width: 40px; text-align: right; font-style: normal; color: var(--tenue); font-size: 13px; }
+.campo textarea { display: block; width: 100%; margin-top: 4px; font: inherit; color: var(--claro); background: var(--tarjeta-2); border: 1px solid transparent; border-radius: 10px; padding: 10px; resize: vertical; }
+.campo textarea:focus { outline: none; border-color: var(--coral); }
+.contador-bio { float: right; font-size: 12px; }
