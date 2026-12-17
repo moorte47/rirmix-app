@@ -2,15 +2,15 @@
   "_comentario": "Rutinas guiadas. Cada paso tiene un enfoque, una explicación y los ejercicios entre los que se puede elegir (ids del catálogo). Los textos marcados como EJEMPLO los tiene que escribir Marcos. 'porque' explica por qué ese ejercicio va en ese lugar de la sesión.",
   "guiadas": [
     {
-      "id": "hombre-3-dias",
+      "id": "hombre-3-1",
       "genero": "hombre",
       "dias": 3,
-      "nombre": "Rutina de 3 días",
-      "descripcion": "EJEMPLO: rutina de prueba para ver cómo funciona la app.",
+      "nombre": "Nombre 1",
+      "descripcion": "Descripción pendiente: la escribe Marcos.",
       "sesiones": [
         {
           "id": "dia-1",
-          "nombre": "Día 1: Torso",
+          "nombre": "Día 1",
           "pasos": [
             {
               "enfoque": "Pecho, parte superior",
@@ -62,31 +62,252 @@
         },
         {
           "id": "dia-2",
-          "nombre": "Día 2: Pierna",
+          "nombre": "Día 2",
           "pasos": []
         },
         {
           "id": "dia-3",
-          "nombre": "Día 3: Torso B",
+          "nombre": "Día 3",
           "pasos": []
         }
       ]
     },
     {
-      "id": "hombre-4-dias",
+      "id": "hombre-3-2",
       "genero": "hombre",
-      "dias": 4,
-      "nombre": "Rutina de 4 días",
-      "descripcion": "Pendiente de escribir.",
-      "sesiones": []
+      "dias": 3,
+      "nombre": "Nombre 2",
+      "descripcion": "Descripción pendiente: la escribe Marcos.",
+      "sesiones": [
+        {
+          "id": "dia-1",
+          "nombre": "Día 1",
+          "pasos": []
+        },
+        {
+          "id": "dia-2",
+          "nombre": "Día 2",
+          "pasos": []
+        },
+        {
+          "id": "dia-3",
+          "nombre": "Día 3",
+          "pasos": []
+        }
+      ]
     },
     {
-      "id": "hombre-5-dias",
+      "id": "hombre-3-3",
+      "genero": "hombre",
+      "dias": 3,
+      "nombre": "Nombre 3",
+      "descripcion": "Descripción pendiente: la escribe Marcos.",
+      "sesiones": [
+        {
+          "id": "dia-1",
+          "nombre": "Día 1",
+          "pasos": []
+        },
+        {
+          "id": "dia-2",
+          "nombre": "Día 2",
+          "pasos": []
+        },
+        {
+          "id": "dia-3",
+          "nombre": "Día 3",
+          "pasos": []
+        }
+      ]
+    },
+    {
+      "id": "hombre-4-1",
+      "genero": "hombre",
+      "dias": 4,
+      "nombre": "Nombre 1",
+      "descripcion": "Descripción pendiente: la escribe Marcos.",
+      "sesiones": [
+        {
+          "id": "dia-1",
+          "nombre": "Día 1",
+          "pasos": []
+        },
+        {
+          "id": "dia-2",
+          "nombre": "Día 2",
+          "pasos": []
+        },
+        {
+          "id": "dia-3",
+          "nombre": "Día 3",
+          "pasos": []
+        },
+        {
+          "id": "dia-4",
+          "nombre": "Día 4",
+          "pasos": []
+        }
+      ]
+    },
+    {
+      "id": "hombre-4-2",
+      "genero": "hombre",
+      "dias": 4,
+      "nombre": "Nombre 2",
+      "descripcion": "Descripción pendiente: la escribe Marcos.",
+      "sesiones": [
+        {
+          "id": "dia-1",
+          "nombre": "Día 1",
+          "pasos": []
+        },
+        {
+          "id": "dia-2",
+          "nombre": "Día 2",
+          "pasos": []
+        },
+        {
+          "id": "dia-3",
+          "nombre": "Día 3",
+          "pasos": []
+        },
+        {
+          "id": "dia-4",
+          "nombre": "Día 4",
+          "pasos": []
+        }
+      ]
+    },
+    {
+      "id": "hombre-4-3",
+      "genero": "hombre",
+      "dias": 4,
+      "nombre": "Nombre 3",
+      "descripcion": "Descripción pendiente: la escribe Marcos.",
+      "sesiones": [
+        {
+          "id": "dia-1",
+          "nombre": "Día 1",
+          "pasos": []
+        },
+        {
+          "id": "dia-2",
+          "nombre": "Día 2",
+          "pasos": []
+        },
+        {
+          "id": "dia-3",
+          "nombre": "Día 3",
+          "pasos": []
+        },
+        {
+          "id": "dia-4",
+          "nombre": "Día 4",
+          "pasos": []
+        }
+      ]
+    },
+    {
+      "id": "hombre-5-1",
       "genero": "hombre",
       "dias": 5,
-      "nombre": "Rutina de 5 días",
-      "descripcion": "Pendiente de escribir.",
-      "sesiones": []
+      "nombre": "Nombre 1",
+      "descripcion": "Descripción pendiente: la escribe Marcos.",
+      "sesiones": [
+        {
+          "id": "dia-1",
+          "nombre": "Día 1",
+          "pasos": []
+        },
+        {
+          "id": "dia-2",
+          "nombre": "Día 2",
+          "pasos": []
+        },
+        {
+          "id": "dia-3",
+          "nombre": "Día 3",
+          "pasos": []
+        },
+        {
+          "id": "dia-4",
+          "nombre": "Día 4",
+          "pasos": []
+        },
+        {
+          "id": "dia-5",
+          "nombre": "Día 5",
+          "pasos": []
+        }
+      ]
+    },
+    {
+      "id": "hombre-5-2",
+      "genero": "hombre",
+      "dias": 5,
+      "nombre": "Nombre 2",
+      "descripcion": "Descripción pendiente: la escribe Marcos.",
+      "sesiones": [
+        {
+          "id": "dia-1",
+          "nombre": "Día 1",
+          "pasos": []
+        },
+        {
+          "id": "dia-2",
+          "nombre": "Día 2",
+          "pasos": []
+        },
+        {
+          "id": "dia-3",
+          "nombre": "Día 3",
+          "pasos": []
+        },
+        {
+          "id": "dia-4",
+          "nombre": "Día 4",
+          "pasos": []
+        },
+        {
+          "id": "dia-5",
+          "nombre": "Día 5",
+          "pasos": []
+        }
+      ]
+    },
+    {
+      "id": "hombre-5-3",
+      "genero": "hombre",
+      "dias": 5,
+      "nombre": "Nombre 3",
+      "descripcion": "Descripción pendiente: la escribe Marcos.",
+      "sesiones": [
+        {
+          "id": "dia-1",
+          "nombre": "Día 1",
+          "pasos": []
+        },
+        {
+          "id": "dia-2",
+          "nombre": "Día 2",
+          "pasos": []
+        },
+        {
+          "id": "dia-3",
+          "nombre": "Día 3",
+          "pasos": []
+        },
+        {
+          "id": "dia-4",
+          "nombre": "Día 4",
+          "pasos": []
+        },
+        {
+          "id": "dia-5",
+          "nombre": "Día 5",
+          "pasos": []
+        }
+      ]
     }
   ]
 }
