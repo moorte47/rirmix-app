@@ -631,9 +631,9 @@ function vistaEntreno() {
           ${e.repeticiones && !sug ? `<p class="tenue objetivo-ej">Objetivo: ${esc(e.repeticiones)} reps · RIR ${esc(e.rir)}</p>` : ''}
           </div></div>
         ${sug ? `<div class="sug"><div class="crece"><b>${esc(sug.texto)}</b><small>${esc(sug.porque)}</small></div>
-          <button data-accion="aplicar-sug" data-i="${i}" data-peso="${sug.peso}">Aplicar</button></div>` : ''}
+</div>` : ''}
         ${forma ? `<div class="sug forma ${forma.pct < 100 ? 'baja' : 'sube'}"><div class="crece"><b>${forma.pct < 100 ? 'Ajuste de hoy' : 'Vas fuerte'}</b><small>${esc(forma.texto)}</small></div>
-          <button data-accion="aplicar-sug" data-i="${i}" data-peso="${forma.peso}">Aplicar</button></div>` : ''}
+</div>` : ''}
         <div class="fila ej-extras">
           <button class="chip-descanso" data-accion="descanso-ej" data-i="${i}">${ico('reloj')} Descanso ${mmss(descansoDe(e))}</button>
         </div>
