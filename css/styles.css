@@ -561,3 +561,56 @@ button:active, .tocable:active, .rutina-card:active, .tarjeta[data-accion]:activ
 .anim.tocable-anim { cursor: zoom-in; }
 .anim .ampliar.mini-ampliar { width: 18px; height: 18px; right: 3px; bottom: 3px; border-radius: 5px; }
 .anim .ampliar.mini-ampliar .ico { width: 12px; height: 12px; }
+
+/* ---------- Tus músculos ---------- */
+.seg-periodo { margin-top: -4px; }
+.seg-periodo button { font-size: 12.5px; padding: 8px 2px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
+.seg-periodo .ico { width: 12px; height: 12px; opacity: .6; }
+.musc-panel { padding-top: 14px; background: radial-gradient(120% 80% at 50% 0%, rgba(214,40,40,.10), transparent 60%), var(--tarjeta); }
+.mapa-musculos.grande { height: 330px; max-width: 320px; }
+.lista-musc { padding: 6px 0; }
+.fila-musc { display: grid; grid-template-columns: 96px 1fr 64px 14px; align-items: center; gap: 10px; width: 100%; background: transparent; padding: 11px 16px; border-radius: 0; text-align: left; border-bottom: 1px solid rgba(255,255,255,.05); }
+.fila-musc:last-of-type { border-bottom: 0; }
+.fila-musc .nm { font-size: 14px; font-weight: 600; }
+.barra-musc { display: flex; height: 8px; background: #2a2a2a; border-radius: 4px; overflow: hidden; }
+.barra-musc i { display: block; height: 100%; background: var(--coral); }
+.barra-musc i.ind { background: rgba(214,40,40,.35); }
+.barra-musc i.rec { background: linear-gradient(90deg, #7E2A2A, #D62828); }
+.fila-musc .val { text-align: right; font-variant-numeric: tabular-nums; }
+.fila-musc .val b, .ej-musc .val b { font-family: 'Bebas Neue', Impact, sans-serif; font-weight: 400; font-size: 22px; line-height: 1; }
+.fila-musc .val small, .ej-musc .val small { display: block; font-size: 11px; color: #c07070; }
+.fila-musc .flecha { color: var(--tenue); }
+.leyenda-musc { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--tenue); padding: 8px 16px 4px; }
+.tarjeta .leyenda-musc { padding: 0 0 8px; }
+.leyenda-musc i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--coral); margin-right: 5px; vertical-align: -1px; }
+.leyenda-musc i.ind { background: rgba(214,40,40,.35); }
+
+.musc-cabeza { display: flex; gap: 16px; align-items: center; margin-bottom: 14px; }
+.musc-mini { width: 120px; height: 150px; flex: none; }
+.musc-mini .cuerpo { width: 100%; height: 100%; }
+.anillo-rec { --p: 0; width: 96px; height: 96px; border-radius: 50%; margin: 6px 0; display: grid; place-items: center;
+  background: conic-gradient(var(--coral) calc(var(--p) * 1%), #2a2a2a 0); position: relative; }
+.anillo-rec::before { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: var(--fondo, #121212); }
+.anillo-rec b { position: relative; font-family: 'Bebas Neue', Impact, sans-serif; font-weight: 400; font-size: 34px; }
+.anillo-rec small { font-size: 16px; }
+.estado-rec { margin: 0; font-weight: 600; font-size: 14px; }
+.kpis-musc { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.kpi { background: var(--tarjeta); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; border: 1px solid rgba(255,255,255,.05); }
+.kpi.principal-kpi { border-color: rgba(214,40,40,.6); background: linear-gradient(160deg, rgba(214,40,40,.16), var(--tarjeta) 60%); }
+.kpi b { font-family: 'Bebas Neue', Impact, sans-serif; font-weight: 400; font-size: 42px; line-height: 1; }
+.kpi span { font-weight: 600; font-size: 13px; margin-top: 4px; }
+.kpi small { color: var(--tenue); font-size: 12px; }
+.graf-musc { position: relative; display: flex; gap: 4px; height: 160px; }
+.col-musc { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.col-musc .pila { flex: 1; width: 100%; max-width: 26px; display: flex; flex-direction: column-reverse; }
+.col-musc .pila i { display: block; width: 100%; background: var(--coral); }
+.col-musc .pila i.ind { background: rgba(214,40,40,.35); border-radius: 4px 4px 0 0; }
+.col-musc span { height: 18px; line-height: 18px; font-size: 10.5px; color: var(--tenue); white-space: nowrap; }
+.obj-musc { position: absolute; left: 0; right: 0; border-top: 1px dashed rgba(241,239,232,.35); pointer-events: none; }
+.obj-musc span { position: absolute; right: 0; top: -15px; font-size: 10px; color: var(--tenue); }
+.ej-musc { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.05); cursor: pointer; }
+.ej-musc:last-child { border-bottom: 0; }
+.ej-musc .anim { width: 48px; height: 48px; }
+.ej-musc .crece { display: flex; flex-direction: column; min-width: 0; }
+.ej-musc .crece b { font-size: 14px; }
+.ej-musc .val { text-align: right; }

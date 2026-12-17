@@ -1104,18 +1104,30 @@ function estadisticas(nSemanas = 8) {
   return { entrenos: h.length, horas: minutos / 60, volumen, series, semanas, porSemana, estaSemana: porSemana[porSemana.length - 1] };
 }
 // Series por grupo muscular desde hace N días (cuentan en el músculo principal del ejercicio).
-// Series por zona del cuerpo en los últimos días (principal cuenta 1, secundario 0,5).
-const SERIES_ZONA_LLENA = 10;
-function mapaMusculos(dias = 7) {
-  const desde = new Date(Date.now() - (dias - 1) * 864e5).toISOString().slice(0, 10);
-  const series = {};
+// Series efectivas por zona del cuerpo (decidido por Marcos: solo cuenta el músculo principal).
+// Las series en que la zona trabaja como secundaria se muestran aparte como «activación indirecta».
+const SERIES_ZONA_LLENA = 10; // series efectivas por semana para que una zona salga en rojo pleno
+const desdeDias = (dias) => new Date(Date.now() - (dias - 1) * 864e5).toISOString().slice(0, 10);
+function seriesZonas(dias) {
+  const desde = desdeDias(dias), res = {};
   for (const h of estado.historial.filter((x) => x.fecha >= desde)) for (const e of h.ejercicios) {
     const ej = ejercicio(e.id); if (!ej) continue;
     const z = zonasEjercicio(ej), n = nEfectivas(e.series);
-    z.principales.forEach((k) => { series[k] = (series[k] || 0) + n; });
-    z.secundarias.forEach((k) => { series[k] = (series[k] || 0) + n / 2; });
+    if (!n) continue;
+    const sumar = (k, tipo) => {
+      const r = res[k] ||= { directas: 0, indirectas: 0, ejercicios: {}, dias: {} };
+      r[tipo] += n;
+      (r.ejercicios[ej.id] ||= { directas: 0, indirectas: 0 })[tipo] += n;
+      (r.dias[h.fecha] ||= { directas: 0, indirectas: 0 })[tipo] += n;
+    };
+    z.principales.forEach((k) => sumar(k, 'directas'));
+    z.secundarias.forEach((k) => { if (!z.principales.has(k)) sumar(k, 'indirectas'); });
   }
-  return Object.fromEntries(Object.entries(series).map(([k, v]) => [k, v / SERIES_ZONA_LLENA]));
+  return res;
+}
+function mapaMusculos(dias = 7) {
+  const semanas = Math.max(1, dias / 7);
+  return Object.fromEntries(Object.entries(seriesZonas(dias)).map(([k, r]) => [k, r.directas / semanas / SERIES_ZONA_LLENA]));
 }
 // Cansancio de cada zona: series efectivas de los últimos días, que se van recuperando en unos 3 días.
 const DIAS_RECUPERAR = 3;
@@ -1136,31 +1148,96 @@ function cansancioMusculos() {
 }
 const NOMBRE_ZONA = { pecho: 'Pecho', hombro: 'Hombro', trapecio: 'Trapecio', dorsal: 'Dorsal', lumbar: 'Lumbar', biceps: 'Bíceps', triceps: 'Tríceps',
   antebrazo: 'Antebrazo', abdomen: 'Abdomen', gluteo: 'Glúteo', isquios: 'Isquios', cuadriceps: 'Cuádriceps', aductores: 'Aductores', gemelo: 'Gemelo' };
-let modoMapa = 'esfuerzo', zonaElegida = null;
-function detalleZona(zona) {
-  const desde = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
-  const porEj = {};
-  let total = 0;
-  for (const h of estado.historial.filter((x) => x.fecha >= desde)) for (const e of h.ejercicios) {
-    const ej = ejercicio(e.id); if (!ej) continue;
-    const z = zonasEjercicio(ej), f = z.principales.has(zona) ? 1 : z.secundarias.has(zona) ? 0.5 : 0;
-    if (!f) continue;
-    const n = nEfectivas(e.series) * f; total += n;
-    porEj[ej.nombre] = (porEj[ej.nombre] || 0) + n;
-  }
-  const cans = cansancioMusculos()[zona] || 0;
-  const rec = Math.round((1 - cans) * 100);
-  return `<div class="detalle-zona"><b>${NOMBRE_ZONA[zona] || zona}</b> · ${kg(total)} series efectivas en 7 días · recuperado al ${rec} %
-    ${Object.keys(porEj).length ? `<ul>${Object.entries(porEj).sort((a, b) => b[1] - a[1]).map(([n, v]) => `<li>${esc(n)} <span class="tenue">${kg(v)} series</span></li>`).join('')}</ul>` : '<p class="tenue">Esta semana no lo has trabajado.</p>'}</div>`;
+// ---------- Tus músculos (Perfil) ----------
+const PERIODOS_MUSC = [[7, 'Semana'], [30, 'Mes'], [91, '3 meses'], [182, '6 meses'], [365, '1 año']];
+let periodoMusc = 7, modoMusc = 'series', zonaMusc = null;
+const recuperado = (k) => Math.round((1 - (cansancioMusculos()[k] || 0)) * 100);
+const estadoRecuperacion = (pct) => (pct >= 90 ? 'Listo para entrenar' : pct >= 60 ? 'Casi recuperado' : 'Recuperándose');
+const fmtSeries = (n) => kg(Math.round(n * 10) / 10);
+function selectorPeriodo() {
+  const limite = plan().diasProgresion;
+  return `<div class="segmentos seg-periodo">${PERIODOS_MUSC.map(([d, t]) => (limite && d > limite
+    ? `<button data-accion="periodo-bloqueado" aria-label="${t}, plan REMIX">${ico('candado')} ${t}</button>`
+    : `<button class="${d === periodoMusc ? 'activo' : ''}" data-accion="periodo-musc" data-d="${d}">${t}</button>`)).join('')}</div>`;
 }
+// Tarjeta del Perfil: el cuerpo de esta semana. Tocar un músculo abre su ficha; el resto, el análisis completo.
 function tarjetaMapa() {
-  const esf = modoMapa === 'esfuerzo';
-  return `<div class="tarjeta con-titulo"><h3 class="titulo-rojo">Tus músculos</h3>
-    <div class="segmentos mini-seg"><button class="${esf ? 'activo' : ''}" data-accion="modo-mapa" data-m="esfuerzo">Esfuerzo (7 días)</button><button class="${esf ? '' : 'activo'}" data-accion="modo-mapa" data-m="recuperacion">Recuperación</button></div>
-    <div class="mapa-musculos tocable-mapa">${svgCalor(esf ? mapaMusculos(7) : cansancioMusculos(), esf ? 'Músculos trabajados en los últimos 7 días' : 'Músculos que aún se están recuperando', zonaElegida)}</div>
-    <div class="leyenda-calor">${esf ? `<span>Sin trabajar</span><i></i><span>${SERIES_ZONA_LLENA}+ series</span>` : '<span>Recuperado</span><i></i><span>Cansado</span>'}</div>
-    ${zonaElegida ? detalleZona(zonaElegida) : '<p class="tenue" style="text-align:center;margin:6px 0 0">Toca un músculo para ver sus series.</p>'}
-    ${esf ? '' : `<p class="tenue nota">Cuenta tus series efectivas y da unos ${DIAS_RECUPERAR} días para recuperar. Es una guía, no una regla: escucha a tu cuerpo.</p>`}</div>`;
+  const total = Object.values(seriesZonas(7)).reduce((n, r) => n + r.directas, 0);
+  return `<div class="tarjeta con-titulo tocable" data-accion="abrir-musculos" role="button"><h3 class="titulo-rojo">Tus músculos <span class="ir">Ver análisis ›</span></h3>
+    <div class="mapa-musculos tocable-mapa">${svgCalor(mapaMusculos(7), 'Series efectivas de los últimos 7 días')}</div>
+    <p class="tenue" style="text-align:center;margin:4px 0 0">${plural(total, 'serie efectiva', 'series efectivas')} esta semana · toca un músculo</p></div>`;
+}
+function vistaMusculos() {
+  const rec = modoMusc === 'recuperacion';
+  const z = seriesZonas(periodoMusc), semanas = Math.max(1, periodoMusc / 7);
+  const filas = Object.keys(NOMBRE_ZONA).map((k) => ({ k, d: z[k]?.directas || 0, i: z[k]?.indirectas || 0, r: recuperado(k) }))
+    .sort((a, b) => (rec ? a.r - b.r : b.d - a.d || b.i - a.i));
+  const tope = Math.max(1, ...filas.map((f) => f.d + f.i));
+  const calor = rec ? cansancioMusculos() : mapaMusculos(periodoMusc);
+  const periodoTxt = PERIODOS_MUSC.find(([d]) => d === periodoMusc)[1].toLowerCase();
+  return `${cabecera('Tus músculos', 'cerrar-musculos', '‹')}
+    <div class="segmentos"><button class="${rec ? '' : 'activo'}" data-accion="modo-musc" data-m="series">Series efectivas</button><button class="${rec ? 'activo' : ''}" data-accion="modo-musc" data-m="recuperacion">Recuperación</button></div>
+    ${rec ? '' : selectorPeriodo()}
+    <div class="tarjeta musc-panel">
+      <div class="mapa-musculos grande tocable-mapa">${svgCalor(calor, rec ? 'Cómo de recuperado está cada músculo' : `Series efectivas por músculo, ${periodoTxt}`)}</div>
+      <div class="leyenda-calor">${rec ? '<span>Recuperado</span><i></i><span>Cansado</span>' : `<span>0</span><i></i><span>${SERIES_ZONA_LLENA}+ series por semana</span>`}</div>
+      <p class="tenue" style="text-align:center;margin:6px 0 0">Toca un músculo para ver el detalle</p></div>
+    <div class="tarjeta lista-musc">
+      ${filas.map((f) => `<button class="fila-musc" data-accion="zona-musculo" data-zona="${f.k}">
+        <span class="nm">${NOMBRE_ZONA[f.k]}</span>
+        ${rec ? `<span class="barra-musc"><i class="rec" style="width:${f.r}%"></i></span><span class="val">${f.r} %</span>`
+          : `<span class="barra-musc"><i style="width:${(f.d / tope) * 100}%"></i><i class="ind" style="width:${(f.i / tope) * 100}%"></i></span>
+             <span class="val"><b>${fmtSeries(f.d)}</b>${f.i ? `<small>+${fmtSeries(f.i)}</small>` : ''}</span>`}
+        <span class="flecha">›</span></button>`).join('')}
+      ${rec ? '' : `<div class="leyenda-musc"><span><i></i>Series efectivas</span><span><i class="ind"></i>Activación indirecta</span>${semanas > 1 ? '<span class="tenue">Total del periodo</span>' : ''}</div>`}
+    </div>
+    <p class="tenue nota">${rec ? `La recuperación se estima con tus series de los últimos ${DIAS_RECUPERAR} días, incluidas las indirectas. Es una guía: escucha a tu cuerpo.`
+      : 'Serie efectiva: serie con RIR 3 o menos (sin calentamiento) de un ejercicio en el que este es el músculo principal. Activación indirecta: series efectivas en las que trabaja como secundario; se enseñan aparte y no se suman.'}</p>`;
+}
+// Ficha de un músculo: series efectivas, activación indirecta, recuperación, su evolución y los ejercicios.
+function graficaMusculo(r) {
+  // Semana: un bar por día. Más tiempo: un bar por semana (de lunes a domingo).
+  const porDia = periodoMusc <= 7;
+  const claves = [];
+  if (porDia) for (let k = 6; k >= 0; k--) claves.push(new Date(Date.now() - k * 864e5).toISOString().slice(0, 10));
+  else { let l = lunesDe(desdeDias(periodoMusc)); while (l <= hoy()) { claves.push(l); const d = new Date(`${l}T12:00`); d.setDate(d.getDate() + 7); l = d.toISOString().slice(0, 10); } }
+  const val = (c) => {
+    if (porDia) return r?.dias[c] || { directas: 0, indirectas: 0 };
+    const fin = new Date(`${c}T12:00`); fin.setDate(fin.getDate() + 6); const f2 = fin.toISOString().slice(0, 10);
+    return Object.entries(r?.dias || {}).filter(([f]) => f >= c && f <= f2).reduce((a, [, v]) => ({ directas: a.directas + v.directas, indirectas: a.indirectas + v.indirectas }), { directas: 0, indirectas: 0 });
+  };
+  const datos = claves.map((c) => ({ c, ...val(c) }));
+  const tope = Math.max(porDia ? 4 : SERIES_ZONA_LLENA, ...datos.map((x) => x.directas + x.indirectas)) * 1.1;
+  const etq = (c) => (porDia ? ['D', 'L', 'M', 'X', 'J', 'V', 'S'][new Date(`${c}T12:00`).getDay()] : `${Number(c.slice(8))}/${Number(c.slice(5, 7))}`);
+  const cada = Math.ceil(datos.length / 8);
+  return `<div class="graf-musc">${!porDia ? `<div class="obj-musc" style="bottom:calc(18px + (100% - 18px) * ${SERIES_ZONA_LLENA / tope})"><span>${SERIES_ZONA_LLENA}</span></div>` : ''}
+    ${datos.map((x, n) => `<div class="col-musc" title="${porDia ? fechaCorta(x.c) : `Semana del ${fechaCorta(x.c)}`}: ${fmtSeries(x.directas)} efectivas, ${fmtSeries(x.indirectas)} indirectas">
+      <div class="pila"><i style="height:${(x.directas / tope) * 100}%"></i><i class="ind" style="height:${(x.indirectas / tope) * 100}%"></i></div>
+      <span>${n % cada === 0 ? etq(x.c) : ''}</span></div>`).join('')}</div>
+    ${!porDia ? `<p class="tenue nota" style="margin-top:6px">La línea marca ${SERIES_ZONA_LLENA} series efectivas por semana, una referencia orientativa.</p>` : ''}`;
+}
+function vistaMusculo() {
+  const k = zonaMusc, z = seriesZonas(periodoMusc)[k], semanas = Math.max(1, periodoMusc / 7);
+  const d = z?.directas || 0, i = z?.indirectas || 0, rec = recuperado(k);
+  const ejercicios = Object.entries(z?.ejercicios || {}).map(([id, v]) => ({ id, ...v })).sort((a, b) => b.directas - a.directas || b.indirectas - a.indirectas);
+  return `${cabecera(NOMBRE_ZONA[k] || k, 'volver-musculos', '‹')}
+    <div class="musc-cabeza"><div class="musc-mini">${svgCuerpo({ principales: new Set([k]) }, NOMBRE_ZONA[k])}</div>
+      <div class="crece"><p class="tenue" style="margin:0">Recuperación</p>
+        <div class="anillo-rec" style="--p:${rec}"><b>${rec}<small>%</small></b></div>
+        <p class="estado-rec">${estadoRecuperacion(rec)}</p></div></div>
+    ${selectorPeriodo()}
+    <div class="kpis-musc">
+      <div class="kpi principal-kpi"><b>${fmtSeries(d)}</b><span>Series efectivas</span><small>${semanas > 1 ? `${fmtSeries(d / semanas)} por semana` : 'como músculo principal'}</small></div>
+      <div class="kpi"><b>${fmtSeries(i)}</b><span>Activación indirecta</span><small>como músculo secundario</small></div></div>
+    <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Evolución</h3>
+      <div class="leyenda-musc"><span><i></i>Series efectivas</span><span><i class="ind"></i>Activación indirecta</span></div>
+      ${graficaMusculo(z)}</div>
+    <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Ejercicios que lo trabajan</h3>
+      ${ejercicios.length ? ejercicios.map((e) => `<div class="ej-musc" data-accion="progresion" data-id="${e.id}" role="button">${anim(e.id)}
+        <div class="crece"><b>${esc(ejercicio(e.id)?.nombre || e.id)}</b><small class="tenue">${e.directas ? 'Músculo principal' : 'Como secundario'}</small></div>
+        <span class="val">${e.directas ? `<b>${fmtSeries(e.directas)}</b>` : ''}${e.indirectas ? `<small>+${fmtSeries(e.indirectas)}</small>` : ''}</span></div>`).join('')
+      : '<p class="tenue">No lo has trabajado en este periodo.</p>'}</div>
+    <p class="tenue nota">Las series efectivas solo cuentan cuando este es el músculo principal del ejercicio. La activación indirecta se enseña aparte y no se suma.</p>`;
 }
 // Resumen del mes en curso, con imagen para compartir.
 function datosMes() {
@@ -1517,8 +1594,13 @@ document.addEventListener('click', (ev) => {
     'compartir-entreno': () => compartirEntreno(),
     'compartir-mes': async () => compartirImagen(await imagenMes(), 'rirmix-mes.png', 'Mi mes en RIRMix'),
     'cerrar-hoja': () => cerrarHoja(),
-    'modo-mapa': () => { modoMapa = d.m; pintarConScroll(); },
-    'zona-musculo': () => { zonaElegida = zonaElegida === d.zona ? null : d.zona; pintarConScroll(); },
+    'abrir-musculos': () => abrirCapa(vistaMusculos()),
+    'cerrar-musculos': cerrarCapa,
+    'zona-musculo': () => { zonaMusc = d.zona; abrirCapa(vistaMusculo()); },
+    'volver-musculos': () => { zonaMusc = null; abrirCapa(vistaMusculos()); },
+    'modo-musc': () => { modoMusc = d.m; abrirCapa(vistaMusculos()); },
+    'periodo-musc': () => { periodoMusc = Number(d.d); const y = $('#capa').scrollTop; abrirCapa(zonaMusc ? vistaMusculo() : vistaMusculos()); $('#capa').scrollTop = y; },
+    'periodo-bloqueado': () => { zonaMusc = null; cerrarCapa(); pestanaActual = 'perfil'; pintar(); $('#planes')?.scrollIntoView({ behavior: 'smooth' }); },
     valorar: () => { finEntreno.h.valoracion = d.v; guardar(); const y = $('#capa').scrollTop; abrirCapa(vistaFinEntreno()); $('#capa').scrollTop = y; },
     'cerrar-fin': () => { finEntreno = null; cerrarCapa(); pintar(); },
     'abrir-ej-entreno': () => abrirEjercicio(d.id, { volver: refrescarEntreno }),
