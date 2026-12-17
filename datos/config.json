@@ -78,6 +78,15 @@
         "6"
       ],
       "unidad": "días por semana"
+    },
+    {
+      "id": "tono",
+      "texto": "¿Cómo quieres que te hable la app?",
+      "tipo": "opciones",
+      "opciones": [
+        "Como un entrenador serio",
+        "Como un amigo"
+      ]
     }
   ],
   "planes": {
@@ -149,5 +158,9 @@
         3
       ]
     ]
+  },
+  "analisis": {
+    "_comentario": "Referencias del motor de análisis (js/analisis.js). Series efectivas por semana para que un músculo salga lleno.",
+    "seriesSemanaReferencia": 10
   }
 }
