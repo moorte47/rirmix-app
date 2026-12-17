@@ -125,10 +125,11 @@ function pintar() {
   pintarBarra();
   const vistas = { inicio: vistaInicio, libre: vistaLibre, guiada: vistaGuiada, perfil: vistaPerfil };
   // En Rutinas y RIRMix las tarjetas ocupan todo el alto hasta la barra de abajo.
-  $('#pantalla').classList.toggle('lleno', pestanaActual === 'libre' || pestanaActual === 'guiada');
   $('#pantalla').innerHTML = (entreno ? `<button class="banner-entreno" data-accion="continuar-entreno">
       <span class="punto"></span><span class="crece">Entreno en curso<br><b>${esc(entreno.nombre)}</b></span><span>Continuar ›</span></button>` : '')
     + (vistas[pestanaActual] || vistaInicio)();
+  // El asistente del plan guiado necesita su espacio normal, sin estirar tarjetas.
+  $('#pantalla').classList.toggle('lleno', pestanaActual === 'libre' || (pestanaActual === 'guiada' && !asistente));
 }
 
 // ---------- Capa a pantalla completa ----------
@@ -461,35 +462,73 @@ function vistaCatalogo(titulo, ids) {
 let volverDelCatalogo = null;
 
 // ---------- RIRMix: mi plan (rutinas guiadas) ----------
+// La primera vez (y al cambiar de plan): días por semana → rutina (con ⓘ para leer de qué va) →
+// todos los días de esa rutina → en cada día eliges un ejercicio de cada paso. Después queda tu plan.
 let generoGuiada = null;
-let diasGuiada = 3;
-let planAbierto = false;
+let asistente = null; // { paso: 'dias'|'rutina'|'plan'|'dia', dias, rutinaId, elecciones, dia }
+const rutinaGuiada = (id) => rutinas.guiadas.find((x) => x.id === id);
+const eleccionDe = (sel, s, k) => sel?.[s.id]?.[k] || s.pasos[k].opciones[0];
+// Un día está listo si cada paso con varias opciones tiene una elegida (los de una sola opción van solos).
+const diaListo = (sel, s) => s.pasos.every((p, k) => p.opciones.length < 2 || sel?.[s.id]?.[k]);
+function empezarAsistente() {
+  asistente = { paso: 'dias', dias: estado.planGuiado?.dias || 3, rutinaId: null, elecciones: {}, dia: null };
+}
 function vistaGuiada() {
   const g = generoGuiada || (estado.perfil?.genero === 'Mujer' && config.rutinaGuiada.mostrarPestanaMujer ? 'mujer' : 'hombre');
-  const r = rutinas.guiadas.find((x) => x.genero === 'hombre' && x.dias === diasGuiada);
-  const selector = planAbierto ? `<div class="tarjeta panel-plan">
-      ${config.rutinaGuiada.mostrarPestanaMujer ? `<div class="segmentos"><button class="${g === 'hombre' ? 'activo' : ''}" data-accion="genero-guiada" data-g="hombre">Hombre</button>
-        <button class="${g === 'mujer' ? 'activo' : ''}" data-accion="genero-guiada" data-g="mujer">Mujer</button></div>` : ''}
-      <p class="tenue">¿Cuántos días por semana vas a entrenar?</p>
-      <div class="segmentos">${config.rutinaGuiada.diasDisponibles.map((d) => `<button class="${d === diasGuiada ? 'activo' : ''} ${diaGuiadaPermitido(d) ? '' : 'candado'}" data-accion="dias-guiada" data-d="${d}">${diaGuiadaPermitido(d) ? '' : ico('candado') + ' '}${d} días</button>`).join('')}</div></div>` : '';
-  const cabeza = `<div class="cabeza-pestana"><div class="crece"><h1>Mi plan</h1>
-      <p class="tenue">${diasGuiada} días por semana${r?.nombre && g === 'hombre' ? ` · ${esc(r.nombre)}` : ''}</p></div>
-      <button class="mini" data-accion="cambiar-plan-guiado">${planAbierto ? 'Listo' : 'Cambiar plan'}</button></div>${selector}`;
-  let cuerpo;
-  if (g === 'mujer') {
-    cuerpo = `<div class="vacio">🚧 ${esc(config.rutinaGuiada.textoMujer)}</div>`;
-  } else if (!diaGuiadaPermitido(diasGuiada)) {
-    cuerpo = carrusel([tarjetaPremium(`Las rutinas de ${diasGuiada} días son del plan REMIX.`)]);
-  } else if (!r || !r.sesiones.length) {
-    cuerpo = '<div class="vacio">Esta rutina está pendiente de escribir.</div>';
-  } else {
-    cuerpo = (r.descripcion ? `<p class="tenue">${esc(r.descripcion)}</p>` : '') + carrusel(r.sesiones.map((s) => tarjetaRutina({
-      nombre: s.nombre, ids: s.pasos.map((p) => p.opciones[0]),
-      sub: s.pasos.length ? `${s.pasos.length} ejercicios` : 'Pendiente de escribir',
-      boton: s.pasos.length ? `<button class="rc-boton principal" data-accion="empezar-guiada" data-r="${r.id}" data-s="${s.id}">Comenzar</button>` : '',
-    })));
+  const segGenero = config.rutinaGuiada.mostrarPestanaMujer ? `<div class="segmentos"><button class="${g === 'hombre' ? 'activo' : ''}" data-accion="genero-guiada" data-g="hombre">Hombre</button>
+    <button class="${g === 'mujer' ? 'activo' : ''}" data-accion="genero-guiada" data-g="mujer">Mujer</button></div>` : '';
+  if (g === 'mujer') return `<h1>Mi plan</h1>${segGenero}<div class="vacio">🚧 ${esc(config.rutinaGuiada.textoMujer)}</div>`;
+  const plan = estado.planGuiado && rutinaGuiada(estado.planGuiado.rutinaId);
+  if (!asistente && !plan) empezarAsistente();
+  if (asistente) return vistaAsistente(segGenero);
+  // Tu plan ya elegido.
+  return `<div class="cabeza-pestana"><div class="crece"><h1>Mi plan</h1>
+      <p class="tenue">${plural(plan.dias, 'día', 'días')} por semana · ${esc(plan.nombre)}</p></div>
+      <button class="mini" data-accion="cambiar-plan-guiado">Cambiar plan</button></div>
+    ${!diaGuiadaPermitido(plan.dias) ? carrusel([tarjetaPremium(`Las rutinas de ${plan.dias} días son del plan REMIX.`)]) : carrusel(plan.sesiones.map((s) => tarjetaRutina({
+      nombre: s.nombre, ids: s.pasos.map((p, k) => eleccionDe(estado.planGuiado.elecciones, s, k)),
+      sub: s.pasos.length ? plural(s.pasos.length, 'ejercicio', 'ejercicios') : 'Pendiente de escribir',
+      boton: s.pasos.length ? `<button class="rc-boton principal" data-accion="empezar-guiada" data-s="${s.id}">Comenzar</button>` : '',
+    })))}`;
+}
+function vistaAsistente(segGenero) {
+  const a = asistente, hayPlan = !!estado.planGuiado;
+  const cancelar = hayPlan ? '<button class="mini" data-accion="cancelar-asistente">Cancelar</button>' : '';
+  const pasos = ['dias', 'rutina', 'plan'];
+  const progreso = `<div class="asis-progreso">${pasos.map((p, i) => `<i class="${pasos.indexOf(a.paso === 'dia' ? 'plan' : a.paso) >= i ? 'hecho' : ''}"></i>`).join('')}</div>`;
+  if (a.paso === 'dias') {
+    return `<div class="cabeza-pestana"><div class="crece"><h1>Tu plan</h1><p class="tenue">Paso 1 de 3</p></div>${cancelar}</div>${progreso}${segGenero}
+      <h2 class="asis-pregunta">¿Cuántos días por semana vas a entrenar?</h2>
+      <div class="asis-dias">${config.rutinaGuiada.diasDisponibles.map((d) => (diaGuiadaPermitido(d)
+        ? `<button class="asis-dia" data-accion="asis-dias" data-d="${d}"><b>${d}</b><span>días</span></button>`
+        : `<button class="asis-dia bloqueado" data-accion="ver-planes"><b>${d}</b><span>días</span><em>${ico('candado')} REMIX</em></button>`)).join('')}</div>`;
   }
-  return cabeza + cuerpo;
+  if (a.paso === 'rutina') {
+    const lista = rutinas.guiadas.filter((r) => r.genero === 'hombre' && r.dias === a.dias);
+    return `<div class="cabeza-pestana"><button class="icono-btn" data-accion="asis-atras" aria-label="Atrás">‹</button><div class="crece"><h1>Elige tu rutina</h1><p class="tenue">Paso 2 de 3 · ${a.dias} días por semana</p></div>${cancelar}</div>${progreso}
+      <div class="asis-rutinas">${lista.map((r) => `<div class="asis-rutina" data-accion="asis-rutina" data-r="${r.id}" role="button">
+        <button class="asis-info" data-accion="info-rutina" data-r="${r.id}" aria-label="Ver de qué va ${esc(r.nombre)}">${ico('info')}</button>
+        <h3 class="titulo-aura">${esc(r.nombre)}</h3><p class="tenue">${plural(r.sesiones.length, 'día', 'días')}: ${r.sesiones.map((s) => esc(s.nombre)).join(' · ')}</p></div>`).join('') || '<div class="vacio">Rutinas pendientes de escribir.</div>'}</div>`;
+  }
+  const r = rutinaGuiada(a.rutinaId);
+  if (a.paso === 'dia') {
+    const s = r.sesiones.find((x) => x.id === a.dia), sel = a.elecciones[s.id] || {};
+    return `<div class="cabeza-pestana"><button class="icono-btn" data-accion="asis-atras" aria-label="Atrás">‹</button><div class="crece"><h1>${esc(s.nombre)}</h1><p class="tenue">Elige un ejercicio de cada paso</p></div></div>
+      ${s.pasos.length ? s.pasos.map((p, k) => `<div class="tarjeta asis-paso"><p class="asis-num">Paso ${k + 1}</p><h3>${esc(p.enfoque)}</h3>
+        ${p.porque ? `<p class="tenue">${esc(p.porque)}</p>` : ''}
+        <div class="asis-opciones">${p.opciones.map((id) => { const elegido = (sel[k] || (p.opciones.length < 2 ? p.opciones[0] : null)) === id;
+          return `<div class="asis-opcion${elegido ? ' elegida' : ''}" data-accion="asis-elegir" data-k="${k}" data-id="${id}" role="button">${anim(id)}<span class="crece">${esc(ejercicio(id)?.nombre || id)}</span><i>${elegido ? '✓' : ''}</i></div>`; }).join('')}</div></div>`).join('')
+        : '<div class="vacio">Este día está pendiente de escribir.</div>'}
+      <button class="principal ancho" data-accion="asis-atras" ${diaListo(a.elecciones, s) ? '' : 'disabled'}>Listo</button>`;
+  }
+  // Paso 3: todos los días de la rutina.
+  const listos = r.sesiones.filter((s) => diaListo(a.elecciones, s)).length;
+  return `<div class="cabeza-pestana"><button class="icono-btn" data-accion="asis-atras" aria-label="Atrás">‹</button><div class="crece"><h1>${esc(r.nombre)}</h1><p class="tenue">Paso 3 de 3 · entra en cada día y elige tus ejercicios</p></div>${cancelar}</div>${progreso}
+    ${r.sesiones.map((s) => { const ok = diaListo(a.elecciones, s);
+      return `<div class="tarjeta fila asis-dia-fila${ok ? ' listo' : ''}" data-accion="asis-abrir-dia" data-s="${s.id}" role="button">
+        <div class="crece"><h3>${esc(s.nombre)}</h3><p class="tenue">${s.pasos.length ? (ok ? s.pasos.map((p, k) => esc(ejercicio(eleccionDe(a.elecciones, s, k))?.nombre || '')).join(' · ') : `${plural(s.pasos.length, 'paso', 'pasos')} por elegir`) : 'Pendiente de escribir'}</p></div>
+        <span class="asis-estado">${ok ? '✓' : '›'}</span></div>`; }).join('')}
+    <button class="principal ancho" data-accion="asis-guardar" ${listos === r.sesiones.length ? '' : 'disabled'}>${listos === r.sesiones.length ? 'Guardar mi plan' : `Falta${r.sesiones.length - listos === 1 ? '' : 'n'} ${plural(r.sesiones.length - listos, 'día', 'días')} por elegir`}</button>`;
 }
 
 // ---------- Entreno ----------
@@ -2016,13 +2055,33 @@ document.addEventListener('click', (ev) => {
     'volver-catalogo': () => { alElegir = null; catalogoActual = null; volverDelCatalogo ? volverDelCatalogo() : cerrarCapa(); },
 
     'genero-guiada': () => { generoGuiada = d.g; pintar(); },
-    'dias-guiada': () => { diasGuiada = Number(d.d); pintar(); },
-    'cambiar-plan-guiado': () => { planAbierto = !planAbierto; pintar(); },
+    'cambiar-plan-guiado': () => { empezarAsistente(); pintar(); window.scrollTo(0, 0); },
+    'cancelar-asistente': () => { asistente = null; pintar(); },
+    'asis-dias': () => { asistente.dias = Number(d.d); asistente.paso = 'rutina'; pintar(); window.scrollTo(0, 0); },
+    'info-rutina': () => {
+      ev.stopPropagation();
+      const r = rutinaGuiada(d.r);
+      abrirHoja(`<p class="rueda-titulo">${esc(r.nombre)}</p><p>${esc(r.descripcion || 'Sin descripción todavía.')}</p>
+        <p class="tenue">${r.sesiones.map((s) => esc(s.nombre)).join(' · ')}</p>
+        <button class="principal ancho" data-accion="asis-rutina" data-r="${r.id}">Elegir esta rutina</button>`);
+    },
+    'asis-rutina': () => {
+      cerrarHoja();
+      if (asistente.rutinaId !== d.r) asistente.elecciones = {};
+      asistente.rutinaId = d.r; asistente.paso = 'plan'; pintar(); window.scrollTo(0, 0);
+    },
+    'asis-abrir-dia': () => { asistente.dia = d.s; asistente.paso = 'dia'; pintar(); window.scrollTo(0, 0); },
+    'asis-elegir': () => { (asistente.elecciones[asistente.dia] ||= {})[d.k] = d.id; pintarConScroll(); },
+    'asis-atras': () => { asistente.paso = { dia: 'plan', plan: 'rutina', rutina: 'dias' }[asistente.paso] || 'dias'; pintar(); window.scrollTo(0, 0); },
+    'asis-guardar': () => {
+      estado.planGuiado = { dias: asistente.dias, rutinaId: asistente.rutinaId, elecciones: asistente.elecciones };
+      guardar(); asistente = null; pintar(); window.scrollTo(0, 0);
+    },
     'modo-editar': () => { editandoRutinas = !editandoRutinas; pintar(); },
     'empezar-guiada': () => {
-      const r = rutinas.guiadas.find((x) => x.id === d.r);
+      const r = rutinaGuiada(estado.planGuiado.rutinaId);
       const s = r.sesiones.find((x) => x.id === d.s);
-      empezarEntreno(s.nombre, s.pasos.map((p) => nuevoEjercicioEntreno(p.opciones[0], { enfoque: p.enfoque, explicacion: p.explicacion, porque: p.porque, repeticiones: p.repeticiones, rir: p.rir, series: p.series, opciones: p.opciones })));
+      empezarEntreno(s.nombre, s.pasos.map((p, k) => nuevoEjercicioEntreno(eleccionDe(estado.planGuiado.elecciones, s, k), { enfoque: p.enfoque, explicacion: p.explicacion, porque: p.porque, repeticiones: p.repeticiones, rir: p.rir, series: p.series, opciones: p.opciones })));
     },
     'cambiar-guiado': () => {
       const e = entreno.ejercicios[Number(d.i)];
