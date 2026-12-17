@@ -58,7 +58,7 @@ const diaGuiadaPermitido = (d) => plan().diasGuiadaPermitidos.includes(d);
 // Si el ejercicio trae «animacion» en el catálogo, usa ese archivo. Si aún no existe, se ve el cuerpo con sus músculos en rojo.
 // Para pasar a un pack de pago basta con cambiar la carpeta y el formato en datos/config.json.
 const FALTA = "this.parentNode.classList.add('sin-anim');this.remove()";
-function anim(id, grande = false) {
+function anim(id, grande = false, tocable = true) {
   const op = config.animaciones || { carpeta: 'animaciones/', formato: 'svg' };
   const archivo = ejercicio(id)?.animacion || `${id}.${op.formato}`;
   const src = esc(/^https?:|\//.test(archivo) ? archivo : op.carpeta + archivo);
@@ -68,10 +68,12 @@ function anim(id, grande = false) {
   // Por debajo, el cuerpo con los músculos del ejercicio: se ve si todavía no hay animación.
   const ej = ejercicio(id);
   const cuerpo = `<div class="anim-cuerpo">${ej ? svgCuerpo(zonasRutina([ej]), ej.nombre) : ''}</div>`;
-  // La grande se puede tocar para verla a pantalla completa.
+  // Cualquier animación, grande o pequeña, se toca para verla a pantalla completa.
   return grande
     ? `<div class="anim grande" data-accion="ver-anim" data-id="${esc(id)}" role="button" aria-label="Ver la animación a pantalla completa">${cuerpo}${medio}<span class="falta-txt">Animación en camino</span><span class="ampliar" aria-hidden="true">${ico('ampliar')}</span></div>`
-    : `<div class="anim">${cuerpo}${medio}</div>`;
+    : tocable
+      ? `<div class="anim tocable-anim" data-accion="ver-anim" data-id="${esc(id)}" role="button" aria-label="Ver la animación en grande">${cuerpo}${medio}<span class="ampliar mini-ampliar" aria-hidden="true">${ico('ampliar')}</span></div>`
+      : `<div class="anim">${cuerpo}${medio}</div>`;
 }
 
 // ---------- Iconos de la barra ----------
@@ -567,7 +569,7 @@ function vistaEntreno() {
         <button class="icono-btn menu-entreno" data-accion="menu-entreno" data-i="${i}" aria-label="Opciones del ejercicio">⋮</button>
         ${e.enfoque ? `<span class="chip coral">${esc(e.enfoque)}</span>` : ''}
         <div class="fila" style="margin-top:6px">
-          <div class="anim-toque" data-accion="ver-anim" data-id="${e.id}" role="button" aria-label="Ver la animación a pantalla completa">${anim(e.id)}</div>
+          <div class="anim-toque">${anim(e.id)}</div>
           <div class="crece"><h3 class="ej-rojo" data-accion="abrir-ej-entreno" data-id="${e.id}" role="button">${esc(ej?.nombre || e.id)}</h3>
           ${e.repeticiones && !sug ? `<p class="tenue objetivo-ej">Objetivo: ${esc(e.repeticiones)} reps · RIR ${esc(e.rir)}</p>` : ''}
           </div></div>
@@ -982,7 +984,7 @@ function abrirVisor(id) {
   const v = document.createElement('div');
   v.id = 'visor';
   v.innerHTML = `<button class="icono-btn cerrar-visor" data-accion="cerrar-visor" aria-label="Cerrar">✕</button>
-    <div class="visor-medio">${anim(id).replace('class="anim"', 'class="anim visor-anim"')}</div>
+    <div class="visor-medio">${anim(id, false, false).replace('class="anim"', 'class="anim visor-anim"')}</div>
     <p class="visor-nombre">${esc(ejercicio(id)?.nombre || '')}</p>`;
   v.addEventListener('click', (ev) => { if (ev.target === v) cerrarVisor(); });
   document.body.appendChild(v);
