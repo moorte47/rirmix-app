@@ -240,11 +240,38 @@
       "nivel": "Intermedio",
       "unilateral": false,
       "variantes": [
+        "press-declinado-maquina",
         "fondos-paralelas",
         "cruce-poleas"
       ],
       "comoSeHace": "Banco declinado con los pies sujetos.\nBaja la barra a la parte baja del pecho controlando y empuja hasta estirar los brazos.\nPide ayuda para sacar y dejar la barra.",
       "anatomia": "Parte baja del pecho, con menos hombro que el press plano.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
+    },
+    {
+      "id": "press-declinado-maquina",
+      "nombre": "Press declinado en máquina",
+      "material": "Máquina",
+      "musculo": "Pecho",
+      "principal": "Pectoral inferior",
+      "musculoPrincipal": "Pectoral mayor (porción inferior)",
+      "secundarios": [
+        "Tríceps",
+        "Deltoides anterior"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "press-declinado-barra",
+        "fondos-paralelas"
+      ],
+      "comoSeHace": "Ajusta el asiento para que las asas queden a la altura de la parte baja del pecho.\nCon la espalda apoyada y las escápulas juntas, empuja hacia delante y abajo hasta casi estirar los brazos.\nVuelve despacio hasta notar estiramiento en el pecho, sin despegar la espalda.",
+      "anatomia": "Parte baja del pecho. La máquina guía el recorrido: más fácil y seguro que con barra.",
       "genero": [
         "hombre",
         "mujer"
