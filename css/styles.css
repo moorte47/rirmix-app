@@ -897,3 +897,10 @@ button[disabled] { opacity: .45; }
 .rec-dato small { color: var(--tenue); font-weight: 400; font-size: 13px; }
 .aviso-titulo { display: block; font-size: 17px; margin-bottom: 4px; }
 .aviso-rec svg { width: 24px; height: 24px; margin-top: 0; }
+.rec-dato span { color: var(--claro); font-size: 13px; font-weight: 600; }
+.rec-dato b { color: var(--tenue); font-weight: 500; font-size: 15px; }
+.rec-dato b small { color: var(--tenue); }
+.aviso-rec { padding: 8px 12px; align-items: center; gap: 8px; }
+.aviso-rec p { font-size: 13px; color: var(--tenue); }
+.aviso-titulo { font-size: 15px; margin-bottom: 0; color: var(--claro); }
+.aviso-rec svg { width: 20px; height: 20px; }

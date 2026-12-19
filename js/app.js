@@ -1436,7 +1436,7 @@ function vistaRecuperacion() {
       <div class="crece"><p class="estado-rec">${estadoRecuperacion(r.pct)}</p>
         <div class="rec-dato"><span>Al 100 % aprox.</span><b>${cuando ? esc(cuando.charAt(0).toUpperCase() + cuando.slice(1)) : 'Ya estás recuperado'}</b></div>
         <div class="rec-dato"><span>Cansancio que te queda</span><b>${kg(Math.round(r.fatiga * 10) / 10)} <small>de ${CAPACIDAD_REC}</small></b></div></div></div>
-    <div class="aviso-rec">${ico('info')}<p><b class="aviso-titulo">Es un porcentaje de ayuda, no una regla.</b>Escucha siempre a tu cuerpo: el sueño, la comida, el estrés y las agujetas también cuentan. Si te notas cargado, descansa aunque aquí ponga 100 %.</p></div>
+    <div class="aviso-rec">${ico('info')}<p><b class="aviso-titulo">Es un porcentaje de ayuda.</b>Escucha siempre a tu cuerpo.</p></div>
     <h2>Tus series de esta semana</h2>
     ${semana.length ? semana.map((x, i) => `<div class="tarjeta rec-sesion${i && semana[i - 1].fecha === x.fecha && semana[i - 1].nombre === x.nombre ? ' misma' : ''}">
       <div class="fila"><div class="crece"><p class="rec-fecha">${esc(new Date(`${x.fecha}T12:00`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' }).replace('.', ''))} · ${esc(x.nombre)}</p>
