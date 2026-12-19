@@ -83,6 +83,22 @@ function anim(id, grande = false, tocable = true) {
       : `<div class="anim">${cuerpo}${medio}</div>`;
 }
 
+// ---------- Alto de pantalla ----------
+// En el iPhone, al abrir la app desde la pantalla de inicio, el alto que da CSS (100vh/100dvh)
+// llega mal hasta que tocas la pantalla y queda un trozo sin pintar. Medimos el alto real
+// y lo repetimos unas veces al arrancar y en cada giro, cambio de tamaño o vuelta a la app.
+function ajustarAlto() {
+  const alto = Math.round(window.visualViewport?.height || window.innerHeight);
+  document.documentElement.style.setProperty('--alto', `${Math.max(alto, window.innerHeight)}px`);
+}
+ajustarAlto();
+[50, 300, 800, 1500].forEach((ms) => setTimeout(ajustarAlto, ms));
+window.addEventListener('resize', ajustarAlto);
+window.addEventListener('orientationchange', () => setTimeout(ajustarAlto, 300));
+window.addEventListener('pageshow', () => { ajustarAlto(); window.scrollTo(0, window.scrollY); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(ajustarAlto, 100); });
+window.visualViewport?.addEventListener('resize', ajustarAlto);
+
 // ---------- Iconos de la barra ----------
 const ICONOS = {
   casa: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
