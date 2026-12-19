@@ -1313,22 +1313,44 @@ function mapaMusculos(dias = 7) {
   const semanas = Math.max(1, dias / 7);
   return Object.fromEntries(Object.entries(seriesZonas(dias)).map(([k, r]) => [k, r.directas / semanas / SERIES_ZONA_LLENA]));
 }
-// Cansancio de cada zona: series efectivas de los últimos días, que se van recuperando en unos 3 días.
-const DIAS_RECUPERAR = 3;
-function cansancioMusculos() {
-  const res = {};
+// Recuperación de cada músculo (orientativa). Cada serie deja una «carga» que se va recuperando con las horas:
+// - Carga por serie según el RIR: al fallo cansa más y tarda más (Morán-Navarro y cols., 2017: llegar al fallo
+//   alarga la recuperación entre 24 y 48 h frente a dejar reps en reserva).
+// - Músculos grandes (pecho, dorsal, piernas, lumbar) tardan más que los pequeños.
+// - Como músculo secundario, la serie cuenta la mitad.
+// - Unas 10 series duras seguidas en un músculo lo dejan al 0 %.
+const MUSCULOS_GRANDES = new Set(['pecho', 'dorsal', 'cuadriceps', 'isquios', 'gluteo', 'lumbar']);
+const CAPACIDAD_REC = 10;
+const cargaRIR = (rir) => (vacio(rir) ? 1.1 : num(rir) <= 0 ? 1.5 : num(rir) <= 1 ? 1.25 : num(rir) <= 2 ? 1.1 : num(rir) <= 3 ? 1 : 0.5);
+const horasRec = (k, rir) => (MUSCULOS_GRANDES.has(k) ? 72 : 48) * (1 + 0.15 * (3 - Math.min(3, vacio(rir) ? 2 : num(rir))));
+const momentoSerie = (h, s) => s.t || new Date(`${h.fecha}T19:00`).getTime();
+function recuperacionDetalle(k, ahora = Date.now()) {
+  const sesiones = [];
+  let fatiga = 0;
   for (const h of estado.historial) {
-    const dias = (new Date(`${hoy()}T12:00`) - new Date(`${h.fecha}T12:00`)) / 864e5;
-    const peso = Math.max(0, 1 - dias / DIAS_RECUPERAR);
-    if (!peso) continue;
+    if ((ahora - new Date(`${h.fecha}T12:00`).getTime()) / 36e5 > 8 * 24) continue;
     for (const e of h.ejercicios) {
       const ej = ejercicio(e.id); if (!ej) continue;
-      const z = zonasEjercicio(ej), n = nEfectivas(e.series) * peso;
-      z.principales.forEach((k) => { res[k] = (res[k] || 0) + n; });
-      z.secundarias.forEach((k) => { res[k] = (res[k] || 0) + n / 2; });
+      const z = zonasEjercicio(ej), rol = z.principales.has(k) ? 'principal' : z.secundarias.has(k) ? 'secundario' : null;
+      if (!rol) continue;
+      const series = e.series.filter((s) => !s.calentamiento && num(s.reps) > 0).map((s) => {
+        const carga = cargaRIR(s.rir) * (rol === 'principal' ? 1 : 0.5), T = horasRec(k, s.rir);
+        const horas = Math.max(0, (ahora - momentoSerie(h, s)) / 36e5);
+        const queda = carga * Math.max(0, 1 - horas / T);
+        return { ...s, carga, T, horas, queda };
+      });
+      if (!series.length) continue;
+      fatiga += series.reduce((n, s) => n + s.queda, 0);
+      sesiones.push({ fecha: h.fecha, nombre: h.nombre, id: e.id, rol, series });
     }
   }
-  return Object.fromEntries(Object.entries(res).map(([k, v]) => [k, Math.min(1, v / 8)]));
+  const pct = Math.round(100 - Math.min(100, (fatiga / CAPACIDAD_REC) * 100));
+  // Cuándo estarías al 100 %: la serie que más tarda en recuperarse.
+  const fin = Math.max(0, ...sesiones.flatMap((x) => x.series.filter((s) => s.queda > 0).map((s) => ahora + (s.T - s.horas) * 36e5)));
+  return { pct, fatiga, sesiones: sesiones.reverse(), listo: fin > ahora ? fin : null };
+}
+function cansancioMusculos() {
+  return Object.fromEntries(Object.keys(NOMBRE_ZONA).map((k) => [k, Math.min(1, recuperacionDetalle(k).fatiga / CAPACIDAD_REC)]).filter(([, v]) => v > 0));
 }
 const NOMBRE_ZONA = { pecho: 'Pecho', hombro: 'Hombro', trapecio: 'Trapecio', dorsal: 'Dorsal', lumbar: 'Lumbar', biceps: 'Bíceps', triceps: 'Tríceps',
   antebrazo: 'Antebrazo', abdomen: 'Abdomen', gluteo: 'Glúteo', isquios: 'Isquios', cuadriceps: 'Cuádriceps', aductores: 'Aductores', gemelo: 'Gemelo' };
@@ -1375,7 +1397,7 @@ function vistaMusculos() {
         <span class="flecha">›</span></button>`).join('')}
       ${rec ? '' : `<div class="leyenda-musc"><span><i></i>Series efectivas</span><span><i class="ind"></i>Activación indirecta</span>${semanas > 1 ? '<span class="tenue">Total del periodo</span>' : ''}</div>`}
     </div>
-    <p class="tenue nota">${rec ? `La recuperación se estima con tus series de los últimos ${DIAS_RECUPERAR} días, incluidas las indirectas. Es una guía: escucha a tu cuerpo.`
+    <p class="tenue nota">${rec ? `La recuperación se estima con tus series y su RIR de los últimos días (las de músculo secundario cuentan la mitad). Es un porcentaje de ayuda: escucha siempre a tu cuerpo. Toca un músculo y luego «Explorar» para ver el cálculo.`
       : 'Serie efectiva: serie con RIR 3 o menos (sin calentamiento) de un ejercicio en el que este es el músculo principal. Activación indirecta: series efectivas en las que trabaja como secundario; se enseñan aparte y no se suman.'}</p>`;
 }
 // Ficha de un músculo: series efectivas, activación indirecta, recuperación, su evolución y los ejercicios.
@@ -1400,6 +1422,44 @@ function graficaMusculo(r) {
       <span>${n % cada === 0 ? etq(x.c) : ''}</span></div>`).join('')}</div>
     ${!porDia ? `<p class="tenue nota" style="margin-top:6px">La línea marca ${SERIES_ZONA_LLENA} series efectivas por semana, una referencia orientativa.</p>` : ''}`;
 }
+// Pantalla «Explorar»: de dónde sale el porcentaje de recuperación de un músculo.
+function vistaRecuperacion() {
+  const k = zonaMusc, r = recuperacionDetalle(k), nombre = NOMBRE_ZONA[k] || k;
+  const semana = r.sesiones.filter((x) => diasEntre(x.fecha, hoy()) <= 6);
+  const fl = r.listo ? new Date(r.listo) : null;
+  const cuando = fl ? `${fl.toLocaleDateString('es-ES', { weekday: 'long' })} a las ${fl.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}` : null;
+  const total = semana.reduce((n, x) => n + x.series.length, 0);
+  const grande = MUSCULOS_GRANDES.has(k);
+  return `${cabecera(`Recuperación · ${nombre}`, 'volver-musculo', '‹')}
+    <div class="rec-hero">
+      <div class="anillo-rec grande-rec" style="--p:${r.pct}"><b>${r.pct}<small>%</small></b></div>
+      <div class="crece"><p class="estado-rec">${estadoRecuperacion(r.pct)}</p>
+        <div class="rec-dato"><span>Al 100 % aprox.</span><b>${cuando ? esc(cuando.charAt(0).toUpperCase() + cuando.slice(1)) : 'Ya estás recuperado'}</b></div>
+        <div class="rec-dato"><span>Cansancio que te queda</span><b>${kg(Math.round(r.fatiga * 10) / 10)} <small>de ${CAPACIDAD_REC}</small></b></div></div></div>
+    <div class="aviso-rec">${ico('info')}<p><b class="aviso-titulo">Es un porcentaje de ayuda.</b>Escucha siempre a tu cuerpo.</p></div>
+    <h2>Tus series de esta semana</h2>
+    ${semana.length ? semana.map((x, i) => `<div class="tarjeta rec-sesion${i && semana[i - 1].fecha === x.fecha && semana[i - 1].nombre === x.nombre ? ' misma' : ''}">
+      <div class="fila"><div class="crece"><p class="rec-fecha">${esc(new Date(`${x.fecha}T12:00`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' }).replace('.', ''))} · ${esc(x.nombre)}</p>
+        <b>${esc(ejercicio(x.id)?.nombre || x.id)}</b></div>
+        <span class="rol-rec ${x.rol}">${x.rol === 'principal' ? 'Principal' : 'Secundario · cuenta la mitad'}</span></div>
+      <div class="rec-series">${x.series.map((s, j) => { const z = zonaRIR(s.rir)?.clase || 'z12';
+        return `<div class="rec-serie"><span class="tenue">${j + 1}</span><span>${kg(num(s.peso))} kg × ${esc(s.reps)}</span>
+          <span class="rir-chip" style="background:var(--${z})">${vacio(s.rir) ? 'RIR ?' : `RIR ${esc(s.rir)}`}</span>
+          <span class="rec-barra" title="Carga ${kg(s.carga)} · queda ${kg(s.queda)}"><i style="width:${(s.queda / 1.5) * 100}%"></i><em style="width:${(s.carga / 1.5) * 100}%"></em></span>
+          <span class="rec-queda">${s.queda > 0 ? kg(Math.round(s.queda * 100) / 100) : '✓'}</span></div>`; }).join('')}</div></div>`).join('')
+      : `<div class="vacio">No has trabajado ${esc(nombre.toLowerCase())} en los últimos 7 días.</div>`}
+    ${total ? '<p class="tenue nota">La barra clara es el cansancio que dejó la serie; la roja, lo que todavía te queda de ella. A la derecha, lo que suma hoy.</p>' : ''}
+    <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Cómo se calcula</h3>
+      <p>Cada serie deja un cansancio que se va recuperando con las horas. Se suma lo que queda de todas y se compara con lo que aguanta el músculo (unas ${CAPACIDAD_REC} series duras seguidas = 0 %).</p>
+      <table class="tabla-rec"><tr><th>RIR</th><th>Cansancio por serie</th><th>Se recupera en</th></tr>
+        ${[[0, 'Al fallo'], [1, 'RIR 1'], [2, 'RIR 2'], [3, 'RIR 3'], [4, 'RIR 4 o más']].map(([v, t]) => `<tr><td>${t}</td><td>${kg(cargaRIR(v))}</td><td>${Math.round(horasRec(k, v))} h</td></tr>`).join('')}</table>
+      <ul class="lista-rec">
+        <li>Ir al fallo cansa más y tarda más: los estudios ven que alarga la recuperación entre 24 y 48 horas frente a dejar repeticiones en reserva.</li>
+        <li>${nombre} es un músculo ${grande ? 'grande: se calcula con 72 horas de base' : 'pequeño: se calcula con 48 horas de base'}.</li>
+        <li>Cuando trabaja como secundario (por ejemplo, el tríceps en el press de banca), la serie cuenta la mitad.</li>
+        <li>El calentamiento no cuenta.</li></ul>
+      <p class="tenue nota">Fuente principal: Morán-Navarro y cols. (2017), «Time course of recovery following resistance training leading or not to failure», European Journal of Applied Physiology.</p></div>`;
+}
 function vistaMusculo() {
   const k = zonaMusc, z = seriesZonas(periodoMusc)[k], semanas = Math.max(1, periodoMusc / 7);
   const d = z?.directas || 0, i = z?.indirectas || 0, rec = recuperado(k);
@@ -1407,7 +1467,8 @@ function vistaMusculo() {
   return `${cabecera(NOMBRE_ZONA[k] || k, 'volver-musculos', '‹')}
     <div class="musc-cabeza"><div class="musc-mini">${svgCuerpo({ principales: new Set([k]) }, NOMBRE_ZONA[k])}</div>
       <div class="crece"><p class="tenue" style="margin:0">Recuperación</p>
-        <div class="anillo-rec" style="--p:${rec}"><b>${rec}<small>%</small></b></div>
+        <div class="fila rec-fila"><div class="anillo-rec" style="--p:${rec}"><b>${rec}<small>%</small></b></div>
+          <button class="boton-explorar" data-accion="explorar-rec">${ico('lupa')} Explorar</button></div>
         <p class="estado-rec">${estadoRecuperacion(rec)}</p></div></div>
     ${selectorPeriodo()}
     <div class="kpis-musc">
@@ -2032,6 +2093,8 @@ document.addEventListener('click', (ev) => {
     'cerrar-musculos': cerrarCapa,
     'zona-musculo': () => { zonaMusc = d.zona; abrirCapa(vistaMusculo()); },
     'volver-musculos': () => { zonaMusc = null; abrirCapa(vistaMusculos()); },
+    'explorar-rec': () => abrirCapa(vistaRecuperacion()),
+    'volver-musculo': () => abrirCapa(vistaMusculo()),
     'modo-musc': () => { modoMusc = d.m; abrirCapa(vistaMusculos()); },
     'periodo-musc': () => { periodoMusc = Number(d.d); const y = $('#capa').scrollTop; abrirCapa(zonaMusc ? vistaMusculo() : vistaMusculos()); $('#capa').scrollTop = y; },
     'periodo-bloqueado': () => { zonaMusc = null; cerrarCapa(); pestanaActual = 'perfil'; pintar(); $('#planes')?.scrollIntoView({ behavior: 'smooth' }); },
