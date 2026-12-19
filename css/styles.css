@@ -889,3 +889,11 @@ button[disabled] { opacity: .45; }
 .lista-rec { padding-left: 18px; margin: 8px 0; font-size: 14px; display: grid; gap: 6px; }
 .rec-sesion.misma { margin-top: -8px; border-top-left-radius: 0; border-top-right-radius: 0; border-top: 1px solid #2E2E2E; }
 .rec-sesion.misma .rec-fecha { display: none; }
+.rec-hero { align-items: flex-start; }
+.rec-hero .estado-rec { font-size: 17px; margin-bottom: 8px; }
+.rec-dato { border: 1px solid rgba(214,40,40,.6); background: rgba(214,40,40,.08); border-radius: 12px; padding: 7px 11px; margin-top: 8px; display: flex; flex-direction: column; gap: 1px; }
+.rec-dato span { font-size: 12px; color: var(--tenue); }
+.rec-dato b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.rec-dato small { color: var(--tenue); font-weight: 400; font-size: 13px; }
+.aviso-titulo { display: block; font-size: 17px; margin-bottom: 4px; }
+.aviso-rec svg { width: 24px; height: 24px; margin-top: 0; }
