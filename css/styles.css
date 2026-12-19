@@ -904,3 +904,5 @@ button[disabled] { opacity: .45; }
 .aviso-rec p { font-size: 13px; color: var(--tenue); }
 .aviso-titulo { font-size: 15px; margin-bottom: 0; color: var(--claro); }
 .aviso-rec svg { width: 20px; height: 20px; }
+.num-orden { width: 18px; text-align: center; color: var(--tenue); font-variant-numeric: tabular-nums; font-size: 14px; flex: none; }
+.reordenar .asa { margin-left: auto; color: var(--claro); }

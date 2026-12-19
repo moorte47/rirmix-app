@@ -350,12 +350,11 @@ function vistaEditorLibre(r) {
     ${r.ejercicios.map((id, i) => {
       const e = ejercicio(id);
       return `<div class="tarjeta" data-indice="${i}"><div class="fila">
-        <span class="asa" data-asa="${i}" aria-label="Arrastrar">≡</span>${anim(id)}
+        ${anim(id)}
         <div class="crece"><h3>${esc(e?.nombre || id)}</h3><p class="tenue">${esc(e?.principal || '')}</p></div>
         <button class="icono-btn" data-accion="menu-ej" data-i="${i}" aria-label="Opciones">⋮</button></div>
         ${menuAbierto === i ? `<div class="menu">
-          <button data-accion="mover" data-i="${i}" data-d="-1">↑ Subir</button>
-          <button data-accion="mover" data-i="${i}" data-d="1">↓ Bajar</button>
+          ${r.ejercicios.length > 1 ? `<button data-accion="reordenar-rutina">${ico('mover')} Reordenar</button>` : ''}
           <button data-accion="reemplazar" data-i="${i}">${ico('cambiar')} Reemplazar</button>
           <button data-accion="quitar" data-i="${i}" style="color:var(--ambar)">✕ Eliminar</button></div>` : ''}
       </div>`;
@@ -366,7 +365,24 @@ function vistaEditorLibre(r) {
     <button class="ancho" style="margin-top:20px;color:var(--ambar);background:transparent" data-accion="borrar-libre">Borrar rutina</button>`;
 }
 let rutinaEditando = null;
-function abrirEditor(r) { rutinaEditando = r; abrirCapa(vistaEditorLibre(r)); activarArrastre(); }
+function abrirEditor(r) { rutinaEditando = r; abrirCapa(vistaEditorLibre(r)); }
+// Reordenar la rutina en pantalla completa: mantén pulsadas las rayas de la derecha y arrastra, como una cola de canciones.
+function vistaReordenarRutina() {
+  return `${cabecera('Reordenar', 'fin-reordenar-rutina', '‹')}
+    <p class="tenue">Mantén pulsadas las rayas (≡) de la derecha y arrastra arriba o abajo.</p>
+    <div id="lista-ejercicios">
+    ${rutinaEditando.ejercicios.map((id, i) => { const e = ejercicio(id);
+      return `<div class="tarjeta fila reordenar" data-indice="${i}"><span class="num-orden">${i + 1}</span>${anim(id)}
+        <div class="crece"><h3>${esc(e?.nombre || id)}</h3><p class="tenue">${esc(e?.principal || '')}</p></div>
+        <span class="asa" data-asa="${i}" aria-label="Arrastrar">≡</span></div>`; }).join('')}
+    </div>
+    <button class="principal ancho" data-accion="fin-reordenar-rutina">Listo</button>`;
+}
+function abrirReordenarRutina() {
+  menuAbierto = null;
+  abrirCapa(vistaReordenarRutina());
+  activarArrastre(rutinaEditando.ejercicios, () => { guardar(); abrirReordenarRutina(); });
+}
 function refrescarEditor() { abrirEditor(rutinaEditando); }
 
 // Reordenar arrastrando el asa (≡), como una cola de reproducción: la tarjeta se mueve mientras arrastras.
@@ -638,9 +654,9 @@ function formaHoy(e) {
 }
 // Vibración según lo cerca del fallo que has ido.
 const VIBRA_ZONA = { z4: [12], z3: [22], z12: [35], z0: [40, 60, 40] };
-function empezarEntreno(nombre, ejercicios) {
+function empezarEntreno(nombre, ejercicios, extra = {}) {
   if (entreno && !confirm(`Tienes «${entreno.nombre}» sin terminar. ¿Descartarlo y empezar otro?`)) { abrirEntreno(); return; }
-  entreno = { nombre, inicio: Date.now(), ejercicios };
+  entreno = { nombre, inicio: Date.now(), ejercicios, ...extra };
   guardarEntreno();
   abrirEntreno();
 }
@@ -1982,12 +1998,9 @@ document.addEventListener('click', (ev) => {
     },
     'editar-libre': () => { menuAbierto = null; abrirEditor(estado.rutinasLibres.find((r) => r.id === d.id)); },
     'cerrar-editor': () => { rutinaEditando.nombre = $('#nombre-rutina').value.trim() || rutinaEditando.nombre; guardar(); cerrarCapa(); },
+    'reordenar-rutina': abrirReordenarRutina,
+    'fin-reordenar-rutina': () => refrescarEditor(),
     'menu-ej': () => { menuAbierto = menuAbierto === Number(d.i) ? null : Number(d.i); refrescarEditor(); },
-    mover: () => {
-      const i = Number(d.i), j = i + Number(d.d), l = rutinaEditando.ejercicios;
-      if (j < 0 || j >= l.length) return;
-      [l[i], l[j]] = [l[j], l[i]]; menuAbierto = j; guardar(); refrescarEditor();
-    },
     quitar: () => { rutinaEditando.ejercicios.splice(Number(d.i), 1); menuAbierto = null; guardar(); refrescarEditor(); },
     reemplazar: () => {
       volverDelCatalogo = refrescarEditor;
@@ -2023,7 +2036,7 @@ document.addEventListener('click', (ev) => {
           <button data-accion="progresion" data-id="${e.id}">${ico('grafica')} Progresión</button>
           <button data-accion="calentamiento" data-i="${d.i}">${ico('fuego')} Añadir series de calentamiento</button>
           <button data-accion="prueba-rir" data-i="${d.i}">${ico('diana')} Comprobar mi RIR</button>
-          <button data-accion="reordenar-entreno">${ico('mover')} Reordenar ejercicios</button>
+          ${entreno.guiada ? '' : `<button data-accion="reordenar-entreno">${ico('mover')} Reordenar ejercicios</button>`}
           <button data-accion="reemplazar-entreno" data-i="${d.i}">${ico('cambiar')} Reemplazar ejercicio</button>
           <button data-accion="eliminar-entreno" data-i="${d.i}" class="peligro-texto">${ico('cerrar')} Eliminar ejercicio</button>
         </div>`);
@@ -2144,7 +2157,7 @@ document.addEventListener('click', (ev) => {
     'empezar-guiada': () => {
       const r = rutinaGuiada(estado.planGuiado.rutinaId);
       const s = r.sesiones.find((x) => x.id === d.s);
-      empezarEntreno(s.nombre, s.pasos.map((p, k) => nuevoEjercicioEntreno(eleccionDe(estado.planGuiado.elecciones, s, k), { enfoque: p.enfoque, explicacion: p.explicacion, porque: p.porque, repeticiones: p.repeticiones, rir: p.rir, series: p.series, opciones: p.opciones })));
+      empezarEntreno(s.nombre, s.pasos.map((p, k) => nuevoEjercicioEntreno(eleccionDe(estado.planGuiado.elecciones, s, k), { enfoque: p.enfoque, explicacion: p.explicacion, porque: p.porque, repeticiones: p.repeticiones, rir: p.rir, series: p.series, opciones: p.opciones })), { guiada: true });
     },
     'cambiar-guiado': () => {
       const e = entreno.ejercicios[Number(d.i)];
