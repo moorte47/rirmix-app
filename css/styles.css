@@ -16,8 +16,10 @@
   src: url('../fuentes/bebas-neue.woff2') format('woff2');
 }
 /* Fondo oscuro en todo, también detrás de las barras del sistema y al estirar la pantalla. */
-html { background: #121212; height: 100%; }
-body { margin: 0; min-height: 100%; min-height: 100dvh; overscroll-behavior-y: none; }
+/* Alto real de la pantalla: --alto lo pone js/app.js con window.innerHeight al abrir y en cada
+   cambio, porque en el iPhone (app en pantalla de inicio) 100vh/100dvh llegan mal al arrancar. */
+html { background: #121212; height: 100%; min-height: var(--alto, 100dvh); }
+body { margin: 0; min-height: 100%; min-height: var(--alto, 100dvh); overscroll-behavior-y: none; }
 body {
   background: var(--fondo); color: var(--claro);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -245,7 +247,7 @@ h2.grupo .tenue { font-weight: 400; }
 
 /* Rutinas y RIRMix a toda la altura: las tarjetas llegan hasta los botones, y estos tocan la barra. */
 #pantalla.lleno {
-  height: 100vh; height: 100dvh; display: flex; flex-direction: column;
+  height: 100vh; height: var(--alto, 100dvh); display: flex; flex-direction: column;
   padding-bottom: calc(var(--barra-alto) + 10px + env(safe-area-inset-bottom));
 }
 #pantalla.lleno > * { flex-shrink: 0; }
