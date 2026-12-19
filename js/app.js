@@ -1722,8 +1722,11 @@ function vistaEstancamientos() {
 }
 function vistaEstancado() {
   const id = estEj, ses = A.sesionesEj(estado.historial, id).filter((s) => s.fecha >= desdeDias(30)).reverse();
-  return `${cabecera(nombreEj(id), 'abrir-estancamientos', '‹')}
-    <p class="tenue">Tus series del último mes, de la más reciente a la más antigua.</p>
+  const ej = ejercicio(id);
+  return `${cabecera('Tus series', 'abrir-estancamientos', '‹')}
+    <div class="tarjeta fila est-cabeza">${anim(id)}<div class="crece"><b>${esc(nombreEj(id))}</b>
+      ${ej ? `<div class="chips">${musculos(ej)}</div>` : ''}</div></div>
+    <p class="tenue">Tus series del último mes, de la más reciente a la más antigua. Desliza hacia abajo para ver todas.</p>
     ${ses.map((s) => `<div class="tarjeta est-sesion"><div class="fila"><b class="crece">${esc(new Date(`${s.fecha}T12:00`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' }).replace('.', ''))}</b>
         <span class="tenue">${s.pos}.º ejercicio · fuerza real ${kg(Math.round(Math.max(...s.series.map(fuerzaReal)) * 2) / 2)} kg</span></div>
       ${s.series.map((x, j) => { const z = zonaRIR(x.rir)?.clase || 'z12';

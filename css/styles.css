@@ -922,3 +922,9 @@ button[disabled] { opacity: .45; }
 .causa-num { width: 26px; height: 26px; border-radius: 50%; background: rgba(214,40,40,.18); color: #F07A7A; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
 .causa p { margin: 3px 0 0; font-size: 14px; }
 .plan-mes h3 { text-transform: none; }
+
+.est-cabeza { align-items: center; gap: 12px; }
+.est-cabeza .anim { width: 84px; height: 84px; flex: none; }
+.est-cabeza b { font-size: 17px; display: block; margin-bottom: 6px; }
+.est-cabeza .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.est-cabeza .chip { font-size: 12px; padding: 3px 9px; margin: 0; }
