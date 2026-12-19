@@ -906,3 +906,19 @@ button[disabled] { opacity: .45; }
 .aviso-rec svg { width: 20px; height: 20px; }
 .num-orden { width: 18px; text-align: center; color: var(--tenue); font-variant-numeric: tabular-nums; font-size: 14px; flex: none; }
 .reordenar .asa { margin-left: auto; color: var(--claro); }
+
+/* Estancamientos */
+.est-ej { align-items: center; gap: 10px; cursor: pointer; }
+.est-ej .anim { width: 52px; height: 52px; flex: none; }
+.est-ej p { margin: 2px 0 0; font-size: 13px; }
+.est-sesion .fila { align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.est-sesion .fila b::first-letter { text-transform: uppercase; }
+.est-sesion .fila .tenue { font-size: 12px; text-align: right; }
+.est-serie { grid-template-columns: 14px 1fr auto; padding: 3px 0; }
+.boton-fijo { position: sticky; bottom: 12px; padding-top: 8px; }
+.boton-fijo .principal { box-shadow: 0 8px 24px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; gap: 8px; }
+.boton-fijo svg { width: 18px; height: 18px; }
+.causa { display: flex; gap: 12px; align-items: flex-start; }
+.causa-num { width: 26px; height: 26px; border-radius: 50%; background: rgba(214,40,40,.18); color: #F07A7A; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+.causa p { margin: 3px 0 0; font-size: 14px; }
+.plan-mes h3 { text-transform: none; }

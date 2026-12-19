@@ -1669,9 +1669,85 @@ function tarjetaIntensidad() {
 }
 
 // ----- Tarjetas REMIX -----
+// ----- Estancamientos del último mes (REMIX): lista → series del ejercicio → causas y qué mejorar -----
+let estEj = null;
+// Ejercicios que has hecho al menos 3 veces en 30 días y cuya fuerza real casi no sube (menos de un 2 %).
+function pocoProgreso() {
+  const H = estado.historial, desde = desdeDias(30);
+  const ids = [...new Set(H.filter((h) => h.fecha >= desde).flatMap((h) => h.ejercicios.map((e) => e.id)))];
+  return ids.map((id) => {
+    const ses = A.sesionesEj(H, id).filter((s) => s.fecha >= desde);
+    if (ses.length < 3 || !ejercicio(id)) return null;
+    const f = ses.map((s) => Math.max(...s.series.map(fuerzaReal)));
+    const pct = ((Math.max(...f.slice(-2)) / Math.max(...f.slice(0, 2))) - 1) * 100;
+    return pct < 2 ? { id, pct: Math.round(pct * 10) / 10, sesiones: ses.length, serie: f } : null;
+  }).filter(Boolean).sort((a, b) => a.pct - b.pct);
+}
+// Posibles causas a partir de tus series del último mes, de la más a la menos probable.
+function causasEstancamiento(id) {
+  const ses = A.sesionesEj(estado.historial, id).filter((s) => s.fecha >= desdeDias(30));
+  const series = ses.flatMap((s) => s.series), conRir = series.filter((s) => !vacio(s.rir));
+  const ej = ejercicio(id), zona = [...zonasEjercicio(ej).principales][0];
+  const c = [];
+  const pct = (n, t) => Math.round((n / Math.max(1, t)) * 100);
+  const r0 = conRir.filter((s) => num(s.rir) <= 0).length;
+  if (conRir.length && r0 / conRir.length >= 0.5) c.push({ t: 'Vas demasiado al fallo', d: `El ${pct(r0, conRir.length)} % de tus series fueron a RIR 0. El fallo en todas las series cansa mucho y tarda más en recuperarse, así que la sesión siguiente rindes menos.`, a: 'Deja 1-2 reps en reserva en las primeras series y, como mucho, lleva al fallo solo la última.' });
+  const rirM = conRir.length ? conRir.reduce((n, s) => n + num(s.rir), 0) / conRir.length : null;
+  if (rirM != null && rirM >= 3) c.push({ t: 'Te guardas demasiado', d: `Tu RIR medio es ${kg(Math.round(rirM * 10) / 10)}: te sobran muchas reps y el músculo no recibe suficiente estímulo.`, a: 'Aprieta hasta RIR 1-2 en las series efectivas.' });
+  const caidas = ses.filter((s) => s.series.length >= 2).map((s) => num(s.series[0].reps) - num(s.series.at(-1).reps));
+  const caida = caidas.length ? caidas.reduce((a, b) => a + b, 0) / caidas.length : 0;
+  if (caida >= 3) c.push({ t: 'Pierdes muchas reps entre series', d: `De la primera a la última serie bajas una media de ${kg(Math.round(caida * 10) / 10)} reps. Puede ser poco descanso o empezar demasiado fuerte.`, a: 'Descansa 2-3 minutos entre series o baja un poco el peso de la primera.' });
+  const descansos = ses.flatMap((s) => s.series.slice(1).map((x, j) => (x.t && s.series[j].t ? (x.t - s.series[j].t) / 1000 : null))).filter((x) => x && x < 900);
+  const desc = descansos.length >= 3 ? descansos.reduce((a, b) => a + b, 0) / descansos.length : null;
+  if (desc != null && desc < (ej.tipo === 'Compuesto' ? 120 : 75)) c.push({ t: 'Descansas poco', d: `Entre series descansas de media ${mmss(Math.round(desc))}. En ${ej.tipo === 'Compuesto' ? 'un compuesto' : 'este ejercicio'} conviene más para rendir en todas.`, a: `Sube el descanso a ${ej.tipo === 'Compuesto' ? '2-3 minutos' : '90 segundos'}.` });
+  const pos = ses.length ? ses.reduce((n, s) => n + s.pos, 0) / ses.length : 0;
+  if (pos >= 4) c.push({ t: 'Lo haces muy al final', d: `Suele ir en el puesto ${Math.round(pos)}.º de la sesión y llegas con el músculo ya cansado.`, a: 'Ponlo entre los dos primeros ejercicios de la rutina.' });
+  if (ses.length < 4) c.push({ t: 'Lo haces poco', d: `Solo ${plural(ses.length, 'sesión', 'sesiones')} en el último mes.`, a: 'Hazlo al menos una vez por semana.' });
+  const vol = zona ? (seriesZonas(28)[zona]?.directas || 0) / 4 : 0;
+  if (zona && vol > 20) c.push({ t: `Mucho volumen de ${NOMBRE_ZONA[zona].toLowerCase()}`, d: `Le das ${kg(Math.round(vol))} series efectivas por semana: más de lo que se suele recuperar bien.`, a: 'Quita 1-2 series por sesión de ese músculo durante unas semanas.' });
+  else if (zona && vol < 6) c.push({ t: `Poco volumen de ${NOMBRE_ZONA[zona].toLowerCase()}`, d: `Solo ${kg(Math.round(vol * 10) / 10)} series efectivas por semana para ese músculo.`, a: 'Sube a 8-12 series efectivas por semana, repartidas en dos días.' });
+  const mismos = ses.slice(-4), igual = mismos.length >= 3 && mismos.every((s) => num(s.series[0].peso) === num(mismos[0].series[0].peso) && Math.abs(num(s.series[0].reps) - num(mismos[0].series[0].reps)) <= 1);
+  if (igual) c.push({ t: 'Siempre lo mismo', d: `Las últimas ${mismos.length} veces hiciste prácticamente lo mismo: ${kg(num(mismos[0].series[0].peso))} kg × ${mismos[0].series[0].reps}.`, a: 'Usa la doble progresión: suma 1 rep por sesión y, al llegar al tope del rango, sube el peso.' });
+  if (!c.length) c.push({ t: 'Llevas tiempo con el mismo estímulo', d: 'No vemos un fallo claro en tus series: el cuerpo se ha acostumbrado.', a: 'Cambia el rango de reps (por ejemplo, de 8-10 a 12-15) o prueba una variante del ejercicio durante un mes.' });
+  return { causas: c, ses };
+}
+function vistaEstancamientos() {
+  const lista = pocoProgreso();
+  return `${cabecera('Estancamientos', 'abrir-analisis', '‹')}
+    <p class="tenue">Ejercicios que has hecho al menos 3 veces en el último mes y en los que tu fuerza real casi no ha subido.</p>
+    ${lista.length ? lista.map((x) => `<div class="tarjeta fila est-ej" data-accion="ver-estancado" data-id="${x.id}" role="button">${anim(x.id)}
+      <div class="crece"><b>${esc(nombreEj(x.id))}</b><p class="tenue">${plural(x.sesiones, 'sesión', 'sesiones')} · fuerza real ${pct1(x.pct)}</p></div>
+      <span class="rojo">${chispa(x.serie, 70, 24)}</span><span>›</span></div>`).join('')
+      : `<div class="vacio">${T('Ningún ejercicio estancado este mes.', '¡Nada estancado este mes! Todo sube 💪')}</div>`}`;
+}
+function vistaEstancado() {
+  const id = estEj, ses = A.sesionesEj(estado.historial, id).filter((s) => s.fecha >= desdeDias(30)).reverse();
+  return `${cabecera(nombreEj(id), 'abrir-estancamientos', '‹')}
+    <p class="tenue">Tus series del último mes, de la más reciente a la más antigua.</p>
+    ${ses.map((s) => `<div class="tarjeta est-sesion"><div class="fila"><b class="crece">${esc(new Date(`${s.fecha}T12:00`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' }).replace('.', ''))}</b>
+        <span class="tenue">${s.pos}.º ejercicio · fuerza real ${kg(Math.round(Math.max(...s.series.map(fuerzaReal)) * 2) / 2)} kg</span></div>
+      ${s.series.map((x, j) => { const z = zonaRIR(x.rir)?.clase || 'z12';
+        return `<div class="rec-serie est-serie"><span class="tenue">${j + 1}</span><span>${kg(num(x.peso))} kg × ${esc(x.reps)}</span><span class="rir-chip" style="background:var(--${z})">${vacio(x.rir) ? 'RIR ?' : `RIR ${esc(x.rir)}`}</span></div>`; }).join('')}</div>`).join('')}
+    <div class="boton-fijo"><button class="principal ancho" data-accion="causas-estancado">${ico('diana')} Ver causas y qué mejorar</button></div>`;
+}
+function vistaCausas() {
+  const { causas, ses } = causasEstancamiento(estEj);
+  const ult = ses.at(-1)?.series[0];
+  const mes = new Date(); mes.setMonth(mes.getMonth() + 1);
+  return `${cabecera('Causas y qué mejorar', 'ver-estancado-volver', '‹')}
+    <p class="tenue">${esc(nombreEj(estEj))} · según tus series del último mes</p>
+    <h2>Posibles causas</h2>
+    ${causas.map((c, i) => `<div class="tarjeta causa"><span class="causa-num">${i + 1}</span><div><b>${esc(c.t)}</b><p class="tenue">${esc(c.d)}</p></div></div>`).join('')}
+    <div class="tarjeta con-titulo plan-mes"><h3 class="titulo-rojo">Tu plan para ${esc(mes.toLocaleDateString('es-ES', { month: 'long' }))}</h3>
+      ${causas.slice(0, 3).map((c) => `<p class="accion-txt">→ ${esc(c.a)}</p>`).join('')}
+      ${ult ? `<p class="tenue" style="margin-top:10px">Objetivo: superar ${kg(num(ult.peso))} kg × ${esc(ult.reps)} manteniendo RIR 1-2.</p>` : ''}</div>
+    <p class="tenue nota">Son posibles causas sacadas de tus datos, no un diagnóstico. Si algo te molesta o duele, consulta con un profesional.</p>`;
+}
 function tarjetaEstancamientos() {
   const lista = A.estancamientos(estado.historial, (z) => (seriesZonas(28)[z]?.directas || 0) / 4).slice(0, 4);
-  return `<div class="tarjeta con-titulo remix-card"><h3 class="titulo-rojo">Estancamientos ${SELLO_REMIX}</h3>
+  const poco = pocoProgreso().length;
+  return `<div class="tarjeta con-titulo remix-card tocable" data-accion="abrir-estancamientos" role="button"><h3 class="titulo-rojo">Estancamientos ${SELLO_REMIX} <span class="ir">Ver ›</span></h3>
+    <p class="tenue">${poco ? `${plural(poco, 'ejercicio progresa', 'ejercicios progresan')} poco este último mes. Toca para ver tus series, las causas y qué mejorar.` : 'Este mes todos tus ejercicios progresan.'}</p>
     ${lista.length ? lista.map((x) => `<div class="est-fila"><div class="fila"><b class="crece">${esc(nombreEj(x.id))}</b><span class="rojo">${chispa(x.serie)}</span></div>
       <p class="tenue">${plural(x.semanas, 'semana', 'semanas')} sin batir tu fuerza real · ${esc(x.causa)}</p>
       <p class="accion-txt">→ ${esc(x.accion)}</p></div>`).join('')
@@ -1954,6 +2030,10 @@ document.addEventListener('click', (ev) => {
     cerrar: cerrarCapa,
     'informe-semanal': () => abrirCapa(vistaInformeSemanal()),
     'abrir-analisis': () => abrirCapa(vistaAnalisisRemix()),
+    'abrir-estancamientos': () => { if (!esRemix()) return abrirCapa(vistaAnalisisRemix()); abrirCapa(vistaEstancamientos()); },
+    'ver-estancado': () => { estEj = d.id; abrirCapa(vistaEstancado()); },
+    'ver-estancado-volver': () => abrirCapa(vistaEstancado()),
+    'causas-estancado': () => abrirCapa(vistaCausas()),
     'abrir-informe-mes': () => abrirCapa(vistaInformeMensual()),
     'cerrar-informe': () => { estado.informeVisto = mesAnterior(); guardar(); cerrarCapa(); },
     'rueda-listo': () => { const inp = ruedaInput, n = ruedaValor(); cerrarRueda(); if (inp && n != null) ponerReps(inp, n); },
