@@ -830,20 +830,30 @@ function pintarDescanso() {
   if (!zona) return;
   const mm = String(Math.floor(resto / 60)).padStart(1, '0');
   const ss = String(resto % 60).padStart(2, '0');
-  // Anillo rojo que se vacía mientras descansas.
+  // Anillo rojo que se vacía mientras descansas. Se dibuja una vez y cada segundo solo cambian
+  // el número y el anillo, para que no parpadee.
   const total = Math.max(temporizador.total || 0, resto), R = 26, L = 2 * Math.PI * R;
   if (resto <= 3 && resto !== temporizador.ultimoTic) { temporizador.ultimoTic = resto; navigator.vibrate?.(10); }
-  zona.innerHTML = `<div class="descanso${resto <= 3 ? ' final' : ''}">
-    <div class="anillo"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R}" class="anillo-fondo"/>
-      <circle cx="32" cy="32" r="${R}" class="anillo-lleno" stroke-dasharray="${L.toFixed(1)}" stroke-dashoffset="${(L * (1 - resto / total)).toFixed(1)}"/></svg>
-      <span class="tiempo">${mm}:${ss}</span></div>
-    <span class="crece descanso-txt">Descanso</span>
-    <button class="mini" data-accion="descanso-mas">+15 s</button><button class="mini" data-accion="descanso-fin">Saltar</button></div>`;
+  let caja = zona.querySelector('.descanso');
+  if (!caja) {
+    zona.innerHTML = `<div class="descanso${temporizador.nuevo ? ' entra' : ''}">
+      <div class="anillo"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R}" class="anillo-fondo"/>
+        <circle cx="32" cy="32" r="${R}" class="anillo-lleno" stroke-dasharray="${L.toFixed(1)}"/></svg>
+        <span class="tiempo"></span></div>
+      <span class="crece descanso-txt">Descanso</span>
+      <button class="mini" data-accion="descanso-mas">+15 s</button><button class="mini" data-accion="descanso-fin">Saltar</button></div>`;
+    caja = zona.querySelector('.descanso');
+    temporizador.nuevo = false;
+  }
+  caja.classList.toggle('final', resto <= 3);
+  caja.querySelector('.tiempo').textContent = `${mm}:${ss}`;
+  caja.querySelector('.anillo-lleno').setAttribute('stroke-dashoffset', (L * (1 - resto / total)).toFixed(1));
 }
 function iniciarDescanso(seg = config.descansoPorDefectoSegundos) {
   clearInterval(temporizador.id);
   temporizador.fin = Date.now() + seg * 1000;
   temporizador.total = seg;
+  temporizador.nuevo = true;
   pintarDescanso();
   temporizador.id = setInterval(pintarDescanso, 1000);
   guardarEntreno();
