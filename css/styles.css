@@ -947,3 +947,7 @@ button[disabled] { opacity: .45; }
 .series tr.hecha input { background: rgba(20, 60, 35, .55); color: #fff; }
 .series tr.hecha .ant-celda { color: #d9eee0; }
 .series tr.hecha td:first-child, .series tr.hecha[class*="rir-"] td:first-child { box-shadow: -3px 0 0 var(--ok); }
+
+.descanso-manual { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 6px 0; }
+.descanso-manual input { width: 72px; text-align: center; font-size: 26px; font-weight: 700; padding: 10px 6px; }
+.descanso-manual span { color: var(--tenue); font-size: 16px; }

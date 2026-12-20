@@ -621,7 +621,11 @@ const ultimaVez = (id) => ultimaSesion(id)?.series || [];
 // Descanso de cada ejercicio: el que elegiste tú (se recuerda para la próxima vez), o el de la rutina, o el normal.
 const descansoDe = (e) => estado.descansos?.[e.id] ?? e.descanso ?? config.descansoPorDefectoSegundos;
 const mmss = (seg) => `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`;
-const OPCIONES_DESCANSO = [0, 30, 45, 60, 90, 120, 150, 180, 240, 300];
+function ponerDescanso(i, seg) {
+  const e = entreno.ejercicios[i];
+  estado.descansos = { ...(estado.descansos || {}), [e.id]: seg }; guardar();
+  refrescarEntreno();
+}
 function abrirHoja(html) {
   cerrarHoja();
   const h = document.createElement('div');
@@ -1226,8 +1230,11 @@ const RUEDA_ALTO = 44;
 const RUEDAS = {
   reps: { titulo: 'Repeticiones', min: 1, max: 20, inicial: 10 },
   rir: { titulo: 'RIR · ¿cuántas te quedaban?', min: 0, max: 5, inicial: 2 },
+  // Descanso: de 15 en 15 segundos hasta 10 minutos; a mano se puede poner cualquier tiempo.
+  descanso: { titulo: 'Descanso', min: 0, max: 600, paso: 15, inicial: 90, texto: (n) => (n ? mmss(n) : 'Sin descanso') },
 };
-let ruedaInput = null, ruedaCfg = RUEDAS.reps;
+// ruedaExtra: para ruedas que no rellenan una casilla (el descanso). Lleva cfg, actual, listo(n) y manual().
+let ruedaInput = null, ruedaCfg = RUEDAS.reps, ruedaExtra = null, ruedaValores = [];
 // Zonas de RIR: el color de RIRMix para cada nivel de esfuerzo.
 function zonaRIR(v) {
   if (vacio(v)) return null;
@@ -1237,24 +1244,28 @@ function zonaRIR(v) {
   if (n <= 3) return { clase: 'z3', nombre: 'Cerca' };
   return { clase: 'z4', nombre: 'Reserva' };
 }
-function abrirRueda(input) {
+function abrirRueda(input, extra = null) {
   cerrarRueda();
-  ruedaInput = input;
-  ruedaCfg = RUEDAS[input.dataset.campo] || RUEDAS.reps;
-  const { min, max } = ruedaCfg;
-  const actual = !vacio(input.value) ? num(input.value) : !vacio(input.placeholder) ? num(input.placeholder) : ruedaCfg.inicial;
+  ruedaInput = input; ruedaExtra = extra;
+  ruedaCfg = extra?.cfg || RUEDAS[input?.dataset.campo] || RUEDAS.reps;
+  const { min, max, paso = 1, texto = (n) => n } = ruedaCfg;
+  ruedaValores = Array.from({ length: Math.floor((max - min) / paso) + 1 }, (_, k) => min + k * paso);
+  const actual = extra ? extra.actual : !vacio(input.value) ? num(input.value) : !vacio(input.placeholder) ? num(input.placeholder) : ruedaCfg.inicial;
+  // El valor de la lista más cercano al actual (un descanso de 100 s cae en 1:45).
+  const iActual = ruedaValores.reduce((m, v, k) => (Math.abs(v - actual) < Math.abs(ruedaValores[m] - actual) ? k : m), 0);
   const r = document.createElement('div');
   r.id = 'rueda';
   r.innerHTML = `<div class="rueda-hoja" role="dialog" aria-label="${esc(ruedaCfg.titulo)}">
-      <p class="rueda-titulo">${esc(ruedaCfg.titulo)}</p>
+      <p class="rueda-titulo">${esc(extra?.titulo || ruedaCfg.titulo)}</p>
       <div class="rueda-marco"><div class="rueda-lista" tabindex="0">
-        ${Array.from({ length: max - min + 1 }, (_, k) => {
-          const n = min + k, z = input.dataset.campo === 'rir' ? zonaRIR(n) : null;
-          return `<div class="rueda-num" data-n="${n}">${n}${z ? `<small class="zona-txt ${z.clase}">${z.nombre}</small>` : ''}</div>`;
+        ${ruedaValores.map((n, k) => {
+          const z = input?.dataset.campo === 'rir' ? zonaRIR(n) : null;
+          return `<div class="rueda-num" data-n="${n}" data-k="${k}">${esc(texto(n))}${z ? `<small class="zona-txt ${z.clase}">${z.nombre}</small>` : ''}</div>`;
         }).join('')}
       </div><div class="rueda-sel" aria-hidden="true"></div></div>
       <button class="principal ancho" data-accion="rueda-listo">Listo</button>
       <button class="rueda-manual" data-accion="rueda-manual">Escribir a mano</button>
+      ${extra?.nota ? `<p class="tenue" style="text-align:center;margin:0">${esc(extra.nota)}</p>` : ''}
     </div>`;
   r.addEventListener('click', (ev) => { if (ev.target === r) cerrarRueda(); });
   document.body.appendChild(r);
@@ -1267,17 +1278,16 @@ function abrirRueda(input) {
   // Tocar un número lo centra.
   lista.addEventListener('click', (ev) => {
     const el = ev.target.closest('.rueda-num');
-    if (el) lista.scrollTo({ top: (Number(el.dataset.n) - min) * RUEDA_ALTO, behavior: 'smooth' });
+    if (el) lista.scrollTo({ top: Number(el.dataset.k) * RUEDA_ALTO, behavior: 'smooth' });
   });
-  lista.scrollTop = (Math.min(Math.max(actual, min), max) - min) * RUEDA_ALTO;
+  lista.scrollTop = iActual * RUEDA_ALTO;
   marcar();
 }
 function ruedaValor() {
   const lista = $('#rueda .rueda-lista');
-  const { min, max } = ruedaCfg;
-  return lista ? Math.min(max, Math.max(min, Math.round(lista.scrollTop / RUEDA_ALTO) + min)) : null;
+  return lista ? ruedaValores[Math.min(ruedaValores.length - 1, Math.max(0, Math.round(lista.scrollTop / RUEDA_ALTO)))] : null;
 }
-function cerrarRueda() { $('#rueda')?.remove(); ruedaInput = null; }
+function cerrarRueda() { $('#rueda')?.remove(); ruedaInput = null; ruedaExtra = null; }
 function ponerReps(input, valor) {
   input.value = valor;
   input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -2106,8 +2116,8 @@ document.addEventListener('click', (ev) => {
     'causas-estancado': () => abrirCapa(vistaCausas()),
     'abrir-informe-mes': () => abrirCapa(vistaInformeMensual()),
     'cerrar-informe': () => { estado.informeVisto = mesAnterior(); guardar(); cerrarCapa(); },
-    'rueda-listo': () => { const inp = ruedaInput, n = ruedaValor(); cerrarRueda(); if (inp && n != null) ponerReps(inp, n); },
-    'rueda-manual': () => { const inp = ruedaInput; cerrarRueda(); if (inp) { inp.readOnly = false; inp.focus(); inp.select?.(); } },
+    'rueda-listo': () => { const inp = ruedaInput, ex = ruedaExtra, n = ruedaValor(); cerrarRueda(); if (n == null) return; if (ex) ex.listo(n); else if (inp) ponerReps(inp, n); },
+    'rueda-manual': () => { const inp = ruedaInput, ex = ruedaExtra; cerrarRueda(); if (ex) ex.manual(); else if (inp) { inp.readOnly = false; inp.focus(); inp.select?.(); } },
 
     'bienvenida-siguiente': avanzarBienvenida,
     'bienvenida-atras': () => { pasoBienvenida--; abrirCapa(vistaBienvenida()); },
@@ -2270,15 +2280,21 @@ document.addEventListener('click', (ev) => {
     'cerrar-fin': () => { finEntreno = null; cerrarCapa(); pintar(); },
     'abrir-ej-entreno': () => abrirEjercicio(d.id, { volver: refrescarEntreno }),
     'descanso-ej': () => {
-      const e = entreno.ejercicios[Number(d.i)], actual = descansoDe(e);
-      abrirHoja(`<p class="rueda-titulo">Descanso · ${esc(ejercicio(e.id)?.nombre || '')}</p>
-        <div class="opciones-descanso">${OPCIONES_DESCANSO.map((seg) => `<button class="${seg === actual ? 'activo' : ''}" data-accion="poner-descanso" data-i="${d.i}" data-seg="${seg}">${seg ? mmss(seg) : 'Sin descanso'}</button>`).join('')}</div>
-        <p class="tenue" style="text-align:center;margin:0">Se queda guardado para este ejercicio.</p>`);
+      const i = Number(d.i), e = entreno.ejercicios[i], actual = descansoDe(e);
+      abrirRueda(null, { cfg: RUEDAS.descanso, actual, titulo: `Descanso · ${ejercicio(e.id)?.nombre || ''}`, nota: 'Se queda guardado para este ejercicio.',
+        listo: (seg) => ponerDescanso(i, seg),
+        manual: () => abrirHoja(`<p class="rueda-titulo">Descanso a mano</p>
+          <div class="descanso-manual"><input id="desc-min" inputmode="numeric" maxlength="2" value="${Math.floor(actual / 60)}" aria-label="Minutos"><span>min</span>
+            <input id="desc-seg" inputmode="numeric" maxlength="2" value="${actual % 60}" aria-label="Segundos"><span>s</span></div>
+          <p class="tenue" id="desc-error" style="text-align:center;margin:0"></p>
+          <button class="principal ancho" data-accion="poner-descanso-manual" data-i="${i}">Guardar</button>`) });
     },
-    'poner-descanso': () => {
-      const e = entreno.ejercicios[Number(d.i)];
-      estado.descansos = { ...(estado.descansos || {}), [e.id]: Number(d.seg) }; guardar();
-      cerrarHoja(); refrescarEntreno();
+    'poner-descanso-manual': () => {
+      const m = Number($('#desc-min').value || 0), sg = Number($('#desc-seg').value || 0);
+      if (!Number.isInteger(m) || !Number.isInteger(sg) || m < 0 || sg < 0 || sg > 59 || m * 60 + sg > 3600) {
+        $('#desc-error').textContent = 'Pon minutos (hasta 60) y segundos (0 a 59).'; return;
+      }
+      cerrarHoja(); ponerDescanso(Number(d.i), m * 60 + sg);
     },
     'cerrar-visor': cerrarVisor,
     'pestana-ej': () => { pantallaEj.pestana = d.p; abrirCapa(vistaPantallaEj()); },
