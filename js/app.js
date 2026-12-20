@@ -1354,7 +1354,9 @@ function mapaMusculos(dias = 7) {
 const MUSCULOS_GRANDES = new Set(['pecho', 'dorsal', 'cuadriceps', 'isquios', 'gluteo', 'lumbar']);
 const CAPACIDAD_REC = 10;
 const cargaRIR = (rir) => (vacio(rir) ? 1.1 : num(rir) <= 0 ? 1.5 : num(rir) <= 1 ? 1.25 : num(rir) <= 2 ? 1.1 : num(rir) <= 3 ? 1 : 0.5);
-const horasRec = (k, rir) => (MUSCULOS_GRANDES.has(k) ? 72 : 48) * (1 + 0.15 * (3 - Math.min(3, vacio(rir) ? 2 : num(rir))));
+// Horas hasta recuperar una serie: 48 h (grandes) o 36 h (pequeños) dejando 3 o más reps en reserva,
+// y cada rep menos de reserva suma la sexta parte. Al fallo: 72 h los grandes y 54 h los pequeños.
+const horasRec = (k, rir) => (MUSCULOS_GRANDES.has(k) ? 48 : 36) * (1 + (3 - Math.min(3, vacio(rir) ? 2 : num(rir))) / 6);
 const momentoSerie = (h, s) => s.t || new Date(`${h.fecha}T19:00`).getTime();
 function recuperacionDetalle(k, ahora = Date.now()) {
   const sesiones = [];
@@ -1486,8 +1488,8 @@ function vistaRecuperacion() {
       <table class="tabla-rec"><tr><th>RIR</th><th>Cansancio por serie</th><th>Se recupera en</th></tr>
         ${[[0, 'Al fallo'], [1, 'RIR 1'], [2, 'RIR 2'], [3, 'RIR 3'], [4, 'RIR 4 o más']].map(([v, t]) => `<tr><td>${t}</td><td>${kg(cargaRIR(v))}</td><td>${Math.round(horasRec(k, v))} h</td></tr>`).join('')}</table>
       <ul class="lista-rec">
-        <li>Ir al fallo cansa más y tarda más: los estudios ven que alarga la recuperación entre 24 y 48 horas frente a dejar repeticiones en reserva.</li>
-        <li>${nombre} es un músculo ${grande ? 'grande: se calcula con 72 horas de base' : 'pequeño: se calcula con 48 horas de base'}.</li>
+        <li>Ir al fallo cansa más y tarda más: en los estudios, dejando repeticiones en reserva se recupera en 24-48 horas, y al fallo hace falta hasta 72 horas o más.</li>
+        <li>${nombre} es un músculo ${grande ? 'grande: 48 horas con 3 reps en reserva y 72 al fallo' : 'pequeño: 36 horas con 3 reps en reserva y 54 al fallo'}.</li>
         <li>Cuando trabaja como secundario (por ejemplo, el tríceps en el press de banca), la serie cuenta la mitad.</li>
         <li>El calentamiento no cuenta.</li></ul>
       <p class="tenue nota">Fuente principal: Morán-Navarro y cols. (2017), «Time course of recovery following resistance training leading or not to failure», European Journal of Applied Physiology.</p></div>`;
