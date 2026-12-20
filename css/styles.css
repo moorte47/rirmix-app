@@ -109,8 +109,9 @@ input:focus { outline: none; border-color: var(--coral); }
   position: fixed; left: 16px; right: 16px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 30;
   max-width: 528px; margin: 0 auto; box-shadow: 0 6px 24px rgba(0,0,0,.4);
   background: #1A1A1A; border: 1px solid var(--coral); border-radius: var(--radio); padding: 10px 14px;
-  display: flex; align-items: center; gap: 12px; font-weight: 600; animation: subir .2s ease-out;
+  display: flex; align-items: center; gap: 12px; font-weight: 600;
 }
+.descanso.entra { animation: subir .2s ease-out; }
 .descanso .anillo { position: relative; width: 64px; height: 64px; flex: 0 0 64px; }
 .descanso .anillo svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .anillo-fondo { fill: none; stroke: #333; stroke-width: 5; }
@@ -681,7 +682,6 @@ button:active, .tocable:active, .rutina-card:active, .tarjeta[data-accion]:activ
 .foco .ancho { max-width: 320px; width: 100%; }
 
 /* Descanso: pulso en los últimos 3 segundos */
-.descanso.final .anillo { animation: pulso 1s ease-in-out infinite; }
 .descanso.final .tiempo { color: var(--coral); }
 @keyframes pulso { 50% { transform: scale(1.08); filter: drop-shadow(0 0 8px rgba(214,40,40,.6)); } }
 
@@ -947,3 +947,7 @@ button[disabled] { opacity: .45; }
 .series tr.hecha input { background: rgba(20, 60, 35, .55); color: #fff; }
 .series tr.hecha .ant-celda { color: #d9eee0; }
 .series tr.hecha td:first-child, .series tr.hecha[class*="rir-"] td:first-child { box-shadow: -3px 0 0 var(--ok); }
+
+.descanso-manual { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 6px 0; }
+.descanso-manual input { width: 72px; text-align: center; font-size: 26px; font-weight: 700; padding: 10px 6px; }
+.descanso-manual span { color: var(--tenue); font-size: 16px; }
