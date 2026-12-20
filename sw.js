@@ -1,6 +1,6 @@
 // Guarda los archivos para que la app abra sin conexión.
 // Sube el número de versión cuando cambies archivos para que los móviles se actualicen.
-const CACHE = 'rirmix-v44';
+const CACHE = 'rirmix-v45';
 // Las animaciones van aparte y no se borran al actualizar la app: se bajan la primera vez que
 // abres un ejercicio y luego funcionan sin conexión. Así no van dentro del paquete de la tienda.
 const CACHE_ANIM = 'rirmix-animaciones';
@@ -22,6 +22,7 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+// Cada vídeo se guarda con su URL completa, con la versión (?v=hash) que pone la app.
 // Los vídeos ya leídos se quedan en memoria (los últimos 24, unos 5 MB) para no leer el archivo
 // entero de la caché en cada trozo que pide el reproductor.
 const memoria = new Map();
@@ -40,6 +41,10 @@ async function datosVideo(url) {
         if (red.status !== 200) return { error: red };
         await cache.put(url, red.clone());
         resp = red;
+        // Borra las versiones viejas del mismo vídeo (misma ruta, otro ?v=).
+        const ruta = new URL(url).pathname;
+        for (const k of await cache.keys()) if (k.url !== url && new URL(k.url).pathname === ruta) cache.delete(k);
+        for (const k of memoria.keys()) if (k !== url && new URL(k).pathname === ruta) memoria.delete(k);
       }
       const d = { buf: await resp.arrayBuffer(), tipo: resp.headers.get('Content-Type') || 'video/mp4' };
       memoria.set(url, d);

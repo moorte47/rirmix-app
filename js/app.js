@@ -9,6 +9,9 @@ let A; // motor de análisis (se crea al cargar la configuración)
 const CLAVE = 'rirmix-estado';
 const CLAVE_ENTRENO = 'rirmix-entreno-en-curso'; // el entreno sin terminar, aparte para escribirlo en cada toque
 let config, catalogo, rutinas, textos;
+// Versión de cada animación ({ "id-ejercicio": "hash" }, de animaciones/versiones.json). Va en la URL
+// del vídeo (?v=hash) para que, al corregir una animación, el móvil baje la nueva y no use la guardada.
+let versionesAnim = {};
 let estado;
 let pestanaActual = 'inicio';
 let entreno = null; // entreno en curso
@@ -68,7 +71,8 @@ const FALTA = "this.parentNode.classList.add('sin-anim');this.remove()";
 function anim(id, grande = false, tocable = true) {
   const op = config.animaciones || { carpeta: 'animaciones/', formato: 'svg' };
   const archivo = ejercicio(id)?.animacion || `${id}.${op.formato}`;
-  const src = esc(/^https?:|\//.test(archivo) ? archivo : op.carpeta + archivo);
+  const ver = versionesAnim[id];
+  const src = esc((/^https?:|\//.test(archivo) ? archivo : op.carpeta + archivo) + (ver ? `?v=${encodeURIComponent(ver)}` : ''));
   const medio = /\.(mp4|webm)$/i.test(archivo)
     ? `<video src="${src}" loop muted playsinline preload="none" onloadeddata="this.parentElement.classList.add('lista')" onerror="${FALTA}"></video>`
     : `<img src="${src}" alt="" loading="lazy" onerror="${FALTA}">`;
@@ -2421,7 +2425,10 @@ document.addEventListener('change', async (ev) => {
 // ---------- Arranque ----------
 async function arrancar() {
   const leer = (f) => fetch(`datos/${f}.json`).then((r) => r.json());
+  // versiones.json se pide siempre a la red; si no existe o no hay conexión, la app sigue sin él.
+  const versiones = fetch('animaciones/versiones.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   [config, catalogo, rutinas, textos] = await Promise.all(['config', 'catalogo', 'rutinas', 'textos'].map(leer));
+  versionesAnim = await Promise.race([versiones, new Promise((ok) => setTimeout(() => ok({}), 2500))]) || {};
   A = crearAnalisis({ ejercicio, zonasEjercicio, rirEfectiva: config.seriesEfectivasRIRMax, rirObjetivo: config.sugerencia.rirObjetivo });
   cargarEstado();
   // Los logros que ya tenías antes de que existieran no salen como nuevos.
