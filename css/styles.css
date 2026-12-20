@@ -930,3 +930,20 @@ button[disabled] { opacity: .45; }
 .est-cabeza b { font-size: 17px; display: block; margin-bottom: 6px; }
 .est-cabeza .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .est-cabeza .chip { font-size: 12px; padding: 3px 9px; margin: 0; }
+
+/* Inicio: empezar un entreno sin rutina */
+.entreno-vacio { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border: 1px dashed #4a4a4a; color: var(--claro); font: inherit; cursor: pointer; }
+.entreno-vacio b { display: block; font-size: 15px; }
+.entreno-vacio small { color: var(--tenue); font-size: 12.5px; }
+.entreno-vacio .vacio-mas { width: 34px; height: 34px; border-radius: 50%; background: rgba(214,40,40,.18); color: var(--coral); display: grid; place-items: center; font-size: 20px; flex: none; }
+.entreno-vacio .flecha { color: var(--tenue); }
+.nombre-entreno { display: block; margin: 0 0 12px; }
+.nombre-entreno span { display: block; font-size: 12.5px; margin-bottom: 4px; }
+.nombre-entreno input { width: 100%; box-sizing: border-box; font-size: 17px; font-weight: 600; }
+.anadir-ej-entreno { margin: 4px 0 12px; border: 1px dashed #4a4a4a; }
+
+/* Serie hecha: siempre en verde, aunque tenga RIR (el color del RIR ya sale en las estadísticas). */
+.series tr.hecha td, .series tr.hecha[class*="rir-"] td { background: rgba(93, 174, 123, .5); }
+.series tr.hecha input { background: rgba(20, 60, 35, .55); color: #fff; }
+.series tr.hecha .ant-celda { color: #d9eee0; }
+.series tr.hecha td:first-child, .series tr.hecha[class*="rir-"] td:first-child { box-shadow: -3px 0 0 var(--ok); }

@@ -332,6 +332,8 @@ function vistaInicio() {
   const ejerciciosHechos = [...new Set(estado.historial.flatMap((h) => h.ejercicios.map((e) => e.id)))];
   return `<h1>Hola${estado.perfil?.nombre ? `, ${esc(estado.perfil.nombre.split(' ')[0])}` : ''}</h1>
     ${hoyToca()}
+    ${entreno ? '' : `<button class="tarjeta entreno-vacio" data-accion="entreno-vacio">
+      <span class="vacio-mas">＋</span><span class="crece"><b>Empezar entrenamiento vacío</b><small>Sin rutina: añade los ejercicios que quieras sobre la marcha</small></span><span class="flecha">›</span></button>`}
     ${semanaInicio()}
     ${tarjetaInformeSemana()}
     <div class="tarjeta"><h3>Tu plan: ${estado.pro ? 'REMIX' : 'Gratis'}</h3>
@@ -731,6 +733,8 @@ function vistaEntreno() {
   calcularActual();
   if (foco) return vistaFoco();
   return `${cabecera(entreno.nombre, 'minimizar-entreno', '⌄')}
+    ${entreno.vacio ? `<label class="nombre-entreno"><span class="tenue">Nombre del entreno</span>
+      <input id="nombre-entreno" maxlength="40" value="${esc(entreno.nombre)}" placeholder="Por ejemplo: Pecho y bíceps"></label>` : ''}
     <button class="boton-foco" data-accion="foco" aria-label="Modo foco">${ico('ampliar')} Foco</button>
     <div class="resumen-entreno">${resumenEntreno()}</div>
     <p class="tenue guardado">✓ Se guarda solo. En gris, lo que te toca hoy: si haces otra cosa, escríbelo encima. ${esc(textos.rirPregunta)}</p>
@@ -772,6 +776,8 @@ function vistaEntreno() {
         <button class="mini" style="margin-top:6px" data-accion="anadir-serie" data-i="${i}">＋ Serie</button>
       </div>`;
     }).join('')}
+    ${entreno.ejercicios.length ? '' : '<div class="vacio">Aún no hay ejercicios. Añade el primero y empieza a apuntar tus series.</div>'}
+    ${entreno.guiada ? '' : `<button class="ancho anadir-ej-entreno" data-accion="anadir-ej-entreno">＋ Añadir ejercicio</button>`}
     <button class="principal ancho" data-accion="terminar-entreno">Terminar entreno</button>
     <button class="ancho peligro" style="margin-top:10px" data-accion="descartar-entreno">Descartar entreno</button>
     <div id="zona-descanso"></div><div style="height:80px"></div>`;
@@ -2225,6 +2231,11 @@ document.addEventListener('click', (ev) => {
       e.series.unshift(...cal); refrescarEntreno();
     },
     'reordenar-entreno': () => { cerrarHoja(); abrirReordenarEntreno(); },
+    'entreno-vacio': () => empezarEntreno('Entrenamiento libre', [], { vacio: true }),
+    'anadir-ej-entreno': () => {
+      volverDelCatalogo = refrescarEntreno;
+      abrirCatalogo('Añadir ejercicio', null, (id) => { entreno.ejercicios.push(nuevoEjercicioEntreno(id)); refrescarEntreno(); $('#capa').scrollTop = $('#capa').scrollHeight; });
+    },
     'fin-reordenar': () => refrescarEntreno(),
     'reemplazar-entreno': () => {
       cerrarHoja();
@@ -2394,6 +2405,11 @@ document.addEventListener('input', (ev) => {
     if (t.value.trim()) notas[t.dataset.nota] = t.value; else delete notas[t.dataset.nota];
     estado.notasEj = notas; guardar();
     t.style.height = 'auto'; t.style.height = `${t.scrollHeight}px`;
+    return;
+  }
+  if (t.id === 'nombre-entreno' && entreno) {
+    entreno.nombre = t.value.trim() || 'Entrenamiento libre'; guardarEntreno();
+    const h = $('#capa .cabecera-capa h1'); if (h) h.textContent = entreno.nombre;
     return;
   }
   if (t.id === 'c-bio') { $('#c-bio-n').textContent = `${t.value.length}/150`; return; }
