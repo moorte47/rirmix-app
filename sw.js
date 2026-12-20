@@ -1,6 +1,6 @@
 // Guarda los archivos para que la app abra sin conexión.
 // Sube el número de versión cuando cambies archivos para que los móviles se actualicen.
-const CACHE = 'rirmix-v42';
+const CACHE = 'rirmix-v45';
 // Las animaciones van aparte y no se borran al actualizar la app: se bajan la primera vez que
 // abres un ejercicio y luego funcionan sin conexión. Así no van dentro del paquete de la tienda.
 const CACHE_ANIM = 'rirmix-animaciones';
@@ -22,42 +22,57 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Responde a un vídeo guardado. Los móviles piden los vídeos a trozos (cabecera Range)
-// y Safari solo los reproduce si se le contesta con ese trozo (206).
-async function respuestaVideo(req, completa) {
+// Cada vídeo se guarda con su URL completa, con la versión (?v=hash) que pone la app.
+// Los vídeos ya leídos se quedan en memoria (los últimos 24, unos 5 MB) para no leer el archivo
+// entero de la caché en cada trozo que pide el reproductor.
+const memoria = new Map();
+const MAX_MEMORIA = 24;
+// Si un vídeo se está bajando, las demás peticiones esperan a esa descarga en vez de repetirla.
+const enCamino = new Map();
+
+async function datosVideo(url) {
+  if (memoria.has(url)) { const d = memoria.get(url); memoria.delete(url); memoria.set(url, d); return d; }
+  if (!enCamino.has(url)) {
+    enCamino.set(url, (async () => {
+      const cache = await caches.open(CACHE_ANIM);
+      let resp = await cache.match(url);
+      if (!resp) {
+        const red = await fetch(url);
+        if (red.status !== 200) return { error: red };
+        await cache.put(url, red.clone());
+        resp = red;
+        // Borra las versiones viejas del mismo vídeo (misma ruta, otro ?v=).
+        const ruta = new URL(url).pathname;
+        for (const k of await cache.keys()) if (k.url !== url && new URL(k.url).pathname === ruta) cache.delete(k);
+        for (const k of memoria.keys()) if (k !== url && new URL(k).pathname === ruta) memoria.delete(k);
+      }
+      const d = { buf: await resp.arrayBuffer(), tipo: resp.headers.get('Content-Type') || 'video/mp4' };
+      memoria.set(url, d);
+      while (memoria.size > MAX_MEMORIA) memoria.delete(memoria.keys().next().value);
+      return d;
+    })().finally(() => enCamino.delete(url)));
+  }
+  return enCamino.get(url);
+}
+
+// Los móviles piden los vídeos a trozos (cabecera Range) y Safari solo los reproduce si se le
+// contesta con ese trozo (206).
+async function animacion(req) {
+  const d = await datosVideo(req.url.split('#')[0]);
+  if (d.error) return d.error.clone();
+  const total = d.buf.byteLength;
   const rango = req.headers.get('range');
-  if (!rango) return completa;
-  const datos = await completa.arrayBuffer();
-  const total = datos.byteLength;
+  if (!rango) return new Response(d.buf, { status: 200, headers: { 'Content-Type': d.tipo, 'Content-Length': String(total), 'Accept-Ranges': 'bytes' } });
   const m = /bytes=(\d*)-(\d*)/.exec(rango) || [];
   let ini = m[1] ? Number(m[1]) : 0;
   let fin = m[2] ? Number(m[2]) : total - 1;
   if (!m[1] && m[2]) { ini = Math.max(0, total - Number(m[2])); fin = total - 1; }
   fin = Math.min(fin, total - 1);
   if (ini > fin) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${total}` } });
-  return new Response(datos.slice(ini, fin + 1), {
+  return new Response(d.buf.slice(ini, fin + 1), {
     status: 206,
-    headers: {
-      'Content-Type': completa.headers.get('Content-Type') || 'video/mp4',
-      'Content-Range': `bytes ${ini}-${fin}/${total}`,
-      'Content-Length': String(fin - ini + 1),
-      'Accept-Ranges': 'bytes'
-    }
+    headers: { 'Content-Type': d.tipo, 'Content-Range': `bytes ${ini}-${fin}/${total}`, 'Content-Length': String(fin - ini + 1), 'Accept-Ranges': 'bytes' }
   });
-}
-
-// Animaciones: lo guardado primero; si no está, se baja entera una vez y se guarda.
-async function animacion(req) {
-  const cache = await caches.open(CACHE_ANIM);
-  const url = req.url.split('#')[0];
-  let completa = await cache.match(url);
-  if (!completa) {
-    const resp = await fetch(url);
-    if (resp.status !== 200) return resp;
-    await cache.put(url, resp.clone());
-    completa = resp;
-  }
-  return respuestaVideo(req, completa.clone());
 }
 
 // Lo demás: primero la red (para ver siempre lo último) y, si no hay conexión, lo guardado.

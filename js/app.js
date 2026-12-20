@@ -9,6 +9,9 @@ let A; // motor de análisis (se crea al cargar la configuración)
 const CLAVE = 'rirmix-estado';
 const CLAVE_ENTRENO = 'rirmix-entreno-en-curso'; // el entreno sin terminar, aparte para escribirlo en cada toque
 let config, catalogo, rutinas, textos;
+// Versión de cada animación ({ "id-ejercicio": "hash" }, de animaciones/versiones.json). Va en la URL
+// del vídeo (?v=hash) para que, al corregir una animación, el móvil baje la nueva y no use la guardada.
+let versionesAnim = {};
 let estado;
 let pestanaActual = 'inicio';
 let entreno = null; // entreno en curso
@@ -68,9 +71,10 @@ const FALTA = "this.parentNode.classList.add('sin-anim');this.remove()";
 function anim(id, grande = false, tocable = true) {
   const op = config.animaciones || { carpeta: 'animaciones/', formato: 'svg' };
   const archivo = ejercicio(id)?.animacion || `${id}.${op.formato}`;
-  const src = esc(/^https?:|\//.test(archivo) ? archivo : op.carpeta + archivo);
+  const ver = versionesAnim[id];
+  const src = esc((/^https?:|\//.test(archivo) ? archivo : op.carpeta + archivo) + (ver ? `?v=${encodeURIComponent(ver)}` : ''));
   const medio = /\.(mp4|webm)$/i.test(archivo)
-    ? `<video src="${src}" autoplay loop muted playsinline preload="metadata" onloadeddata="this.parentElement.classList.add('lista')" onerror="${FALTA}"></video>`
+    ? `<video src="${src}" loop muted playsinline preload="none" onloadeddata="this.parentElement.classList.add('lista')" onerror="${FALTA}"></video>`
     : `<img src="${src}" alt="" loading="lazy" onerror="${FALTA}">`;
   // Por debajo, el cuerpo con los músculos del ejercicio: se ve si todavía no hay animación.
   const ej = ejercicio(id);
@@ -98,6 +102,45 @@ window.addEventListener('orientationchange', () => setTimeout(ajustarAlto, 300))
 window.addEventListener('pageshow', () => { ajustarAlto(); window.scrollTo(0, window.scrollY); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(ajustarAlto, 100); });
 window.visualViewport?.addEventListener('resize', ajustarAlto);
+
+// ---------- Reproducción de las animaciones ----------
+// Solo se reproducen los vídeos que se ven en pantalla. Los que quedan fuera, tapados por otra
+// pantalla (la capa o el visor) o se quitan, se paran y sueltan la memoria. Así el móvil no
+// descodifica decenas de vídeos a la vez y la app no va a tirones.
+const visibles = new WeakSet();
+function tapado(v) {
+  const visor = document.getElementById('visor');
+  if (visor) return !visor.contains(v);
+  const capa = document.getElementById('capa');
+  return !!capa && !capa.hidden && !capa.contains(v);
+}
+function revisarVideo(v) {
+  if (!v.isConnected) return;
+  if (visibles.has(v) && !tapado(v) && !document.hidden) {
+    if (v.paused) { if (v.preload === 'none') v.preload = 'auto'; v.play().catch(() => {}); }
+  } else if (!v.paused) v.pause();
+}
+const revisarTodos = () => document.querySelectorAll('video').forEach(revisarVideo);
+const observadorVista = 'IntersectionObserver' in window ? new IntersectionObserver((entradas) => {
+  for (const en of entradas) { if (en.isIntersecting) visibles.add(en.target); else visibles.delete(en.target); revisarVideo(en.target); }
+}, { threshold: 0.2 }) : null;
+function soltarVideo(v) { v.onerror = null; v.onloadeddata = null; v.pause(); observadorVista?.unobserve(v); v.removeAttribute('src'); v.load(); }
+new MutationObserver((cambios) => {
+  let tocaRevisar = false;
+  for (const c of cambios) {
+    if (c.type === 'attributes') { tocaRevisar = true; continue; }
+    for (const n of c.removedNodes) if (n.nodeType === 1) (n.tagName === 'VIDEO' ? [n] : n.querySelectorAll('video')).forEach(soltarVideo);
+    for (const n of c.addedNodes) if (n.nodeType === 1) {
+      (n.tagName === 'VIDEO' ? [n] : n.querySelectorAll('video')).forEach((v) => {
+        if (observadorVista) observadorVista.observe(v); else { visibles.add(v); revisarVideo(v); }
+      });
+      if (n.id === 'visor') tocaRevisar = true;
+    }
+    if ([...c.removedNodes].some((n) => n.id === 'visor')) tocaRevisar = true;
+  }
+  if (tocaRevisar) revisarTodos();
+}).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+document.addEventListener('visibilitychange', revisarTodos);
 
 // ---------- Iconos de la barra ----------
 const ICONOS = {
@@ -2382,7 +2425,10 @@ document.addEventListener('change', async (ev) => {
 // ---------- Arranque ----------
 async function arrancar() {
   const leer = (f) => fetch(`datos/${f}.json`).then((r) => r.json());
+  // versiones.json se pide siempre a la red; si no existe o no hay conexión, la app sigue sin él.
+  const versiones = fetch('animaciones/versiones.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   [config, catalogo, rutinas, textos] = await Promise.all(['config', 'catalogo', 'rutinas', 'textos'].map(leer));
+  versionesAnim = await Promise.race([versiones, new Promise((ok) => setTimeout(() => ok({}), 2500))]) || {};
   A = crearAnalisis({ ejercicio, zonasEjercicio, rirEfectiva: config.seriesEfectivasRIRMax, rirObjetivo: config.sugerencia.rirObjetivo });
   cargarEstado();
   // Los logros que ya tenías antes de que existieran no salen como nuevos.

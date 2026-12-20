@@ -867,7 +867,7 @@
     {
       "id": "hiperextensiones-banco",
       "nombre": "Hiperextensiones",
-      "material": "Peso corporal",
+      "material": "Peso corporal o disco",
       "musculo": "Espalda",
       "principal": "Zona lumbar y glúteo",
       "musculoPrincipal": "Erectores de la columna, glúteo mayor",
@@ -880,7 +880,7 @@
       "variantes": [
         "peso-muerto-rumano-mancuernas"
       ],
-      "comoSeHace": "Ajusta el banco para que el borde quede justo bajo la cadera.\nCon los brazos cruzados en el pecho, baja el torso doblando por la cadera y sube hasta quedar en línea con las piernas.\nNo arquees la espalda por encima de esa línea.",
+      "comoSeHace": "Ajusta el banco para que el borde quede justo bajo la cadera.\nCon los brazos cruzados en el pecho (o abrazando un disco para añadir peso), baja el torso doblando por la cadera y sube hasta quedar en línea con las piernas.\nNo arquees la espalda por encima de esa línea.",
       "anatomia": "Zona lumbar, glúteo e isquios. Espalda recta: más glúteo.",
       "genero": [
         "hombre",
