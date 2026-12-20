@@ -456,7 +456,6 @@ button:active, .tocable:active, .rutina-card:active, .tarjeta[data-accion]:activ
 #capa > div.entra { animation: entrar .18s ease-out; }
 @keyframes entrar { from { opacity: 0; transform: translateY(8px); } }
 #hoja .rueda-hoja { animation: subir .2s ease-out; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* Borde rojo fino en los rectángulos de rutinas y entrenos */
 .rutina-card, .tarjeta-ej-entreno, .entreno-inicio, .fin-record { border: 1px solid rgba(214, 40, 40, .75); }
@@ -706,6 +705,22 @@ button:active, .tocable:active, .rutina-card:active, .tarjeta[data-accion]:activ
 @media (prefers-reduced-motion: reduce) {
   .dibuja .trazo, .dibuja .area, .vs-obj.sube, tr.pinta td, .destello, .destello .moneda, .descanso.final .anillo, .anim { animation: none !important; }
   .dibuja .trazo { stroke-dashoffset: 0; } .dibuja .area { opacity: 1; }
+}
+
+/* Movimiento reducido: nada se desplaza, escala, gira ni rebota, pero las cosas no aparecen de golpe:
+   se funden en poco tiempo. Los cambios de color (RIR, serie hecha) y el anillo del descanso se mantienen. */
+@keyframes fundido { from { opacity: 0; } }
+@keyframes fundido-salir { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition-property: opacity, color, background-color, border-color, box-shadow, stroke-dashoffset !important;
+  }
+  #capa > div.entra, .rueda-hoja, #hoja .rueda-hoja, .descanso, .destello { animation: fundido .15s ease-out !important; }
+  .check.recien, .check.record.recien, .logro.nuevo { animation: fundido .2s ease-out !important; }
+  .destello.fuera { transform: translateX(-50%) !important; }
+  ::view-transition-old(root) { animation: fundido-salir .12s ease both !important; }
+  ::view-transition-new(root) { animation: fundido .15s ease both !important; }
 }
 
 /* Fin de entreno: barras que se encienden una a una y progreso invisible */
