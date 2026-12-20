@@ -941,3 +941,7 @@ button[disabled] { opacity: .45; }
 .nombre-entreno span { display: block; font-size: 12.5px; margin-bottom: 4px; }
 .nombre-entreno input { width: 100%; box-sizing: border-box; font-size: 17px; font-weight: 600; }
 .anadir-ej-entreno { margin: 4px 0 12px; border: 1px dashed #4a4a4a; }
+
+/* Serie hecha: siempre en verde, aunque tenga RIR (el color del RIR ya sale en las estadísticas). */
+.series tr.hecha td, .series tr.hecha[class*="rir-"] td { background: rgba(93, 174, 123, .22); }
+.series tr.hecha td:first-child, .series tr.hecha[class*="rir-"] td:first-child { box-shadow: -3px 0 0 var(--ok); }
