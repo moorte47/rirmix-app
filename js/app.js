@@ -70,7 +70,7 @@ function anim(id, grande = false, tocable = true) {
   const archivo = ejercicio(id)?.animacion || `${id}.${op.formato}`;
   const src = esc(/^https?:|\//.test(archivo) ? archivo : op.carpeta + archivo);
   const medio = /\.(mp4|webm)$/i.test(archivo)
-    ? `<video src="${src}" autoplay loop muted playsinline preload="metadata" onloadeddata="this.parentElement.classList.add('lista')" onerror="${FALTA}"></video>`
+    ? `<video src="${src}" loop muted playsinline preload="none" onloadeddata="this.parentElement.classList.add('lista')" onerror="${FALTA}"></video>`
     : `<img src="${src}" alt="" loading="lazy" onerror="${FALTA}">`;
   // Por debajo, el cuerpo con los músculos del ejercicio: se ve si todavía no hay animación.
   const ej = ejercicio(id);
@@ -98,6 +98,45 @@ window.addEventListener('orientationchange', () => setTimeout(ajustarAlto, 300))
 window.addEventListener('pageshow', () => { ajustarAlto(); window.scrollTo(0, window.scrollY); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(ajustarAlto, 100); });
 window.visualViewport?.addEventListener('resize', ajustarAlto);
+
+// ---------- Reproducción de las animaciones ----------
+// Solo se reproducen los vídeos que se ven en pantalla. Los que quedan fuera, tapados por otra
+// pantalla (la capa o el visor) o se quitan, se paran y sueltan la memoria. Así el móvil no
+// descodifica decenas de vídeos a la vez y la app no va a tirones.
+const visibles = new WeakSet();
+function tapado(v) {
+  const visor = document.getElementById('visor');
+  if (visor) return !visor.contains(v);
+  const capa = document.getElementById('capa');
+  return !!capa && !capa.hidden && !capa.contains(v);
+}
+function revisarVideo(v) {
+  if (!v.isConnected) return;
+  if (visibles.has(v) && !tapado(v) && !document.hidden) {
+    if (v.paused) { if (v.preload === 'none') v.preload = 'auto'; v.play().catch(() => {}); }
+  } else if (!v.paused) v.pause();
+}
+const revisarTodos = () => document.querySelectorAll('video').forEach(revisarVideo);
+const observadorVista = 'IntersectionObserver' in window ? new IntersectionObserver((entradas) => {
+  for (const en of entradas) { if (en.isIntersecting) visibles.add(en.target); else visibles.delete(en.target); revisarVideo(en.target); }
+}, { threshold: 0.2 }) : null;
+function soltarVideo(v) { v.onerror = null; v.onloadeddata = null; v.pause(); observadorVista?.unobserve(v); v.removeAttribute('src'); v.load(); }
+new MutationObserver((cambios) => {
+  let tocaRevisar = false;
+  for (const c of cambios) {
+    if (c.type === 'attributes') { tocaRevisar = true; continue; }
+    for (const n of c.removedNodes) if (n.nodeType === 1) (n.tagName === 'VIDEO' ? [n] : n.querySelectorAll('video')).forEach(soltarVideo);
+    for (const n of c.addedNodes) if (n.nodeType === 1) {
+      (n.tagName === 'VIDEO' ? [n] : n.querySelectorAll('video')).forEach((v) => {
+        if (observadorVista) observadorVista.observe(v); else { visibles.add(v); revisarVideo(v); }
+      });
+      if (n.id === 'visor') tocaRevisar = true;
+    }
+    if ([...c.removedNodes].some((n) => n.id === 'visor')) tocaRevisar = true;
+  }
+  if (tocaRevisar) revisarTodos();
+}).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+document.addEventListener('visibilitychange', revisarTodos);
 
 // ---------- Iconos de la barra ----------
 const ICONOS = {
