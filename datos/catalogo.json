@@ -1506,6 +1506,31 @@
       "revisado": false
     },
     {
+      "id": "curl-martillo-polea",
+      "nombre": "Curl martillo en polea",
+      "material": "Polea",
+      "musculo": "Bíceps",
+      "principal": "Braquial y braquiorradial",
+      "musculoPrincipal": "Braquial, braquiorradial",
+      "secundarios": [
+        "Bíceps braquial"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "curl-martillo-mancuernas",
+        "curl-polea"
+      ],
+      "comoSeHace": "Polea baja con cuerda, coge un extremo con cada mano y las palmas mirándose.\nSube doblando los codos sin despegarlos del cuerpo y sin girar las muñecas.\nBaja despacio hasta estirar los brazos.",
+      "anatomia": "Braquial y antebrazo con tensión constante. El bíceps también ayuda.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
+    },
+    {
       "id": "curl-polea",
       "nombre": "Curl en polea baja",
       "material": "Polea",
