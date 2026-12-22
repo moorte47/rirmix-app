@@ -4,6 +4,7 @@
 
 import { svgCuerpo, svgCalor, zonasRutina, zonasEjercicio, gruposRutina } from './cuerpo.js';
 import { crearAnalisis, fuerzaReal, diasEntre } from './analisis.js';
+import { Idiomorph } from './vendor/idiomorph.esm.js';
 let A; // motor de análisis (se crea al cargar la configuración)
 
 const CLAVE = 'rirmix-estado';
@@ -81,10 +82,10 @@ function anim(id, grande = false, tocable = true) {
   const cuerpo = `<div class="anim-cuerpo">${ej ? svgCuerpo(zonasRutina([ej]), ej.nombre) : ''}</div>`;
   // Cualquier animación, grande o pequeña, se toca para verla a pantalla completa.
   return grande
-    ? `<div class="anim grande" data-accion="ver-anim" data-id="${esc(id)}" role="button" aria-label="Ver la animación a pantalla completa">${cuerpo}${medio}<span class="falta-txt">Animación en camino</span><span class="ampliar" aria-hidden="true">${ico('ampliar')}</span></div>`
+    ? `<div class="anim grande" data-accion="ver-anim" data-id="${esc(id)}" data-src="${src}" role="button" aria-label="Ver la animación a pantalla completa">${cuerpo}${medio}<span class="falta-txt">Animación en camino</span><span class="ampliar" aria-hidden="true">${ico('ampliar')}</span></div>`
     : tocable
-      ? `<div class="anim tocable-anim" data-accion="ver-anim" data-id="${esc(id)}" role="button" aria-label="Ver la animación en grande">${cuerpo}${medio}<span class="ampliar mini-ampliar" aria-hidden="true">${ico('ampliar')}</span></div>`
-      : `<div class="anim">${cuerpo}${medio}</div>`;
+      ? `<div class="anim tocable-anim" data-accion="ver-anim" data-id="${esc(id)}" data-src="${src}" role="button" aria-label="Ver la animación en grande">${cuerpo}${medio}<span class="ampliar mini-ampliar" aria-hidden="true">${ico('ampliar')}</span></div>`
+      : `<div class="anim" data-src="${src}">${cuerpo}${medio}</div>`;
 }
 
 // ---------- Alto de pantalla ----------
@@ -129,7 +130,8 @@ new MutationObserver((cambios) => {
   let tocaRevisar = false;
   for (const c of cambios) {
     if (c.type === 'attributes') { tocaRevisar = true; continue; }
-    for (const n of c.removedNodes) if (n.nodeType === 1) (n.tagName === 'VIDEO' ? [n] : n.querySelectorAll('video')).forEach(soltarVideo);
+    // Un vídeo que solo cambia de sitio (al actualizar la pantalla) sigue en la página: no se suelta.
+    for (const n of c.removedNodes) if (n.nodeType === 1) (n.tagName === 'VIDEO' ? [n] : n.querySelectorAll('video')).forEach((v) => { if (!v.isConnected) soltarVideo(v); });
     for (const n of c.addedNodes) if (n.nodeType === 1) {
       (n.tagName === 'VIDEO' ? [n] : n.querySelectorAll('video')).forEach((v) => {
         if (observadorVista) observadorVista.observe(v); else { visibles.add(v); revisarVideo(v); }
@@ -165,6 +167,34 @@ window.addEventListener('popstate', () => {
   // Si después de volver sigue abierta una pantalla, vuelve a dejar el paso para el siguiente «atrás».
   if (capaAbierta() && !history.state?.capa) history.pushState({ capa: 1 }, '');
 });
+
+// ---------- Actualizar la pantalla sin rehacerla ----------
+// En vez de borrar y volver a crear todo el HTML en cada toque, Idiomorph compara lo nuevo con lo que
+// ya hay y cambia solo lo distinto. Así los vídeos no se recargan ni parpadean, el teclado no se
+// cierra y el móvil trabaja mucho menos. El aspecto es el mismo.
+const estadoAnim = (el) => ({ src: el.dataset.src, lista: el.classList.contains('lista'), sin: el.classList.contains('sin-anim') });
+function morfar(raiz, html) {
+  Idiomorph.morph(raiz, html, {
+    morphStyle: 'innerHTML',
+    ignoreActiveValue: true, // no pisar lo que estás escribiendo
+    callbacks: {
+      // Una animación que ya cargó (o que falta) conserva ese estado si sigue siendo el mismo vídeo.
+      beforeNodeMorphed(viejo, nuevo) {
+        // El temporizador de descanso se pinta aparte (pintarDescanso): se deja como está para que no parpadee.
+        if (viejo.id === 'zona-descanso') return false;
+        if (viejo.nodeType === 1 && nuevo.nodeType === 1 && viejo.classList.contains('anim') && nuevo.classList?.contains('anim')) {
+          const a = estadoAnim(viejo);
+          if (a.src === nuevo.dataset.src) {
+            if (a.lista) nuevo.classList.add('lista');
+            if (a.sin) { nuevo.classList.add('sin-anim'); nuevo.querySelector('video, img')?.remove(); }
+          }
+        }
+        return true;
+      },
+    },
+  });
+  revisarTodos(); // un vídeo que cambió de ejercicio vuelve a reproducirse si se ve
+}
 
 // ---------- Iconos de la barra ----------
 const ICONOS = {
@@ -208,19 +238,26 @@ function pintar() {
   pintarBarra();
   const vistas = { inicio: vistaInicio, libre: vistaLibre, guiada: vistaGuiada, perfil: vistaPerfil };
   // En Rutinas y RIRMix las tarjetas ocupan todo el alto hasta la barra de abajo.
-  $('#pantalla').innerHTML = (entreno ? `<button class="banner-entreno" data-accion="continuar-entreno">
+  morfar($('#pantalla'), (entreno ? `<button class="banner-entreno" data-accion="continuar-entreno">
       <span class="punto"></span><span class="crece">Entreno en curso<br><b>${esc(entreno.nombre)}</b></span><span>Continuar ›</span></button>` : '')
-    + (vistas[pestanaActual] || vistaInicio)();
+    + (vistas[pestanaActual] || vistaInicio)());
   // El asistente del plan guiado necesita su espacio normal, sin estirar tarjetas.
   $('#pantalla').classList.toggle('lleno', pestanaActual === 'libre' || (pestanaActual === 'guiada' && !asistente));
 }
 
 // ---------- Capa a pantalla completa ----------
-function abrirCapa(html) { const c = $('#capa'); const nueva = c.hidden; c.innerHTML = `<div${nueva ? ' class="entra"' : ''}>${html}</div>`; c.hidden = false; c.scrollTop = 0; }
+function abrirCapa(html) {
+  const c = $('#capa');
+  // Capa nueva: se pinta de cero (con su animación de entrada). Capa ya abierta: solo se cambia lo distinto.
+  if (c.hidden) c.innerHTML = `<div class="entra">${html}</div>`;
+  else morfar(c, `<div>${html}</div>`);
+  c.hidden = false; c.scrollTop = 0;
+}
 function cerrarCapa() { $('#capa').hidden = true; $('#capa').innerHTML = ''; pintar(); }
 // Transición suave entre pantallas donde el navegador lo permite (si no, cambia sin más).
 function transicion(fn) {
-  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(fn);
+  // Con movimiento reducido también: el CSS la deja en un fundido corto, sin desplazamientos.
+  if (document.startViewTransition) document.startViewTransition(fn);
   else fn();
 }
 const cabecera = (titulo, accion = 'cerrar', textoBoton = '✕') =>
@@ -472,11 +509,20 @@ function refrescarEditor() { abrirEditor(rutinaEditando); }
 
 // Reordenar arrastrando el asa (≡), como una cola de reproducción: la tarjeta se mueve mientras arrastras.
 // lista: el array que se reordena; alSoltar: qué hacer después (guardar y repintar).
+const asasListas = new WeakSet();
+let arrastreActual = null; // { lista, alSoltar } de la pantalla abierta ahora
 function activarArrastre(lista = rutinaEditando?.ejercicios, alSoltar = () => { guardar(); refrescarEditor(); }) {
   const cont = $('#lista-ejercicios');
   if (!cont || !lista) return;
+  arrastreActual = { lista, alSoltar };
   cont.querySelectorAll('[data-asa]').forEach((asa) => {
+    // La pantalla ya no se rehace entera: un asa que sigue ahí no se vuelve a preparar.
+    if (asasListas.has(asa)) return;
+    asasListas.add(asa);
     asa.addEventListener('pointerdown', (ev) => {
+      const cont = asa.closest('#lista-ejercicios');
+      if (!cont || !arrastreActual) return;
+      const { lista, alSoltar } = arrastreActual;
       ev.preventDefault();
       const tarjeta = asa.closest('[data-indice]');
       tarjeta.classList.add('arrastrando');
@@ -2415,6 +2461,7 @@ document.addEventListener('click', (ev) => {
       refrescarEntreno();
       if (s.hecha) {
         const c = $(`.check[data-i="${d.i}"][data-j="${d.j}"]`);
+        void c?.offsetWidth; // para que la animación del ✓ vuelva a sonar si la serie se desmarcó y se marcó otra vez
         c?.classList.add('recien'); c?.closest('tr')?.classList.add('pinta'); c?.parentElement.querySelector('.vs-obj')?.classList.add('sube');
         if (s.record) destello(`<span class="moneda">${MEDALLA}</span><span><b>${esc(s.record.tipo)}</b><br>${s.record.antes ? `${esc(s.record.antes)} → ` : ''}${esc(s.record.valor)}</span>`, 'record');
       }
