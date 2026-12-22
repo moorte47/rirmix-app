@@ -144,6 +144,30 @@ new MutationObserver((cambios) => {
 }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
 document.addEventListener('visibilitychange', revisarTodos);
 
+// ---------- Botón «atrás» del móvil ----------
+// Al abrir una pantalla encima (la capa) se añade un paso al historial. Así, el gesto o el botón
+// de atrás del móvil hace lo mismo que la flecha ‹ de la pantalla, en vez de salir de la app.
+let atrasDelMovil = false;
+function capaAbierta() { const c = document.getElementById('capa'); return c && !c.hidden; }
+new MutationObserver(() => {
+  if (capaAbierta()) { if (!history.state?.capa) history.pushState({ capa: 1 }, ''); }
+  else if (!atrasDelMovil && history.state?.capa) history.back();
+}).observe(document.getElementById('capa'), { attributes: true, attributeFilter: ['hidden'] });
+window.addEventListener('popstate', () => {
+  atrasDelMovil = true;
+  try {
+    if (document.getElementById('visor')) cerrarVisor();
+    else if (document.getElementById('rueda')) cerrarRueda();
+    else if (document.getElementById('hoja')) cerrarHoja();
+    else if (capaAbierta()) {
+      const atras = document.querySelector('#capa .cabecera-capa button[data-accion]');
+      if (atras) atras.click();
+    }
+  } finally { atrasDelMovil = false; }
+  // Si después de volver sigue abierta una pantalla, vuelve a dejar el paso para el siguiente «atrás».
+  if (capaAbierta() && !history.state?.capa) history.pushState({ capa: 1 }, '');
+});
+
 // ---------- Actualizar la pantalla sin rehacerla ----------
 // En vez de borrar y volver a crear todo el HTML en cada toque, Idiomorph compara lo nuevo con lo que
 // ya hay y cambia solo lo distinto. Así los vídeos no se recargan ni parpadean, el teclado no se
@@ -583,6 +607,7 @@ function vistaCatalogo(titulo, ids) {
     ${resultados || '<div class="vacio">No hay ejercicios con esos filtros.</div>'}</div>`;
 }
 let volverDelCatalogo = null;
+let ultimoScrollCatalogo = 0;
 
 // ---------- RIRMix: mi plan (rutinas guiadas) ----------
 // La primera vez (y al cambiar de plan): días por semana → rutina (con ⓘ para leer de qué va) →
@@ -2108,6 +2133,8 @@ function vistaPerfil() {
 }
 // Pantalla de Estadísticas: entrenos por semana (12 semanas) y gráfica de cualquier ejercicio.
 let ejercicioStats = null;
+// Si el ejercicio se eligió en «Buscar ejercicio», la flecha ‹ vuelve a esa lista (con lo buscado).
+let busquedaStats = null;
 function vistaEstadisticas() {
   const p = estado.perfil || {};
   const objetivo = Number(p.diasSemana) || null;
@@ -2117,12 +2144,12 @@ function vistaEstadisticas() {
   if (ejercicioStats) {
     const veces = vecesEjercicio(ejercicioStats);
     const { visibles, ocultas, limite } = filtrarPorPlan(veces);
-    graf = `<div class="tarjeta con-titulo"><h3 class="titulo-rojo">${esc(ejercicio(ejercicioStats).nombre)}</h3>
+    graf = `<div class="tarjeta con-titulo" id="graf-stats"><h3 class="titulo-rojo">${esc(ejercicio(ejercicioStats).nombre)}</h3>
       ${graficaPeso(visibles, ejercicioStats)}${avisoPlan(ocultas, limite, 'entrenos')}
       ${tablaRecords(veces)}
       <button class="mini" data-accion="progresion" data-id="${ejercicioStats}">Ver ejercicio completo ›</button></div>`;
   }
-  return `${cabecera('Estadísticas', 'cerrar-estadisticas', '‹')}
+  return `${cabecera('Estadísticas', busquedaStats ? 'volver-busqueda-stats' : 'cerrar-estadisticas', '‹')}
     <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Entrenos por semana</h3>
       ${objetivo ? `<p class="tenue" style="margin-bottom:4px">La línea es tu objetivo: ${objetivo} por semana. En rojo, las semanas que lo cumples.</p>` : ''}
       <div class="barras-ancho">${barras(st.porSemana, st.semanas.map(etiquetaSemana), objetivo)}</div>
@@ -2136,6 +2163,22 @@ function vistaEstadisticas() {
     ${graf || '<p class="tenue" style="margin-top:10px">Elige un ejercicio para ver cómo ha subido tu peso.</p>'}`;
 }
 function abrirEstadisticas() { abrirCapa(vistaEstadisticas()); }
+function abrirBusquedaStats(antes = null) {
+  busquedaStats = null;
+  volverDelCatalogo = abrirEstadisticas;
+  abrirCatalogo('Buscar ejercicio', null, (id) => {
+    ejercicioStats = id;
+    busquedaStats = { filtro: { ...filtro }, scroll: ultimoScrollCatalogo };
+    abrirEstadisticas();
+    // Directo a la gráfica del ejercicio elegido.
+    $('#graf-stats')?.scrollIntoView({ block: 'start' });
+  }, null, true);
+  if (antes) {
+    filtro = { ...antes.filtro };
+    abrirCapa(vistaCatalogo(catalogoActual.titulo, catalogoActual.ids));
+    $('#capa').scrollTop = antes.scroll || 0;
+  }
+}
 function vistaObjetivo() {
   const actual = String(estado.perfil?.diasSemana || '');
   return `${cabecera('Objetivo semanal')}<h1>¿Cuántos días por semana quieres entrenar?</h1>
@@ -2189,11 +2232,9 @@ document.addEventListener('click', (ev) => {
     'elegir-objetivo': () => { estado.perfil = { ...(estado.perfil || {}), diasSemana: d.d }; guardar(); cerrarCapa(); },
     'abrir-estadisticas': abrirEstadisticas,
     'cerrar-estadisticas': cerrarCapa,
-    'ej-stats': () => { ejercicioStats = d.id; abrirEstadisticas(); },
-    'buscar-ej-stats': () => {
-      volverDelCatalogo = abrirEstadisticas;
-      abrirCatalogo('Buscar ejercicio', null, (id) => { ejercicioStats = id; abrirEstadisticas(); }, null, true);
-    },
+    'ej-stats': () => { ejercicioStats = d.id; busquedaStats = null; abrirEstadisticas(); },
+    'buscar-ej-stats': () => abrirBusquedaStats(),
+    'volver-busqueda-stats': () => abrirBusquedaStats(busquedaStats),
     'guardar-perfil': () => {
       const c = leerCuenta();
       if (c.error) { $('#error').textContent = c.error; return; }
@@ -2236,7 +2277,7 @@ document.addEventListener('click', (ev) => {
       empezarEntreno(r.nombre, r.ejercicios.map((id) => nuevoEjercicioEntreno(id)));
     },
 
-    elegir: () => { const cb = alElegir; alElegir = null; catalogoActual = null; cb(d.id); },
+    elegir: () => { ultimoScrollCatalogo = $('#capa').scrollTop; const cb = alElegir; alElegir = null; catalogoActual = null; cb(d.id); },
     ficha: () => {
       const cat = catalogoActual; cat.scroll = $('#capa').scrollTop;
       abrirEjercicio(d.id, { elegir: true, paso: cat.paso,
