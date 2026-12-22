@@ -2968,7 +2968,7 @@ document.addEventListener('click', (ev) => {
       else if (s.hecha) navigator.vibrate?.(VIBRA_ZONA[zonaRIR(s.rir)?.clase] || [20]);
       if (s.hecha) { const seg = descansoDe(entreno.ejercicios[Number(d.i)]); if (seg > 0) iniciarDescanso(seg); }
       refrescarEntreno();
-      if (s.hecha && teniaRIR && !s.record) revelarApuesta(Number(d.i), s);
+      if (s.hecha && teniaRIR && !s.record) revelarApuesta(entreno.ejercicios.indexOf(ej), s);
       if (s.hecha) {
         const c = $(`.check[data-i="${d.i}"][data-j="${d.j}"]`);
         void c?.offsetWidth; // para que la animación del ✓ vuelva a sonar si la serie se desmarcó y se marcó otra vez
@@ -3011,7 +3011,7 @@ document.addEventListener('click', (ev) => {
       const primera = d.n !== '' && vacio(s.rir);
       if (d.n !== '') { s.rir = d.n; if (d.aprox) s.aprox = true; else delete s.aprox; s.record = esRecord(e.id, s); s.vs = frenteObjetivo(e.id, s); navigator.vibrate?.(VIBRA_ZONA[zonaRIR(s.rir).clase]); }
       refrescarEntreno();
-      if (primera) revelarApuesta(Number(d.i), s);
+      if (primera) revelarApuesta(entreno.ejercicios.indexOf(e), s); // no usar d aquí: al repintar, el botón ya puede ser otro
     },
     'salir-foco': () => { foco = false; refrescarEntreno(); },
     'continuar-entreno': abrirEntreno,
