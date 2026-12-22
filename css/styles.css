@@ -485,6 +485,18 @@ button:active, .tocable:active, .rutina-card:active, .tarjeta[data-accion]:activ
 .prog-entreno { grid-column: 1 / -1; height: 4px; background: #2a2a2a; border-radius: 2px; margin-top: 6px; overflow: hidden; }
 .prog-entreno i { display: block; height: 100%; background: var(--coral); border-radius: 2px; transition: width .4s ease; }
 .series tr.calentamiento td:first-child { color: #E8C46A; font-weight: 700; }
+/* Número de la serie: se toca para elegir calentamiento o efectiva, o eliminarla. */
+.tipo-serie { display: inline-grid; place-items: center; min-width: 34px; height: 30px; padding: 0 6px; border-radius: 9px; border: none; background: var(--tarjeta-2); color: var(--claro); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+.tipo-serie.c { color: #E8C46A; background: rgba(232,196,106,.14); }
+.series tr.hecha .tipo-serie { background: rgba(20,60,35,.55); color: #fff; }
+.menu-hoja .op-serie { display: flex; align-items: center; gap: 14px; padding: 12px 14px; }
+.op-serie b { display: block; font-size: 16px; }
+.op-serie small { display: block; color: var(--tenue); font-size: 13px; }
+.op-serie .tipo-serie { pointer-events: none; min-width: 38px; height: 34px; }
+.menu-hoja .op-serie.sel { box-shadow: inset 0 0 0 2px var(--coral); }
+.op-serie .marca { color: var(--coral); font-size: 20px; }
+.menu-hoja .op-serie.borrar { background: transparent; border: 1px solid #3a2222; color: #FF6B6B; }
+.op-serie.borrar .tipo-serie { background: rgba(255,107,107,.12); color: #FF6B6B; }
 .series tr.calentamiento input { opacity: .8; }
 
 /* Huella de RIR */

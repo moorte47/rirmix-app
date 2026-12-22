@@ -839,7 +839,7 @@ function vistaEntreno() {
           const o = s.hecha ? null : objetivoSerie(e, j, sug), a = s.ant;
           const ph = (c) => (o ? (c === 'peso' ? kg(o.peso) : o[c]) : vacio(a?.[c]) ? (c === 'rir' && !vacio(e.rir) ? e.rir : '') : c === 'peso' ? kg(num(a[c])) : a[c]);
           const actual = !s.hecha && i === actualI && j === actualJ;
-          return `<tr class="${s.hecha ? 'hecha' : ''}${s.calentamiento ? ' calentamiento' : ''}${zonaRIR(s.rir) ? ` rir-${zonaRIR(s.rir).clase}` : ''}${actual ? ' actual' : ''}"><td>${s.calentamiento ? 'C' : j + 1 - e.series.slice(0, j).filter((x) => x.calentamiento).length}</td>
+          return `<tr class="${s.hecha ? 'hecha' : ''}${s.calentamiento ? ' calentamiento' : ''}${zonaRIR(s.rir) ? ` rir-${zonaRIR(s.rir).clase}` : ''}${actual ? ' actual' : ''}"><td><button class="tipo-serie${s.calentamiento ? ' c' : ''}" data-accion="tipo-serie" data-i="${i}" data-j="${j}" aria-label="Tipo de serie">${s.calentamiento ? 'C' : j + 1 - e.series.slice(0, j).filter((x) => x.calentamiento).length}</button></td>
           <td class="ant-celda">${a && !vacio(a.peso) ? `${esc(kg(num(a.peso)))}×${esc(a.reps)}${!vacio(a.rir) ? `<i>@${esc(a.rir)}</i>` : ''}` : '—'}</td>
           <td><input inputmode="decimal" data-campo="peso" data-i="${i}" data-j="${j}" value="${esc(s.peso)}" placeholder="${esc(ph('peso'))}" aria-label="Kg"></td>
           <td><input inputmode="numeric" data-campo="reps" data-rueda readonly data-i="${i}" data-j="${j}" value="${esc(s.reps)}" placeholder="${esc(ph('reps'))}" aria-label="Repeticiones"></td>
@@ -2355,6 +2355,31 @@ document.addEventListener('click', (ev) => {
         entreno.ejercicios[i] = nuevoEjercicioEntreno(id, { ...resto, series: series.length });
         refrescarEntreno();
       }, guiado ? { enfoque: e.enfoque, explicacion: e.explicacion, porque: e.porque } : null);
+    },
+    // Tocar el número de la serie: elegir si es de calentamiento o efectiva, o eliminarla.
+    'tipo-serie': () => {
+      const e = entreno.ejercicios[Number(d.i)], j = Number(d.j), s = e.series[j];
+      const n = j + 1 - e.series.slice(0, j).filter((x) => x.calentamiento).length;
+      const op = (tipo, insignia, titulo, texto, sel) => `<button class="op-serie${sel ? ' sel' : ''}" data-accion="poner-tipo-serie" data-tipo="${tipo}" data-i="${d.i}" data-j="${j}">
+          <span class="tipo-serie${tipo === 'calentamiento' ? ' c' : ''}">${insignia}</span><span class="crece"><b>${titulo}</b><small>${texto}</small></span>${sel ? '<span class="marca">✓</span>' : ''}</button>`;
+      abrirHoja(`<p class="rueda-titulo">${s.calentamiento ? 'Calentamiento' : `Serie ${n}`} · ${esc(ejercicio(e.id)?.nombre || '')}</p>
+        <div class="menu-hoja">
+          ${op('calentamiento', 'C', 'Calentamiento', 'No cuenta en tus estadísticas', s.calentamiento)}
+          ${op('efectiva', s.calentamiento ? '1' : n, 'Efectiva', `Cuenta si la acabas a RIR ${config.seriesEfectivasRIRMax} o menos`, !s.calentamiento)}
+          <button class="op-serie borrar" data-accion="eliminar-serie" data-i="${d.i}" data-j="${j}"><span class="tipo-serie">${ico('cerrar')}</span><span class="crece"><b>Eliminar serie</b></span></button>
+        </div>`);
+    },
+    'poner-tipo-serie': () => {
+      const e = entreno.ejercicios[Number(d.i)], s = e.series[Number(d.j)];
+      s.calentamiento = d.tipo === 'calentamiento';
+      // Un calentamiento no es récord ni se compara con el objetivo.
+      if (s.calentamiento) { s.record = null; s.vs = null; } else if (s.hecha) s.record = esRecord(e.id, s);
+      cerrarHoja(); refrescarEntreno();
+    },
+    'eliminar-serie': () => {
+      entreno.ejercicios[Number(d.i)].series.splice(Number(d.j), 1);
+      navigator.vibrate?.(15);
+      cerrarHoja(); refrescarEntreno();
     },
     'eliminar-entreno': () => {
       const i = Number(d.i), e = entreno.ejercicios[i];
