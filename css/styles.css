@@ -706,7 +706,7 @@ button:active, .tocable:active, .rutina-card:active, .tarjeta[data-accion]:activ
 @keyframes bajar { from { opacity: 0; transform: translate(-50%, -16px); } }
 
 /* Esqueleto brillante mientras cargan los vídeos */
-.anim:has(video):not(.lista) { background: linear-gradient(100deg, #1A1A1A 30%, #262626 50%, #1A1A1A 70%); background-size: 300% 100%; animation: brillo 1.4s linear infinite; }
+.anim.cargando { background: linear-gradient(100deg, #1A1A1A 30%, #262626 50%, #1A1A1A 70%); background-size: 300% 100%; animation: brillo 1.4s linear infinite; }
 @keyframes brillo { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 
 /* Transiciones entre pantallas */

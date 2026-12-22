@@ -68,18 +68,17 @@ const diaGuiadaPermitido = (d) => plan().diasGuiadaPermitidos.includes(d);
 // Busca config.animaciones.carpeta + ID + '.' + formato (vídeo mp4/webm o imagen svg/png/gif).
 // Si el ejercicio trae «animacion» en el catálogo, usa ese archivo. Si aún no existe, se ve el cuerpo con sus músculos en rojo.
 // Para pasar a un pack de pago basta con cambiar la carpeta y el formato en datos/config.json.
-const FALTA = "this.parentNode.classList.add('sin-anim');this.remove()";
 function anim(id, grande = false, tocable = true) {
   const op = config.animaciones || { carpeta: 'animaciones/', formato: 'svg' };
   const archivo = ejercicio(id)?.animacion || `${id}.${op.formato}`;
   const ver = versionesAnim[id];
   const src = esc((/^https?:|\//.test(archivo) ? archivo : op.carpeta + archivo) + (ver ? `?v=${encodeURIComponent(ver)}` : ''));
   const medio = /\.(mp4|webm)$/i.test(archivo)
-    ? `<video src="${src}" loop muted playsinline preload="none" onloadeddata="this.parentElement.classList.add('lista')" onerror="${FALTA}"></video>`
-    : `<img src="${src}" alt="" loading="lazy" onerror="${FALTA}">`;
-  // Por debajo, el cuerpo con los músculos del ejercicio: se ve si todavía no hay animación.
-  const ej = ejercicio(id);
-  const cuerpo = `<div class="anim-cuerpo">${ej ? svgCuerpo(zonasRutina([ej]), ej.nombre) : ''}</div>`;
+    ? `<video data-src="${src}" loop muted playsinline preload="none"></video>`
+    : `<img src="${src}" alt="" loading="lazy">`;
+  // Por debajo, el cuerpo con los músculos del ejercicio. Solo se dibuja si falta la animación
+  // (animacionFalta): dibujarlo siempre metía miles de elementos en la lista de ejercicios.
+  const cuerpo = `<div class="anim-cuerpo" data-ej="${esc(id)}"></div>`;
   // Cualquier animación, grande o pequeña, se toca para verla a pantalla completa.
   return grande
     ? `<div class="anim grande" data-accion="ver-anim" data-id="${esc(id)}" data-src="${src}" role="button" aria-label="Ver la animación a pantalla completa">${cuerpo}${medio}<span class="falta-txt">Animación en camino</span><span class="ampliar" aria-hidden="true">${ico('ampliar')}</span></div>`
@@ -108,34 +107,72 @@ window.visualViewport?.addEventListener('resize', ajustarAlto);
 // Solo se reproducen los vídeos que se ven en pantalla. Los que quedan fuera, tapados por otra
 // pantalla (la capa o el visor) o se quitan, se paran y sueltan la memoria. Así el móvil no
 // descodifica decenas de vídeos a la vez y la app no va a tirones.
-const visibles = new WeakSet();
+const visibles = new WeakSet(), cercanos = new WeakSet();
 function tapado(v) {
   const visor = document.getElementById('visor');
   if (visor) return !visor.contains(v);
   const capa = document.getElementById('capa');
   return !!capa && !capa.hidden && !capa.contains(v);
 }
+// El vídeo solo tiene src mientras está cerca de la pantalla. Al alejarse lo suelta: el iPhone solo
+// aguanta unos pocos vídeos cargados a la vez, y al bajar por la lista se acumulaban hasta atascarse.
+function cargarVideo(v) {
+  const src = v.dataset.src;
+  if (!src || v.getAttribute('src') === src) return;
+  v.parentElement?.classList.remove('lista');
+  v.parentElement?.classList.add('cargando');
+  v.preload = 'auto'; v.src = src;
+}
+function soltarVideo(v) {
+  v.pause();
+  v.parentElement?.classList.remove('lista', 'cargando');
+  if (v.hasAttribute('src')) { v.removeAttribute('src'); v.load(); }
+}
 function revisarVideo(v) {
   if (!v.isConnected) return;
-  if (visibles.has(v) && !tapado(v) && !document.hidden) {
-    if (v.paused) { if (v.preload === 'none') v.preload = 'auto'; v.play().catch(() => {}); }
-  } else if (!v.paused) v.pause();
+  if (cercanos.has(v) && !tapado(v)) cargarVideo(v);
+  if (visibles.has(v) && !tapado(v) && !document.hidden) { if (v.paused) v.play().catch(() => {}); }
+  else if (!v.paused) v.pause();
 }
 const revisarTodos = () => document.querySelectorAll('video').forEach(revisarVideo);
-const observadorVista = 'IntersectionObserver' in window ? new IntersectionObserver((entradas) => {
+const hayObservador = 'IntersectionObserver' in window;
+const observadorCerca = hayObservador ? new IntersectionObserver((entradas) => {
+  for (const en of entradas) {
+    if (en.isIntersecting) { cercanos.add(en.target); revisarVideo(en.target); }
+    else { cercanos.delete(en.target); visibles.delete(en.target); soltarVideo(en.target); }
+  }
+}, { rootMargin: '200px 0px', scrollMargin: '200px 0px' }) : null; // scrollMargin: para listas dentro de la capa
+const observadorVista = hayObservador ? new IntersectionObserver((entradas) => {
   for (const en of entradas) { if (en.isIntersecting) visibles.add(en.target); else visibles.delete(en.target); revisarVideo(en.target); }
 }, { threshold: 0.2 }) : null;
-function soltarVideo(v) { v.onerror = null; v.onloadeddata = null; v.pause(); observadorVista?.unobserve(v); v.removeAttribute('src'); v.load(); }
+function observarVideo(v) {
+  if (hayObservador) { observadorCerca.observe(v); observadorVista.observe(v); }
+  else { cercanos.add(v); visibles.add(v); revisarVideo(v); }
+}
+function olvidarVideo(v) { observadorCerca?.unobserve(v); observadorVista?.unobserve(v); soltarVideo(v); }
+// Si la animación no existe o no se puede bajar, se ve el cuerpo con los músculos del ejercicio.
+function animacionFalta(medio) {
+  const caja = medio.closest('.anim'), cuerpo = caja?.querySelector('.anim-cuerpo');
+  if (!cuerpo) return;
+  const ej = ejercicio(cuerpo.dataset.ej);
+  if (ej && !cuerpo.firstChild) cuerpo.innerHTML = svgCuerpo(zonasRutina([ej]), ej.nombre);
+  caja.classList.remove('cargando'); caja.classList.add('sin-anim');
+  medio.remove();
+}
+// Estos avisos no suben por la página: se escuchan en fase de captura.
+document.addEventListener('loadeddata', (ev) => { if (ev.target.tagName === 'VIDEO') { ev.target.parentElement?.classList.remove('cargando'); ev.target.parentElement?.classList.add('lista'); } }, true);
+document.addEventListener('error', (ev) => {
+  const m = ev.target;
+  if (m.matches?.('.anim video, .anim img') && m.hasAttribute('src')) animacionFalta(m);
+}, true);
 new MutationObserver((cambios) => {
   let tocaRevisar = false;
   for (const c of cambios) {
     if (c.type === 'attributes') { tocaRevisar = true; continue; }
     // Un vídeo que solo cambia de sitio (al actualizar la pantalla) sigue en la página: no se suelta.
-    for (const n of c.removedNodes) if (n.nodeType === 1) (n.tagName === 'VIDEO' ? [n] : n.querySelectorAll('video')).forEach((v) => { if (!v.isConnected) soltarVideo(v); });
+    for (const n of c.removedNodes) if (n.nodeType === 1) (n.tagName === 'VIDEO' ? [n] : n.querySelectorAll('video')).forEach((v) => { if (!v.isConnected) olvidarVideo(v); });
     for (const n of c.addedNodes) if (n.nodeType === 1) {
-      (n.tagName === 'VIDEO' ? [n] : n.querySelectorAll('video')).forEach((v) => {
-        if (observadorVista) observadorVista.observe(v); else { visibles.add(v); revisarVideo(v); }
-      });
+      (n.tagName === 'VIDEO' ? [n] : n.querySelectorAll('video')).forEach(observarVideo);
       if (n.id === 'visor') tocaRevisar = true;
     }
     if ([...c.removedNodes].some((n) => n.id === 'visor')) tocaRevisar = true;
@@ -147,13 +184,21 @@ document.addEventListener('visibilitychange', revisarTodos);
 // ---------- Botón «atrás» del móvil ----------
 // Al abrir una pantalla encima (la capa) se añade un paso al historial. Así, el gesto o el botón
 // de atrás del móvil hace lo mismo que la flecha ‹ de la pantalla, en vez de salir de la app.
-let atrasDelMovil = false;
+// La app se encarga del scroll: si no, al volver el navegador te sube al principio de la lista.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+let atrasDelMovil = false, atrasPropio = false;
 function capaAbierta() { const c = document.getElementById('capa'); return c && !c.hidden; }
 new MutationObserver(() => {
   if (capaAbierta()) { if (!history.state?.capa) history.pushState({ capa: 1 }, ''); }
-  else if (!atrasDelMovil && history.state?.capa) history.back();
+  else if (!atrasDelMovil && history.state?.capa) { atrasPropio = true; history.back(); }
 }).observe(document.getElementById('capa'), { attributes: true, attributeFilter: ['hidden'] });
 window.addEventListener('popstate', () => {
+  // Este paso lo quitamos nosotros al cerrar. Si ya se ha abierto otra pantalla, no hay que cerrarla.
+  if (atrasPropio) {
+    atrasPropio = false;
+    if (capaAbierta() && !history.state?.capa) history.pushState({ capa: 1 }, '');
+    return;
+  }
   atrasDelMovil = true;
   try {
     if (document.getElementById('visor')) cerrarVisor();
@@ -172,7 +217,7 @@ window.addEventListener('popstate', () => {
 // En vez de borrar y volver a crear todo el HTML en cada toque, Idiomorph compara lo nuevo con lo que
 // ya hay y cambia solo lo distinto. Así los vídeos no se recargan ni parpadean, el teclado no se
 // cierra y el móvil trabaja mucho menos. El aspecto es el mismo.
-const estadoAnim = (el) => ({ src: el.dataset.src, lista: el.classList.contains('lista'), sin: el.classList.contains('sin-anim') });
+const estadoAnim = (el) => ({ src: el.dataset.src, lista: el.classList.contains('lista'), cargando: el.classList.contains('cargando'), sin: el.classList.contains('sin-anim') });
 function morfar(raiz, html) {
   Idiomorph.morph(raiz, html, {
     morphStyle: 'innerHTML',
@@ -186,11 +231,15 @@ function morfar(raiz, html) {
           const a = estadoAnim(viejo);
           if (a.src === nuevo.dataset.src) {
             if (a.lista) nuevo.classList.add('lista');
-            if (a.sin) { nuevo.classList.add('sin-anim'); nuevo.querySelector('video, img')?.remove(); }
+            if (a.cargando) nuevo.classList.add('cargando');
+            if (a.sin) { nuevo.classList.add('sin-anim'); nuevo.querySelector('video, img')?.remove();
+              nuevo.querySelector('.anim-cuerpo').innerHTML = viejo.querySelector('.anim-cuerpo').innerHTML; }
           }
         }
         return true;
       },
+      // El src de los vídeos lo llevan cargarVideo y soltarVideo, no el HTML de la pantalla.
+      beforeAttributeUpdated: (attr, el) => !(el.tagName === 'VIDEO' && (attr === 'src' || attr === 'preload')),
     },
   });
   revisarTodos(); // un vídeo que cambió de ejercicio vuelve a reproducirse si se ve
@@ -2520,7 +2569,14 @@ document.addEventListener('click', (ev) => {
       abrirCapa(vistaFinEntreno());
     },
 
-    progresion: () => cerrarHoja() || abrirEjercicio(d.id, { volver: b.closest('#capa') && $('[data-accion=cerrar-estadisticas]') ? abrirEstadisticas : (entreno && !$('#capa').hidden ? refrescarEntreno : null) }),
+    progresion: () => {
+      // «Atrás» vuelve a la pantalla desde la que se abrió el ejercicio y al mismo sitio de la lista.
+      const y = $('#capa').scrollTop, volverA = (abrir) => () => { abrir(); $('#capa').scrollTop = y; };
+      const volver = b.closest('#graf-stats') ? volverA(abrirEstadisticas)
+        : b.closest('#capa .ej-musc') ? volverA(() => abrirCapa(vistaMusculo()))
+        : entreno && !$('#capa').hidden ? refrescarEntreno : null;
+      cerrarHoja(); abrirEjercicio(d.id, { volver });
+    },
 
     canjear: () => {
       const c = $('#codigo-pro').value.trim().toUpperCase();
