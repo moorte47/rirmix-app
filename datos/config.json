@@ -1,7 +1,7 @@
 {
   "_comentario": "Opciones de la app. Cambia valores aquí sin tocar el código.",
   "nombreApp": "RIRMix",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "pestanas": [
     {
       "id": "inicio",
@@ -121,10 +121,6 @@
     ]
   },
   "descansoPorDefectoSegundos": 120,
-  "avisoSubirPeso": {
-    "repsDesde": 12,
-    "subirKg": 2.5
-  },
   "animaciones": {
     "_comentario": "De dónde salen las animaciones. Cada ejercicio busca carpeta + ID + '.' + formato (por ejemplo animaciones/sentadilla-barra.mp4). Para cambiar a un pack de pago: copia sus vídeos con el ID de cada ejercicio como nombre y cambia aquí la carpeta (puede ser una URL) y el formato. Si un archivo se llama distinto, ponlo en el campo 'animacion' de ese ejercicio en catalogo.json.",
     "carpeta": "animaciones/",
@@ -162,5 +158,30 @@
   "analisis": {
     "_comentario": "Referencias del motor de análisis (js/analisis.js). Series efectivas por semana para que un músculo salga lleno.",
     "seriesSemanaReferencia": 10
+  },
+  "registro": {
+    "_comentario": "Ejercicios que no se apuntan con kilos normales. corporal: el número es el lastre. asistido: es la ayuda de la máquina. tiempo: segundos en vez de repeticiones.",
+    "corporal": [
+      "dominadas-barra-fija",
+      "dominadas-supinas-barra-fija",
+      "fondos-paralelas",
+      "flexiones-peso-corporal",
+      "fondos-banco",
+      "hiperextensiones-banco",
+      "curl-nordico-peso-corporal",
+      "puente-gluteo-peso-corporal",
+      "crunch-peso-corporal",
+      "elevacion-piernas-barra-fija",
+      "elevacion-rodillas-maquina",
+      "rueda-abdominal"
+    ],
+    "asistido": [
+      "dominadas-asistidas-maquina",
+      "fondos-asistidos-maquina"
+    ],
+    "tiempo": [
+      "plancha-peso-corporal",
+      "plancha-lateral-peso-corporal"
+    ]
   }
 }
