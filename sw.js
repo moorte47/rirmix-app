@@ -1,6 +1,6 @@
 // Guarda los archivos para que la app abra sin conexión.
 // Sube el número de versión cuando cambies archivos para que los móviles se actualicen.
-const CACHE = 'rirmix-v50';
+const CACHE = 'rirmix-v51';
 // Las animaciones van aparte y no se borran al actualizar la app: se bajan la primera vez que
 // abres un ejercicio y luego funcionan sin conexión. Así no van dentro del paquete de la tienda.
 const CACHE_ANIM = 'rirmix-animaciones';
