@@ -17,6 +17,10 @@ DESTINO = RAIZ / 'datos' / 'catalogo.json'
 ORDEN_GRUPOS = ['Pecho', 'Espalda', 'Hombro', 'Bíceps', 'Tríceps', 'Antebrazo',
                 'Pierna', 'Glúteo', 'Gemelo', 'Abdomen']
 
+# Ejercicios que Marcos ha quitado. Ya no salen en ninguna lista, pero se guardan aparte («retirados»)
+# para que los entrenos y rutinas que los usaban sigan enseñando su nombre y sus músculos.
+RETIRADOS = {'press-arnold-mancuernas'}
+
 
 def mayuscula(t):
     t = t.strip()
@@ -60,9 +64,12 @@ def main():
         sys.exit(f'Variantes que no existen en el catálogo: {faltan}')
 
     # Los ejercicios que ya usa alguna rutina o historial no pueden desaparecer.
+    retirados = []
     if DESTINO.exists():
-        antes = {e['id'] for e in json.loads(DESTINO.read_text(encoding='utf-8'))['ejercicios']}
-        perdidos = antes - set(ids)
+        previo = json.loads(DESTINO.read_text(encoding='utf-8'))
+        antes = {e['id']: e for e in previo['ejercicios'] + previo.get('retirados', [])}
+        retirados = [e for i, e in antes.items() if i in RETIRADOS and i not in ids]
+        perdidos = set(antes) - set(ids) - RETIRADOS
         if perdidos:
             sys.exit(f'Estos IDs estaban en la app y ya no están en el catálogo: {sorted(perdidos)}')
 
@@ -72,9 +79,11 @@ def main():
         '_comentario': ('Catálogo de ejercicios. NO lo edites a mano: sale de la plantilla del Excel con '
                         'herramientas/importar_catalogo.py. «animacion» solo aparece si el archivo de la animación no se llama '
                         'como el ID; la carpeta y el formato están en config.json (animaciones). '
-                        '«revisado» pasa a true cuando Marcos revisa el texto.'),
+                        '«revisado» pasa a true cuando Marcos revisa el texto. '
+                        '«retirados»: ya no se pueden elegir, pero los entrenos guardados los siguen usando.'),
         'grupos': [g for g in ORDEN_GRUPOS if any(e['musculo'] == g for e in ejercicios)],
         'ejercicios': ejercicios,
+        'retirados': retirados,
     }
     DESTINO.write_text(json.dumps(salida, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f'{len(ejercicios)} ejercicios escritos en {DESTINO.relative_to(RAIZ)}')

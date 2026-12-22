@@ -27,7 +27,8 @@ const iso = (d) => { const f = new Date(d); return `${f.getFullYear()}-${String(
 const hoy = () => iso(Date.now());
 const num = (v) => Number(String(v ?? '').replace(',', '.')) || 0; // acepta 22,5 y 22.5
 const uid = () => Math.random().toString(36).slice(2, 10);
-const ejercicio = (id) => catalogo.ejercicios.find((e) => e.id === id);
+// También busca en los retirados: ya no se pueden elegir, pero los entrenos guardados los usan.
+const ejercicio = (id) => catalogo.ejercicios.find((e) => e.id === id) || catalogo.retirados?.find((e) => e.id === id);
 // Cómo se apunta cada ejercicio (datos/config.json → registro): con «peso», con el cuerpo («corporal», el número es
 // el lastre), con ayuda de la máquina («asistido», el número es la ayuda) o por «tiempo» (segundos en vez de reps).
 const modoReg = (id) => ['corporal', 'asistido', 'tiempo'].find((m) => config.registro?.[m]?.includes(id)) || 'peso';

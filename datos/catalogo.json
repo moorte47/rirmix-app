@@ -1,5 +1,5 @@
 {
-  "_comentario": "Catálogo de ejercicios. NO lo edites a mano: sale de la plantilla del Excel con herramientas/importar_catalogo.py. «animacion» solo aparece si el archivo de la animación no se llama como el ID; la carpeta y el formato están en config.json (animaciones). «revisado» pasa a true cuando Marcos revisa el texto.",
+  "_comentario": "Catálogo de ejercicios. NO lo edites a mano: sale de la plantilla del Excel con herramientas/importar_catalogo.py. «animacion» solo aparece si el archivo de la animación no se llama como el ID; la carpeta y el formato están en config.json (animaciones). «revisado» pasa a true cuando Marcos revisa el texto. «retirados»: ya no se pueden elegir, pero los entrenos guardados los siguen usando.",
   "grupos": [
     "Pecho",
     "Espalda",
@@ -978,8 +978,7 @@
       "nivel": "Principiante",
       "unilateral": false,
       "variantes": [
-        "press-hombro-maquina",
-        "press-arnold-mancuernas"
+        "press-hombro-maquina"
       ],
       "comoSeHace": "Sentado con respaldo casi vertical, mancuernas a la altura de las orejas y codos algo por delante del cuerpo.\nEmpuja hacia arriba hasta casi estirar los brazos.\nBaja controlando sin arquear la espalda.",
       "anatomia": "Hombro delantero, con ayuda del lateral y del tríceps.",
@@ -1009,31 +1008,6 @@
       ],
       "comoSeHace": "Ajusta el asiento para que las asas queden a la altura de los hombros.\nCon la espalda apoyada, empuja hacia arriba hasta casi estirar los brazos.\nBaja despacio.",
       "anatomia": "Hombro delantero. La forma más sencilla de aprender a empujar hacia arriba.",
-      "genero": [
-        "hombre",
-        "mujer"
-      ],
-      "revisado": false
-    },
-    {
-      "id": "press-arnold-mancuernas",
-      "nombre": "Press Arnold",
-      "material": "Mancuernas",
-      "musculo": "Hombro",
-      "principal": "Deltoides anterior",
-      "musculoPrincipal": "Deltoides anterior",
-      "secundarios": [
-        "Deltoides lateral",
-        "Tríceps"
-      ],
-      "tipo": "Compuesto",
-      "nivel": "Intermedio",
-      "unilateral": false,
-      "variantes": [
-        "press-militar-mancuernas"
-      ],
-      "comoSeHace": "Sentado, empieza con las mancuernas delante de la cara y las palmas mirándote.\nMientras empujas hacia arriba, gira las muñecas hasta que las palmas miren al frente arriba del todo.\nBaja deshaciendo el giro.",
-      "anatomia": "Hombro delantero con más recorrido, y algo más de hombro lateral.",
       "genero": [
         "hombre",
         "mujer"
@@ -2665,6 +2639,33 @@
       ],
       "comoSeHace": "Ponte de lado a la polea a la altura del pecho y sujeta el asa con ambas manos pegada al pecho.\nEstira los brazos al frente sin dejar que el tronco gire hacia la polea.\nAguanta un segundo y vuelve.",
       "anatomia": "Oblicuos y abdomen profundo, para que el tronco no gire.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
+    }
+  ],
+  "retirados": [
+    {
+      "id": "press-arnold-mancuernas",
+      "nombre": "Press Arnold",
+      "material": "Mancuernas",
+      "musculo": "Hombro",
+      "principal": "Deltoides anterior",
+      "musculoPrincipal": "Deltoides anterior",
+      "secundarios": [
+        "Deltoides lateral",
+        "Tríceps"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "press-militar-mancuernas"
+      ],
+      "comoSeHace": "Sentado, empieza con las mancuernas delante de la cara y las palmas mirándote.\nMientras empujas hacia arriba, gira las muñecas hasta que las palmas miren al frente arriba del todo.\nBaja deshaciendo el giro.",
+      "anatomia": "Hombro delantero con más recorrido, y algo más de hombro lateral.",
       "genero": [
         "hombre",
         "mujer"
