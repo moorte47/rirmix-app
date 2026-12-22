@@ -1087,24 +1087,32 @@ let precio = null; // { i, j, r }
 function hojaPrecio() {
   const e = entreno.ejercicios[precio.i], p = calcularPrecio(e, precio.j);
   if (!p) return cerrarHoja();
-  precio.r ??= p.o.rir > 3 ? 3 : p.o.rir;
-  const x = p.opciones[precio.r], tope = Math.max(...p.opciones.flatMap((q) => q.series), 1);
-  const barrasP = (series, titulo, clase) => `<div class="precio-lado ${clase}"><div class="precio-barras">${series.map((v, k) => `<div><b>${Math.round(v)}</b><i class="${k ? '' : 'ya'}" style="height:${Math.round((v / tope) * 84)}px"></i></div>`).join('')}</div><span>${titulo}</span></div>`;
-  const signo = (v) => { const n = Math.round(v * 10) / 10; return n > 0 ? `+${kg(n)}` : n < 0 ? `−${kg(-n)}` : '0'; };
-  const consejo = !p.quedan ? (x.r < p.base ? 'Es tu última serie de este ejercicio: apretar aquí no le quita reps a ninguna otra.' : 'Es tu última serie de este ejercicio. Si algún día quieres apretar, es el mejor momento.')
-    : x.r === p.base ? 'Es tu objetivo: buen equilibrio entre apretar y llegar entero a las siguientes.'
-    : x.r > p.base ? 'Haces menos ahora y guardas fuerzas para las que quedan.'
-    : x.total <= 0.7 ? 'Casi no compensa: lo que ganas ahora lo pierdes después. Guárdalo para la última serie.'
-    : 'Sales ganando alguna rep, a cambio de acabar más cansado para el resto del entreno.';
-  abrirHoja(`<p class="rueda-titulo">El precio de la última rep</p>
-    <p class="tenue" style="text-align:center;margin:0">${kg(p.o.peso)} kg · ¿hasta dónde llevas esta serie?</p>
-    <div class="rir-chips precio-ops">${[0, 1, 2, 3].map((n) => `<button class="rir-op ${n === precio.r ? zonaRIR(n).clase : 'apagado'}" data-accion="precio-rir" data-n="${n}" aria-pressed="${n === precio.r}">${n ? `RIR ${n}` : 'Fallo'}</button>`).join('')}</div>
-    <div class="precio-comp">${barrasP(x.series, x.r ? `Con RIR ${x.r}` : 'Al fallo', 'tu')}${x.r !== p.base ? barrasP(p.ref, `Con RIR ${p.base}`, 'ref') : ''}</div>
-    <div class="precio-cifras"><div><b>${signo(x.ahora)}</b><span>reps ahora</span></div><div><b>${signo(x.despues)}</b><span>reps después</span></div><div><b>${signo(x.total)}</b><span>balance</span></div></div>
-    <p style="text-align:center;margin:0">${consejo}</p>
-    ${x.r === 0 && !fallarSeguro(e.id) ? '<p class="tenue" style="text-align:center;margin:0">Aquí llegar al fallo sin topes o sin alguien que te ayude puede ser peligroso.</p>' : ''}
-    <p class="tenue" style="text-align:center;margin:0;font-size:12px">${p.m.n ? `Calculado con ${plural(p.m.n, 'serie tuya', 'series tuyas')} y la media de un estudio.` : 'Aún uso la media de un estudio con press de banca. Se irá ajustando a ti.'} Margen: ±1 rep por serie.</p>
-    <button class="principal ancho" data-accion="precio-elegir">${x.r ? `Voy a RIR ${x.r}` : 'Voy al fallo'}</button>`);
+  // Se abre en «Fallo», que es lo que pregunta el botón, salvo que ya hubieras elegido otra cosa.
+  precio.r ??= e.series[precio.j].meta ?? 0;
+  const x = p.opciones[precio.r], esPlan = x.r === p.base, ref = p.ref.map(Math.round);
+  // Se redondea lo acumulado, no cada serie: así una pérdida de media rep por serie no desaparece y las filas suman el total.
+  let suma = 0, antes = 0;
+  const dif = x.series.map((v, k) => { suma += v - p.ref[k]; const d = Math.round(suma) - antes; antes += d; return d || 0; });
+  const tu = ref.map((v, k) => Math.max(0, v + dif[k])), total = antes, pierdes = dif[0] - total, tope = Math.max(ref[0] + p.base, 1), signo = (v) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : '=');
+  const nums = e.series.map((y, k) => ({ y, k })).filter(({ y }) => !y.calentamiento), numero = (k) => nums.findIndex((z) => z.k === k) + 1;
+  const orden = [precio.j, ...nums.filter(({ y, k }) => k > precio.j && !y.hecha).map(({ k }) => k)];
+  const filas = tu.map((v, k) => `<div class="precio-fila ${k ? '' : 'ahora'}"><span>${k ? `Serie ${numero(orden[k])}` : 'Ahora'}</span>
+      <div class="precio-pista"><i style="transform:scaleX(${(v / tope).toFixed(3)})"></i>${esPlan ? '' : `<u style="left:${((ref[k] / tope) * 100).toFixed(1)}%"></u>`}</div>
+      <b>${v}</b><em class="${dif[k] > 0 ? 'mas' : dif[k] < 0 ? 'menos' : ''}">${esPlan ? '' : signo(dif[k])}</em></div>`).join('');
+  const [titular, detalle] = esPlan ? ['Tu plan de hoy', 'Aprietas y llegas entero a las siguientes.']
+    : !p.quedan ? (x.r < p.base ? [`${signo(total)} ${Math.abs(total) === 1 ? 'rep' : 'reps'} gratis`, 'Es tu última serie: aquí no le quitas nada a ninguna otra.'] : ['Te guardas reps', 'Es tu última serie. Si quieres apretar, es el momento.'])
+    : x.r > p.base ? [total > 0 ? `${signo(total)} ${total === 1 ? 'rep' : 'reps'} en total` : 'Más suave', 'Haces menos ahora y llegas más fresco a las siguientes.']
+    : [total <= 0 ? 'No compensa' : x.total <= 0.7 ? 'Casi no compensa' : `${signo(total)} ${total === 1 ? 'rep' : 'reps'} en total`,
+      `Ganas ${plural(dif[0], 'rep', 'reps')} ahora ${pierdes > 0 ? `y pierdes ${pierdes} después` : 'y acabas más cansado'}.`];
+  const html = `<div class="precio-cab"><h2>El precio de la última rep</h2><p>${esc(ejercicio(e.id).nombre)} · ${kg(p.o.peso)} kg</p></div>
+    <div class="segmentos precio-ops">${[0, 1, 2, 3].map((n) => `<button class="${n === precio.r ? 'activo' : ''}" data-accion="precio-rir" data-n="${n}" aria-pressed="${n === precio.r}">${n ? `RIR ${n}` : 'Fallo'}</button>`).join('')}</div>
+    <div class="precio-filas"><p class="precio-ley"><span>Reps por serie</span><span class="${esPlan ? 'oculto' : ''}"><u></u>Tu plan (RIR ${p.base})</span></p>${filas}</div>
+    <div class="precio-veredicto"><b>${titular}</b><p>${detalle}</p>${x.r === 0 && !fallarSeguro(e.id) ? '<p class="precio-ojo">Solo con topes o alguien que te ayude.</p>' : ''}</div>
+    <button class="principal ancho" data-accion="precio-elegir">${x.r ? `Voy a RIR ${x.r}` : 'Voy al fallo'}</button>
+    <p class="precio-pie">${p.m.n ? 'Estimado con tus series y un estudio' : 'Estimado con un estudio; se irá ajustando a ti'} · ±1 rep por serie</p>`;
+  // Al cambiar de opción se actualiza la hoja abierta: las barras se deslizan en vez de volver a salir todo.
+  const abierta = $('#hoja .precio-hoja');
+  if (abierta) morfar(abierta, html); else abrirHoja(`<div class="precio-hoja">${html}</div>`);
 }
 
 // Al acabar todas las series de un ejercicio, si toca subir, lo adelanta para el próximo día.
