@@ -988,8 +988,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "remo-multipower",
@@ -1012,6 +1011,34 @@
       ],
       "comoSeHace": "Inclina el torso con la espalda recta y las rodillas algo flexionadas.\nTira de la barra hacia el ombligo llevando los codos hacia atrás.\nBaja despacio hasta estirar los brazos sin mover el torso.",
       "anatomia": "Dorsal y centro de la espalda. La guía te quita el equilibrio y te centras en tirar.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "remo-banco-inclinado-mancuernas",
+      "nombre": "Remo con mancuernas en banco inclinado",
+      "material": "Mancuernas",
+      "musculo": "Espalda",
+      "principal": "Dorsal y zona media (tirón horizontal)",
+      "musculoPrincipal": "Dorsal ancho, trapecio medio, romboides",
+      "secundarios": [
+        "Deltoides posterior",
+        "Bíceps"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "remo-mancuerna",
+        "remo-pecho-apoyado-maquina",
+        "remo-t-barra"
+      ],
+      "comoSeHace": "Túmbate boca abajo en un banco inclinado con el pecho apoyado y una mancuerna en cada mano.\nTira de las mancuernas llevando los codos hacia la cadera, sin despegar el pecho.\nBaja despacio hasta estirar los brazos del todo.",
+      "anatomia": "Dorsal y centro de la espalda. Con el pecho apoyado la zona lumbar descansa.",
       "genero": [
         "hombre",
         "mujer"
@@ -1381,6 +1408,33 @@
       ],
       "comoSeHace": "Siéntate con la espalda apoyada y la barra delante de la cara.\nBaja la barra hasta la altura de la barbilla con los codos debajo de las manos.\nEmpuja recto hacia arriba hasta casi estirar los brazos.",
       "anatomia": "Hombro anterior y lateral. El tríceps ayuda a estirar el codo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
+    },
+    {
+      "id": "pajaros-banco-inclinado-mancuernas",
+      "nombre": "Pájaros en banco inclinado",
+      "material": "Mancuernas",
+      "musculo": "Hombro",
+      "principal": "Deltoides posterior",
+      "musculoPrincipal": "Deltoides posterior",
+      "secundarios": [
+        "Trapecio medio",
+        "Romboides"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "pajaros-mancuernas",
+        "peck-deck-inverso-maquina",
+        "cruce-inverso-polea"
+      ],
+      "comoSeHace": "Túmbate boca abajo en un banco inclinado con el pecho apoyado y los brazos colgando.\nAbre los brazos hacia los lados, casi rectos, hasta la altura de los hombros.\nBaja despacio sin dejar caer las mancuernas.",
+      "anatomia": "Parte de atrás del hombro. Con el pecho apoyado no puedes usar impulso.",
       "genero": [
         "hombre",
         "mujer"
