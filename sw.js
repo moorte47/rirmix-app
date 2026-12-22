@@ -5,7 +5,7 @@ const CACHE = 'rirmix-v50';
 // abres un ejercicio y luego funcionan sin conexión. Así no van dentro del paquete de la tienda.
 const CACHE_ANIM = 'rirmix-animaciones';
 const ARCHIVOS = [
-  './', 'index.html', 'manifest.webmanifest', 'css/styles.css', 'js/app.js', 'js/cuerpo.js', 'js/analisis.js',
+  './', 'index.html', 'manifest.webmanifest', 'css/styles.css', 'js/app.js', 'js/cuerpo.js', 'js/analisis.js', 'js/vendor/idiomorph.esm.js',
   'datos/config.json', 'datos/catalogo.json', 'datos/rutinas.json', 'datos/textos.json',
   'iconos/logo.svg', 'fuentes/bebas-neue.woff2', 'iconos/icon-192.png', 'iconos/icon-512.png'
 ];
