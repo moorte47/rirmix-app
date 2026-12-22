@@ -4,6 +4,7 @@
 
 import { svgCuerpo, svgCalor, zonasRutina, zonasEjercicio, gruposRutina } from './cuerpo.js';
 import { crearAnalisis, fuerzaReal, diasEntre } from './analisis.js';
+import { leerCSV, emparejar } from './importar.js';
 import { Idiomorph } from './vendor/idiomorph.esm.js';
 let A; // motor de análisis (se crea al cargar la configuración)
 
@@ -343,6 +344,12 @@ function vistaBienvenida() {
       <button class="principal ancho" data-accion="bienvenida-siguiente">Empezar</button></div>`;
   }
   const p = preguntas[pasoBienvenida - 1];
+  if (p.tipo === 'nombre') {
+    return `<p class="tenue">Paso ${pasoBienvenida} de ${preguntas.length}</p><h1>${esc(p.texto)}</h1>
+      <label class="campo">Tu nombre<input id="resp-nombre" autocomplete="given-name" maxlength="40" value="${esc(respuestas.nombre ?? '')}"></label>
+      <button class="principal ancho" data-accion="bienvenida-nombre">Siguiente</button>
+      <p class="tenue" style="margin-top:10px">No hace falta correo ni contraseña. Tus datos se quedan en este móvil.</p>`;
+  }
   if (p.tipo === 'cuenta') {
     return `<p class="tenue">Paso ${pasoBienvenida} de ${preguntas.length}</p><h1>${esc(p.texto)}</h1>
       ${camposCuenta(respuestas)}
@@ -368,28 +375,67 @@ function leerCuenta() {
   const nombre = $('#c-nombre').value.trim();
   const usuario = $('#c-usuario').value.trim().replace(/^@/, '').toLowerCase();
   const correo = $('#c-correo').value.trim().toLowerCase();
-  if (nombre.length < 2) return { error: 'Escribe tu nombre.' };
-  if (!/^[a-z0-9._]{3,20}$/.test(usuario)) return { error: 'El usuario debe tener de 3 a 20 letras, números, puntos o guiones bajos, sin espacios.' };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) return { error: 'Revisa el correo electrónico.' };
+  if (usuario && !/^[a-z0-9._]{3,20}$/.test(usuario)) return { error: 'El usuario debe tener de 3 a 20 letras, números, puntos o guiones bajos, sin espacios.' };
+  if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) return { error: 'Revisa el correo electrónico.' };
   return { nombre, usuario, correo };
 }
 function avanzarBienvenida() {
   pasoBienvenida++;
   if (pasoBienvenida > config.preguntasBienvenida.length) {
-    estado.perfil = { ...respuestas, creado: hoy() };
+    estado.perfil = { ...respuestas, creado: estado.perfil?.creado || hoy() };
+    // Quien empieza de cero aprende el RIR con palabras; luego la app le propone pasar a números.
+    if (!estado.historial.length) estado.rirPalabras = /empiezo/i.test(respuestas.experiencia || '');
     guardar(); cerrarCapa();
   } else abrirCapa(vistaBienvenida());
 }
 
 // ---------- Inicio ----------
 // Fila de la semana (L-D) con un punto rojo en los días entrenados, y la racha de semanas cumpliendo el objetivo.
+// Tus rutinas, de la que hace más que no haces a la más reciente.
+const rutinasPorTocar = () => {
+  const ultima = (r) => [...estado.historial].reverse().find((h) => h.nombre === r.nombre || h.combina?.includes(r.nombre))?.fecha || '';
+  return (estado.rutinasLibres || []).filter((r) => r.ejercicios.length).sort((a, b) => ultima(a).localeCompare(ultima(b)));
+};
+// La semana flexible: si ya no te caben los entrenos que faltan, propone juntar lo importante de los pendientes.
+function planCombinado(faltan) {
+  const rs = rutinasPorTocar().slice(0, Math.min(3, faltan));
+  if (rs.length < 2) return null;
+  const porRutina = rs.length > 2 ? 2 : 3, si = [], no = [];
+  for (const r of rs) {
+    const zonas = new Set(); let n = 0;
+    // Los primeros de la rutina son los que más te importan; cada uno tiene que aportar algún músculo principal nuevo.
+    for (const id of r.ejercicios) {
+      const ej = ejercicio(id); if (!ej) continue;
+      const zs = [...zonasEjercicio(ej).principales];
+      if (n < porRutina && zs.some((z) => !zonas.has(z)) && !si.includes(id)) { si.push(id); zs.forEach((z) => zonas.add(z)); n++; } else if (!si.includes(id)) no.push(id);
+    }
+  }
+  return { rs, si, no };
+}
+function semanaFlexible(objetivo, hechos) {
+  if (entreno || !objetivo) return '';
+  const hechoHoy = estado.historial.some((h) => h.fecha === hoy()), dia = (new Date(`${hoy()}T12:00`).getDay() + 6) % 7; // lunes = 0
+  const dias = 7 - dia - (hechoHoy ? 1 : 0), faltan = objetivo - hechos;
+  if (dias < 1 || faltan <= dias || faltan < 2 || !planCombinado(faltan)) return '';
+  return `<button class="tarjeta fila tocable ancho" data-accion="semana-flexible" data-n="${faltan}"><span class="crece"><b>Te faltan ${faltan} entrenos y ${dias === 1 ? 'queda 1 día' : `quedan ${dias} días`}</b><br><span class="tenue">Junta lo importante en uno</span></span><span>›</span></button>`;
+}
+function hojaSemana(faltan) {
+  const p = planCombinado(faltan), nom = (ids) => ids.map((id) => esc(ejercicio(id).nombre)).join(', ');
+  abrirHoja(`<p class="rueda-titulo">Un entreno en vez de ${p.rs.length}</p>
+    <p class="tenue" style="text-align:center;margin:0">${p.rs.map((r) => esc(r.nombre)).join(' + ')}</p>
+    <p><b>Haces (${p.si.length}):</b> ${nom(p.si)}.</p>${p.no.length ? `<p class="tenue"><b>Se quedan fuera (${p.no.length}):</b> ${nom(p.no)}. Vuelven la semana que viene.</p>` : ''}
+    <button class="principal ancho" data-accion="empezar-combinado" data-n="${faltan}">Empezar</button><button class="ancho" data-accion="cerrar-hoja">Ahora no</button>`);
+}
+function avisoVuelta() {
+  const v = vueltaDe(estado.historial.at(-1)?.fecha);
+  return v && !entreno ? `<div class="tarjeta"><h3>${T('De vuelta', '¡Qué bien verte otra vez!')}</h3><p class="tenue" style="margin:0">Llevas ${v.dias} días sin entrenar. Hoy te propongo un ${Math.round((1 - v.factor) * 100)} % menos de peso: lo que tenías suele volver mucho más rápido de lo que costó.</p></div>` : '';
+}
 // «Hoy toca»: la rutina que hace más que no haces (o una que nunca has hecho), lista para empezar.
 function hoyToca() {
   if (entreno) return ''; // ya sale el aviso de «Entreno en curso» arriba
-  const rutinas = (estado.rutinasLibres || []).filter((r) => r.ejercicios.length);
-  if (!rutinas.length) return '';
-  const ultima = (r) => [...estado.historial].reverse().find((h) => h.nombre === r.nombre)?.fecha || '';
-  const r = [...rutinas].sort((a, b) => ultima(a).localeCompare(ultima(b)))[0];
+  const r = rutinasPorTocar()[0];
+  if (!r) return '';
+  const ultima = (x) => [...estado.historial].reverse().find((h) => h.nombre === x.nombre || h.combina?.includes(x.nombre))?.fecha || '';
   const f = ultima(r), dias = f ? Math.round((Date.parse(hoy()) - Date.parse(f)) / 864e5) : null;
   const hace = dias == null ? 'nunca la has hecho' : dias === 0 ? 'la hiciste hoy' : dias === 1 ? 'última vez ayer' : `última vez hace ${dias} días`;
   return `<div class="tarjeta hoy-toca"><p class="hoy-pre">Hoy toca</p><div class="fila"><div class="crece"><h2>${esc(r.nombre)}</h2>
@@ -398,11 +444,10 @@ function hoyToca() {
 }
 // Semanas seguidas cumpliendo el objetivo (la actual cuenta si ya está cumplida).
 function rachaSemanas() {
-  const objetivo = Number(estado.perfil?.diasSemana) || 0;
-  if (!objetivo) return 0;
+  if (!Number(estado.perfil?.diasSemana)) return 0;
   const porSemana = {};
   for (const h of estado.historial) { const l = lunesDe(h.fecha); (porSemana[l] = porSemana[l] || new Set()).add(h.fecha); }
-  const cumple = (l) => (porSemana[l]?.size || 0) >= objetivo;
+  const cumple = (l) => (porSemana[l]?.size || 0) >= objetivoSemana(l);
   const lunes = lunesDe(hoy()), d = new Date(`${lunes}T12:00`);
   if (!cumple(lunes)) d.setDate(d.getDate() - 7); // la semana actual aún no ha terminado
   let racha = 0;
@@ -445,19 +490,22 @@ function semanaInicio() {
     const f = iso(d);
     return `<div class="dia${dias.has(f) ? ' hecho' : ''}${f === hoy() ? ' hoy' : ''}"><span>${letra}</span><b>${d.getDate()}</b><i></i></div>`;
   }).join('');
-  const objetivo = Number(estado.perfil?.diasSemana) || 0;
+  const objetivo = objetivoSemana(lunes), modoM = mantenerEn(hoy());
   const racha = rachaSemanas();
   const hechos = [...dias].filter((f) => f >= lunes).length;
   return `<div class="tarjeta semana-inicio">
     <div class="fila"><h3 class="crece">Esta semana</h3>${objetivo ? `<span class="tenue">${hechos} de ${objetivo}</span>` : ''}</div>
     <div class="semana-dias">${fila}</div>
     ${racha ? `<p class="racha">${ico('fuego')} ${racha === 1 ? '1 semana' : `${racha} semanas`} cumpliendo tu objetivo</p>` : ''}
-  </div>`;
+    ${modoM ? `<div class="fila modo-m"><span class="crece"><b>Modo mantener</b> hasta el ${fechaCorta(modoM.hasta)}</span><button class="mini" data-accion="fin-mantener">Salir</button></div>`
+      : estado.historial.length ? '<button class="enlace-mini" data-accion="mantener">¿Semanas complicadas? Modo mantener</button>' : ''}
+  </div>${semanaFlexible(objetivo, hechos)}`;
 }
 function vistaInicio() {
   const ultimos = estado.historial.map((h, i) => [h, i]).reverse().slice(0, 5);
   const ejerciciosHechos = [...new Set(estado.historial.flatMap((h) => h.ejercicios.map((e) => e.id)))];
   return `<h1>Hola${estado.perfil?.nombre ? `, ${esc(estado.perfil.nombre.split(' ')[0])}` : ''}</h1>
+    ${avisoVuelta()}
     ${hoyToca()}
     ${entreno ? '' : `<button class="tarjeta entreno-vacio" data-accion="entreno-vacio">
       <span class="vacio-mas">＋</span><span class="crece"><b>Empezar entrenamiento vacío</b><small>Sin rutina: añade los ejercicios que quieras sobre la marcha</small></span><span class="flecha">›</span></button>`}
@@ -502,7 +550,7 @@ function vistaDetalle() {
         <table class="series historial"><tr><th>Serie</th><th>${COLUMNA_PESO[modo]}</th><th>${modo === 'tiempo' ? 'Seg' : 'Reps'}</th><th>RIR</th>${ed ? '<th></th>' : ''}</tr>
         ${e.series.map((x, j) => (ed
           ? `<tr><td>${j + 1}</td>${['peso', 'reps', 'rir'].map((c) => `<td><input inputmode="decimal" data-det="${c}" data-k="${k}" data-j="${j}" value="${vacio(x[c]) ? '' : esc(String(x[c]).replace('.', ','))}" aria-label="${{ peso: 'Peso', reps: 'Repeticiones', rir: 'RIR' }[c]}"></td>`).join('')}<td><button class="icono-btn" data-accion="det-quitar" data-k="${k}" data-j="${j}" aria-label="Quitar serie">✕</button></td></tr>`
-          : `<tr><td>${j + 1}</td><td>${kg(num(x.peso))}</td><td>${num(x.reps)}</td><td class="${zonaRIR(x.rir) ? `rir-celda ${zonaRIR(x.rir).clase}` : ''}">${vacio(x.rir) ? '—' : num(x.rir)}</td></tr>`)).join('')}</table></div>`; }).join('')}
+          : `<tr><td>${j + 1}</td><td>${kg(num(x.peso))}</td><td>${num(x.reps)}</td><td class="${zonaRIR(x.rir) ? `rir-celda ${zonaRIR(x.rir).clase}` : ''}">${rirTxt(x)}</td></tr>`)).join('')}</table></div>`; }).join('')}
     ${ed ? `<p id="error" class="tenue" style="color:var(--ambar)"></p><button class="principal ancho" data-accion="guardar-edicion">Guardar cambios</button>`
       : `<button class="ancho" data-accion="editar-entreno">Corregir este entreno</button><button class="ancho peligro" style="margin-top:10px" data-accion="borrar-entreno">Borrar entreno</button>`}`;
 }
@@ -528,28 +576,69 @@ function leerCopia(texto) {
   const cero = (v) => Math.max(0, num(v)), idBien = (v) => (/^[\w-]{1,60}$/.test(v) ? v : uid());
   const historial = e.historial.filter((h) => /^\d{4}-\d{2}-\d{2}$/.test(h?.fecha) && Array.isArray(h.ejercicios)).map((h) => ({
     fecha: h.fecha, nombre: String(h.nombre || 'Entreno').slice(0, 60), duracionMin: cero(h.duracionMin), duracionSeg: cero(h.duracionSeg),
-    ...(h.valoracion ? { valoracion: String(h.valoracion) } : {}),
+    ...(h.valoracion ? { valoracion: String(h.valoracion) } : {}), ...(Array.isArray(h.combina) ? { combina: h.combina.map(String) } : {}),
     ejercicios: h.ejercicios.filter((x) => /^[\w-]{1,80}$/.test(x?.id) && Array.isArray(x.series)).map((x) => ({ id: x.id,
-      series: x.series.map((s) => ({ peso: cero(s.peso), reps: cero(s.reps), rir: vacio(s.rir) ? null : cero(s.rir), ...(s.t ? { t: Number(s.t) || undefined } : {}) })) })),
+      series: x.series.map((s) => ({ peso: cero(s.peso), reps: cero(s.reps), rir: vacio(s.rir) ? null : cero(s.rir), ...(Number(s.t) ? { t: Number(s.t) } : {}), ...(s.aprox ? { aprox: true } : {}) })) })),
   }));
   const perfil = e.perfil && typeof e.perfil === 'object' ? { ...e.perfil } : null;
   if (perfil?.foto && !/^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(perfil.foto)) delete perfil.foto;
-  return { perfil, pro: !!e.pro, sinLimites: !!e.sinLimites, sinSonido: !!e.sinSonido, huboRecord: !!e.huboRecord, historial,
+  return { perfil, pro: !!e.pro, sinLimites: !!e.sinLimites, sinSonido: !!e.sinSonido, rirPalabras: !!e.rirPalabras, sinApuesta: !!e.sinApuesta, huboRecord: !!e.huboRecord, historial,
     rutinasLibres: (Array.isArray(e.rutinasLibres) ? e.rutinasLibres : []).map((r) => ({ id: idBien(r.id), nombre: String(r.nombre || 'Rutina').slice(0, 60), ejercicios: (r.ejercicios || []).filter((id) => ejercicio(id)) })),
     logros: Object.fromEntries(Object.entries(e.logros || {}).filter(([k]) => LOGROS.some((l) => l.id === k))),
     descansos: Object.fromEntries(Object.entries(e.descansos || {}).filter(([id]) => ejercicio(id)).map(([id, v]) => [id, cero(v)])),
     notasEj: Object.fromEntries(Object.entries(e.notasEj || {}).filter(([id]) => ejercicio(id)).map(([id, v]) => [id, String(v).slice(0, 200)])),
     precisionRIR: (Array.isArray(e.precisionRIR) ? e.precisionRIR : []).map((x) => ({ fecha: String(x.fecha), id: String(x.id), dicho: num(x.dicho), real: num(x.real), peso: num(x.peso), ...(x.v === 2 ? { v: 2 } : {}) })),
-    ...(e.planGuiado && rutinaGuiada(e.planGuiado.rutinaId) ? { planGuiado: e.planGuiado } : {}), informeVisto: String(e.informeVisto || '') };
+    ...(e.planGuiado && rutinaGuiada(e.planGuiado.rutinaId) ? { planGuiado: e.planGuiado } : {}), informeVisto: String(e.informeVisto || ''),
+    mantener: (Array.isArray(e.mantener) ? e.mantener : []).filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(p?.desde) && /^\d{4}-\d{2}-\d{2}$/.test(p?.hasta)).map(({ desde, hasta }) => ({ desde, hasta })) };
 }
-let copiaLeida = null;
+let copiaLeida = null, importe = null; // importe: { entrenos, mapa: { nombre: id | '' }, unidad }
+function vistaImportar() {
+  const { entrenos, mapa, unidad } = importe, nombres = Object.keys(mapa), listos = nombres.filter((n) => mapa[n]).length;
+  const opciones = [...catalogo.ejercicios].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  const fila = (n) => `<label class="campo">${esc(n)}<select data-importa="${esc(n)}"><option value="">No traer</option>${opciones.map((e) => `<option value="${e.id}" ${mapa[n] === e.id ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select></label>`;
+  const dudas = importe.orden.filter((n) => !importe.inicial[n]), claros = importe.orden.filter((n) => importe.inicial[n]);
+  return `${cabecera('Traer mis entrenos')}
+    <p class="tenue">He encontrado <b>${plural(entrenos.length, 'entreno', 'entrenos')}</b> y ${plural(nombres.length, 'ejercicio', 'ejercicios')}. ${listos} ya tienen pareja en RIRMix.</p>
+    ${unidad === 'duda' ? `<label class="campo">¿En qué unidad están los pesos?<select id="importa-unidad"><option value="kg">Kilos</option><option value="lb">Libras</option></select></label>` : ''}
+    ${dudas.length ? `<div class="tarjeta"><h3>Sin pareja clara</h3><p class="tenue">Elige el que corresponda o déjalos fuera.</p>${dudas.map(fila).join('')}</div>` : ''}
+    ${claros.length ? `<details class="tarjeta"><summary>Revisar los ${claros.length} que he emparejado</summary>${claros.map(fila).join('')}</details>` : ''}
+    <button class="principal ancho" data-accion="importar">Traer entrenos</button>
+    <p class="tenue nota">Se suman a los que ya tienes. Si un entreno ya estaba, no se repite.</p>`;
+}
+function importar() {
+  const f = $('#importa-unidad')?.value === 'lb' || importe.unidad === 'lb' ? 0.45359237 : 1;
+  document.querySelectorAll('[data-importa]').forEach((x) => { importe.mapa[x.dataset.importa] = x.value; });
+  const ya = new Set(estado.historial.map((h) => `${h.fecha}|${h.nombre}`));
+  let nuevos = 0, series = 0;
+  for (const w of importe.entrenos) {
+    if (ya.has(`${w.fecha}|${w.nombre}`)) continue;
+    const ejercicios = [];
+    for (const e of w.ejercicios) {
+      const id = importe.mapa[e.nombre]; if (!id) continue;
+      const tiempo = modoReg(id) === 'tiempo';
+      const ss = e.series.map((x) => ({ peso: Math.round(x.peso * f * 100) / 100, reps: tiempo ? x.segundos || 0 : x.reps, rir: x.rir })).filter((x) => x.reps > 0);
+      if (!ss.length) continue;
+      const mismo = ejercicios.find((x) => x.id === id);
+      if (mismo) mismo.series.push(...ss); else ejercicios.push({ id, series: ss });
+      series += ss.length;
+    }
+    if (!ejercicios.length) continue;
+    estado.historial.push({ fecha: w.fecha, nombre: w.nombre, duracionMin: w.minutos, duracionSeg: w.minutos * 60, ejercicios, importado: true }); nuevos++;
+  }
+  estado.historial.sort((a, b) => a.fecha.localeCompare(b.fecha));
+  logrosNuevos(); guardar(); importe = null; pestanaActual = 'inicio'; cerrarCapa();
+  abrirHoja(`<p class="rueda-titulo">${nuevos ? '¡Listo!' : 'Nada nuevo que traer'}</p><p class="tenue" style="text-align:center">${nuevos ? `Has traído ${plural(nuevos, 'entreno', 'entrenos')} con ${plural(series, 'serie', 'series')}.` : 'Esos entrenos ya estaban, o no has elegido pareja para sus ejercicios.'}</p>
+    ${nuevos ? '<button class="principal ancho" data-accion="ver-tras-importar">Ver mi análisis</button>' : ''}<button class="ancho" data-accion="cerrar-hoja">Cerrar</button>`);
+}
 function tarjetaCopia() {
   const n = entrenosSinCopia();
   return `<h2 id="copia">Copia de seguridad</h2><div class="tarjeta">
     <p class="tenue">Tus entrenos solo están en este móvil. Guarda una copia de vez en cuando y, si cambias de móvil, recupérala aquí.</p>
     <p>${estado.copia ? `Última copia: <b>${fechaCorta(estado.copia.fecha)}</b>${n > 0 ? ` · ${plural(n, 'entreno nuevo', 'entrenos nuevos')} sin guardar` : ' · al día ✓'}` : 'Aún no has hecho ninguna copia.'}</p>
     <button class="ancho${n > 0 ? ' principal' : ''}" data-accion="descargar-copia">Guardar copia</button>
-    <label class="boton ancho" style="display:block;text-align:center;margin-top:10px;box-sizing:border-box">Recuperar una copia<input type="file" id="archivo-copia" accept=".json,application/json" hidden></label></div>`;
+    <label class="boton ancho" style="display:block;text-align:center;margin-top:10px;box-sizing:border-box">Recuperar una copia<input type="file" id="archivo-copia" accept=".json,application/json" hidden></label></div>
+    <div class="tarjeta"><h3>¿Vienes de Hevy o Strong?</h3><p class="tenue">En esa app, exporta tus entrenos a un archivo CSV y ábrelo aquí. Verás tu historial y tu análisis desde el primer día.</p>
+      <label class="boton ancho" style="display:block;text-align:center;box-sizing:border-box">Traer mis entrenos<input type="file" id="archivo-csv" accept=".csv,text/csv" hidden></label></div>`;
 }
 
 // ---------- Tarjetas verticales de rutina ----------
@@ -811,13 +900,13 @@ function vistaAsistente(segGenero) {
       <button class="principal ancho" data-accion="asis-atras" ${diaListo(a.elecciones, s) ? '' : 'disabled'}>Listo</button>`;
   }
   // Paso 3: todos los días de la rutina.
-  const listos = r.sesiones.filter((s) => diaListo(a.elecciones, s)).length;
+  const listos = r.sesiones.filter((s) => diaListo(a.elecciones, s)).length, escrita = r.sesiones.every((s) => s.pasos.length);
   return `<div class="cabeza-pestana"><button class="icono-btn" data-accion="asis-atras" aria-label="Atrás">‹</button><div class="crece"><h1>${esc(r.nombre)}</h1><p class="tenue">Paso 3 de 3 · entra en cada día y elige tus ejercicios</p></div>${cancelar}</div>${progreso}
     ${r.sesiones.map((s) => { const ok = diaListo(a.elecciones, s);
       return `<div class="tarjeta fila asis-dia-fila${ok ? ' listo' : ''}" data-accion="asis-abrir-dia" data-s="${s.id}" role="button">
         <div class="crece"><h3>${esc(s.nombre)}</h3><p class="tenue">${s.pasos.length ? (ok ? s.pasos.map((p, k) => esc(ejercicio(eleccionDe(a.elecciones, s, k))?.nombre || '')).join(' · ') : `${plural(s.pasos.length, 'paso', 'pasos')} por elegir`) : 'Pendiente de escribir'}</p></div>
         <span class="asis-estado">${ok ? '✓' : '›'}</span></div>`; }).join('')}
-    <button class="principal ancho" data-accion="asis-guardar" ${listos === r.sesiones.length ? '' : 'disabled'}>${listos === r.sesiones.length ? 'Guardar mi plan' : `Falta${r.sesiones.length - listos === 1 ? '' : 'n'} ${plural(r.sesiones.length - listos, 'día', 'días')} por elegir`}</button>`;
+    <button class="principal ancho" data-accion="asis-guardar" ${listos === r.sesiones.length && escrita ? '' : 'disabled'}>${!escrita ? 'Esta rutina aún no está terminada' : listos === r.sesiones.length ? 'Guardar mi plan' : `Falta${r.sesiones.length - listos === 1 ? '' : 'n'} ${plural(r.sesiones.length - listos, 'día', 'días')} por elegir`}</button>`;
 }
 
 // ---------- Entreno ----------
@@ -853,21 +942,37 @@ const vacio = (v) => v === '' || v == null;
 // si marcas ✓ sin escribir nada, se usa lo de la última vez.
 function antDeSerie(antes, j) {
   const a = antes[j] || antes[antes.length - 1];
-  return a ? { peso: a.peso ?? '', reps: a.reps ?? '', rir: a.rir ?? '' } : null;
+  return a ? { peso: a.peso ?? '', reps: a.reps ?? '', rir: a.rir ?? '', ...(a.aprox ? { aprox: true } : {}) } : null;
 }
 function nuevoEjercicioEntreno(id, extra = {}) {
   const antes = ultimaVez(id);
-  const n = extra.series || antes.length || 3;
+  const n0 = extra.series || antes.length || 3, n = mantenerEn(hoy()) ? Math.max(1, Math.round(n0 * config.mantener.parteSeries)) : n0;
   return { ...extra, id, series: Array.from({ length: n }, (_, j) => ({ peso: '', reps: '', rir: '', hecha: false, ant: antDeSerie(antes, j) })) };
 }
 // Sugerencia de peso para hoy, explicada con el RIR de la última vez.
 const redondeo = (kgs) => Math.round(kgs * 4) / 4;
 function rangoReps(e) {
   const m = String(e.repeticiones || '').match(/(\d+)\D+(\d+)/);
-  return m ? [Number(m[1]), Number(m[2])] : (e.repeticiones ? [num(e.repeticiones), num(e.repeticiones)] : config.sugerencia.rangoReps);
+  return m ? [Number(m[1]), Number(m[2])] : (e.repeticiones ? [num(e.repeticiones), num(e.repeticiones)] : config.sugerencia.rangosObjetivo?.[estado.perfil?.objetivo] || config.sugerencia.rangoReps);
 }
 // Qué hacer con el peso según unas series. Es la única regla de la app: la usan la sugerencia de hoy y el aviso
 // para el próximo día, así nunca dicen cosas distintas.
+// La vuelta: si has parado 2 semanas o más desde la última vez que hiciste el ejercicio, el primer día baja el peso.
+// Los porcentajes están en datos/config.json → vuelta.
+function vueltaDe(fechaUltima) {
+  if (!fechaUltima) return null;
+  const fs = [...new Set(estado.historial.map((h) => h.fecha).filter((f) => f >= fechaUltima)), hoy()];
+  let dias = 0; for (let k = 1; k < fs.length; k++) dias = Math.max(dias, diasEntre(fs[k - 1], fs[k]));
+  const tramo = [...(config.vuelta?.tramos || [])].reverse().find((x) => dias >= x.dias);
+  return tramo ? { dias, factor: tramo.factor, rir: config.vuelta.rir } : null;
+}
+// Modo mantener: periodos con menos series y el mismo peso.
+const mantenerEn = (f) => (estado.mantener || []).find((p) => f >= p.desde && f <= p.hasta) || null;
+const objetivoSemana = (lunes) => {
+  const d = new Date(`${lunes}T12:00`); d.setDate(d.getDate() + 6);
+  const n = Number(estado.perfil?.diasSemana) || 0;
+  return n && (estado.mantener || []).some((p) => p.desde <= iso(d) && p.hasta >= lunes) ? Math.min(n, config.mantener.diasSemana) : n;
+};
 function decidirPeso(e, series) {
   const buenas = series.filter((x) => num(x.reps) > 0 && (num(x.peso) > 0 || modoReg(e.id) !== 'peso'));
   if (!buenas.length) return null;
@@ -875,7 +980,9 @@ function decidirPeso(e, series) {
   // La serie de más mérito: más peso (o menos ayuda) y, a igual peso, más repeticiones.
   const top = buenas.reduce((m, x) => { const d = (num(x.peso) - num(m.peso)) * (modo === 'asistido' ? -1 : 1); return d > 0 || (d === 0 && num(x.reps) > num(m.reps)) ? x : m; }, buenas[0]);
   const peso = num(top.peso), reps = num(top.reps), conRIR = buenas.filter((x) => !vacio(x.rir));
-  const rirMedio = conRIR.length ? conRIR.reduce((n, x) => n + num(x.rir), 0) / conRIR.length : null;
+  const dicho = conRIR.length ? conRIR.reduce((n, x) => n + num(x.rir), 0) / conRIR.length : null;
+  // Si tus pruebas al fallo dicen que sueles equivocarte hacia un lado, se corrige.
+  const sesgo = conRIR.some((x) => x.aprox) ? 0 : sesgoRIR(), rirMedio = dicho == null ? null : Math.max(0, dicho + sesgo);
   const salto = peso <= cfg.pesoLigeroHasta ? cfg.subirKgLigero : cfg.subirKg;
   let subir = false, porque;
   if (reps >= hi && (rirMedio == null || rirMedio >= objetivo - 1)) { subir = true; porque = 'Llegaste arriba del rango: toca subir.'; }
@@ -883,23 +990,121 @@ function decidirPeso(e, series) {
   else if (rirMedio != null && rirMedio < objetivo - 1) porque = 'Fuiste muy al límite: repite el peso.';
   else if (reps < lo) porque = 'Te quedaste corto de reps: repite el peso.';
   else porque = 'Mismo peso: busca una rep más.';
-  return { top, peso, reps, rirMedio, salto, subir, porque, lo, hi, objetivo };
+  if (sesgo && dicho != null) porque += ` (Contando que sueles tener ${kg(Math.abs(sesgo))} ${sesgo > 0 ? 'más' : 'menos'} de las que dices.)`;
+  return { top, peso, reps, dicho, rirMedio, salto, subir, porque, lo, hi, objetivo };
 }
+// El objetivo de esfuerzo, en números o en palabras para quien empieza.
+const rirObjTxt = (n) => (!estado.rirPalabras ? `RIR ${n}` : n <= 0 ? 'hasta no poder más' : `que te ${n === 1 ? 'quede 1' : `queden ${n}`} por hacer`);
 function sugerencia(e) {
   const d = decidirPeso(e, ultimaVez(e.id));
   if (!d) return null;
-  const { peso, reps, rirMedio, lo, hi, objetivo } = d, modo = modoReg(e.id);
-  const antesTxt = `La última vez: ${serieTxt(e.id, d.top)}${rirMedio != null ? ` con RIR ${kg(rirMedio)}` : ''}.`;
+  const { peso, reps, dicho, rirMedio, lo, hi, objetivo } = d, modo = modoReg(e.id);
+  const vuelta = vueltaDe(ultimaSesion(e.id)?.fecha);
+  if (vuelta && modo === 'peso') {
+    const p = Math.max(d.salto, Math.round((peso * vuelta.factor) / d.salto) * d.salto);
+    return { peso: p, vuelta: { reps: Math.round((lo + hi) / 2), rir: vuelta.rir }, texto: `Hoy: ${kg(p)} kg × ${lo === hi ? lo : `${lo}-${hi}`} · ${rirObjTxt(vuelta.rir)}`, porque: `Vuelves tras ${vuelta.dias} días de parón. Antes movías ${kg(peso)} kg: empieza suave y sube según te notes.` };
+  }
+  if (mantenerEn(hoy()) && modo === 'peso') return { peso, texto: `Hoy: ${kg(peso)} kg × ${reps} · ${rirObjTxt(objetivo)}`, porque: 'Modo mantener: menos series, pero el mismo peso. No hace falta subir.' };
+  const antesTxt = `La última vez: ${serieTxt(e.id, d.top)}${dicho != null && !estado.rirPalabras ? ` con RIR ${kg(dicho)}` : ''}.`;
   if (modo === 'tiempo') return { peso, texto: `Hoy: aguanta ${reps + 5} s`, porque: `${antesTxt} Busca 5 segundos más sin perder la postura.` };
   if (modo === 'corporal') {
     const carga = peso ? `+${kg(peso)} kg × ` : '';
     return d.subir
-      ? { peso, texto: `Hoy: ${carga}${reps + 1} reps · RIR ${objetivo}`, porque: `${antesTxt} Vas sobrado: suma reps, añade lastre o pasa a una variante más difícil.` }
-      : { peso, texto: `Hoy: ${carga}${rirMedio != null && rirMedio < objetivo - 1 ? reps : reps + 1} reps · RIR ${objetivo}`, porque: `${antesTxt} ${rirMedio != null && rirMedio < objetivo - 1 ? 'Fuiste muy al límite: repite las mismas.' : 'Busca una más.'}` };
+      ? { peso, texto: `Hoy: ${carga}${reps + 1} reps · ${rirObjTxt(objetivo)}`, porque: `${antesTxt} Vas sobrado: suma reps, añade lastre o pasa a una variante más difícil.` }
+      : { peso, texto: `Hoy: ${carga}${rirMedio != null && rirMedio < objetivo - 1 ? reps : reps + 1} reps · ${rirObjTxt(objetivo)}`, porque: `${antesTxt} ${rirMedio != null && rirMedio < objetivo - 1 ? 'Fuiste muy al límite: repite las mismas.' : 'Busca una más.'}` };
   }
   const nuevo = redondeo(d.subir ? (modo === 'asistido' ? Math.max(0, peso - d.salto) : peso + d.salto) : peso), rango = lo === hi ? `${lo}` : `${lo}-${hi}`;
-  if (modo === 'asistido') return { peso: nuevo, texto: `Hoy: ${kg(nuevo)} kg de ayuda × ${rango} · RIR ${objetivo}`, porque: `${antesTxt} ${d.subir ? 'Vas sobrado: quita un poco de ayuda.' : d.porque.replace('repite el peso', 'repite la ayuda').replace('Mismo peso', 'Misma ayuda')}` };
-  return { peso: nuevo, texto: `Hoy: ${kg(nuevo)} kg × ${rango} · RIR ${objetivo}`, porque: `${antesTxt} ${d.porque}` };
+  if (modo === 'asistido') return { peso: nuevo, texto: `Hoy: ${kg(nuevo)} kg de ayuda × ${rango} · ${rirObjTxt(objetivo)}`, porque: `${antesTxt} ${d.subir ? 'Vas sobrado: quita un poco de ayuda.' : d.porque.replace('repite el peso', 'repite la ayuda').replace('Mismo peso', 'Misma ayuda')}` };
+  return { peso: nuevo, texto: `Hoy: ${kg(nuevo)} kg × ${rango} · ${rirObjTxt(objetivo)}`, porque: `${antesTxt} ${d.porque}` };
+}
+
+// ---------- Encuentra tu peso ----------
+// Primer día con un ejercicio: en vez de adivinar por tu edad o tu cuerpo, se mide con 2 o 3 series cortas.
+let rampa = null; // { i, peso, paso }
+const REPS_RAMPA = 8;
+const saltoDe = (p) => (p <= config.sugerencia.pesoLigeroHasta ? config.sugerencia.subirKgLigero : config.sugerencia.subirKg);
+function sinPeso(e) { return modoReg(e.id) === 'peso' && !sugerencia(e) && !e.series.some((x) => x.hecha || num(x.peso) > 0); }
+function hojaRampa() {
+  if (!rampa.peso) return abrirHoja(`<p class="rueda-titulo">Encuentra tu peso</p>
+    <p class="tenue" style="text-align:center">Empieza con uno <b>muy fácil</b>: con el que harías ${REPS_RAMPA} repeticiones hablando. Mejor quedarse corto.</p>
+    <input id="rampa-peso" inputmode="decimal" placeholder="Kg" aria-label="Peso para empezar" style="text-align:center;font-size:24px;margin:10px 0">
+    <button class="principal ancho" data-accion="rampa-empezar">Empezar</button>`);
+  return abrirHoja(`<p class="rueda-titulo">Prueba ${rampa.paso}</p>
+    <p style="text-align:center;font-size:24px;margin:6px 0"><b>${kg(rampa.peso)} kg × ${REPS_RAMPA}</b></p>
+    <p class="tenue" style="text-align:center">Hazlas y para, aunque puedas más. ¿Cuántas más habrías hecho?</p>
+    <div class="menu-hoja">${[['mas', 'Muchas, seis o más'], [4, 'De tres a cinco'], [1.5, 'Una o dos'], [0, 'Ninguna']].map(([v, t]) => `<button data-accion="rampa-resp" data-v="${v}">${t}</button>`).join('')}</div>`);
+}
+// Peso de trabajo para la mitad del rango con el RIR objetivo, redondeado hacia abajo para empezar tranquilo.
+function pesoDeRampa(e, peso, quedan) {
+  const [lo, hi] = rangoReps(e), rm = peso * (1 + (REPS_RAMPA + quedan) / 30), p = rm / (1 + ((lo + hi) / 2 + rirObjetivoDe(e)) / 30), salto = saltoDe(p);
+  return Math.max(salto, Math.floor(p / salto + 0.01) * salto);
+}
+
+// ---------- RIR verificado ----------
+// Tu error habitual al decir el RIR (positivo: te quedaban más de las que decías). Solo sale de pruebas al fallo:
+// comparar lo que dices con lo que dijiste otros días no puede descubrir un error que se repite siempre.
+const PRUEBAS_MIN = 3;
+function sesgoRIR() {
+  const p = pruebasRIR().slice(-10);
+  if (p.length < PRUEBAS_MIN) return 0;
+  const m = p.reduce((n, x) => n + (x.real - x.dicho), 0) / p.length;
+  return Math.abs(m) < 0.5 ? 0 : Math.max(-3, Math.min(3, m));
+}
+// La app apuesta tu RIR antes de que lo digas (solo la primera serie efectiva: las demás llevan cansancio encima).
+function apuestaRIR(e, j) {
+  if (estado.sinApuesta || estado.rirPalabras || entreno.apuestaVista || modoReg(e.id) !== 'peso') return null;
+  const s = e.series[j];
+  if (s.calentamiento || e.series.slice(0, j).some((x) => !x.calentamiento)) return null;
+  const x = A.rirEsperado(estado.historial, e.id, s);
+  return x == null || x < -1 || x > 6 ? null : Math.max(0, Math.round(x));
+}
+const fallarSeguro = (id) => ['Máquina', 'Polea'].includes(ejercicio(id)?.material);
+function revelarApuesta(i, s) {
+  if (s.apuesta == null || entreno.apuestaVista) return;
+  const dif = Math.abs(s.apuesta - num(s.rir)), id = entreno.ejercicios[i].id;
+  entreno.apuestaVista = true; guardarEntreno();
+  // Solo interrumpe si se puede comprobar aquí mismo, en una máquina o polea.
+  if (dif < 2 || !fallarSeguro(id)) { destello(`<span>Mi apuesta era <b>RIR ${s.apuesta}</b>. ${!dif ? '¡Coincidimos!' : dif < 2 ? 'Casi igual que tú.' : 'Fíjate en la próxima serie.'}</span>`); return; }
+  abrirHoja(`<p class="rueda-titulo">Yo decía RIR ${s.apuesta}, tú dices ${s.rir}</p>
+    <p class="tenue" style="text-align:center">${s.apuesta > num(s.rir) ? 'Por tus últimos días, creo que te quedaban más.' : 'Por tus últimos días, creo que ibas más justo.'} Puede ser un día raro o que calcules mal lo que te queda.</p>
+    <p class="tenue" style="text-align:center">¿Lo comprobamos? Descansa y haz otra serie con el mismo peso hasta no poder más.</p><button class="principal ancho" data-accion="prueba-rir" data-i="${i}">Comprobarlo</button>
+    <button class="ancho" data-accion="cerrar-hoja">Seguir</button>`);
+}
+
+// ---------- El precio de la última rep ----------
+// Qué ganas ahora y qué pierdes en las series siguientes según lo cerca del fallo que lleves esta.
+function calcularPrecio(e, j) {
+  const o = objetivoSerie(e, j);
+  if (!o || modoReg(e.id) === 'tiempo') return null;
+  const base = Math.min(3, rirObjetivoDe(e)), cap = o.reps + o.rir, quedan = e.series.slice(j + 1).filter((x) => !x.calentamiento && !x.hecha).length;
+  const m = A.modeloFatiga(estado.historial), reps = (x) => Math.max(0, x);
+  const plan = (r) => [reps(cap - r), ...Array.from({ length: quedan }, (_, k) => reps(cap - m.caida[r] - m.caida[base] * k - base))];
+  const ref = plan(base);
+  return { o, base, quedan, m, ref, opciones: [0, 1, 2, 3].map((r) => { const p = plan(r), ahora = p[0] - ref[0], total = p.reduce((a, b) => a + b, 0) - ref.reduce((a, b) => a + b, 0);
+    return { r, series: p, ahora, despues: total - ahora, total }; }) };
+}
+let precio = null; // { i, j, r }
+function hojaPrecio() {
+  const e = entreno.ejercicios[precio.i], p = calcularPrecio(e, precio.j);
+  if (!p) return cerrarHoja();
+  precio.r ??= p.o.rir > 3 ? 3 : p.o.rir;
+  const x = p.opciones[precio.r], tope = Math.max(...p.opciones.flatMap((q) => q.series), 1);
+  const barrasP = (series, titulo, clase) => `<div class="precio-lado ${clase}"><div class="precio-barras">${series.map((v, k) => `<div><b>${Math.round(v)}</b><i class="${k ? '' : 'ya'}" style="height:${Math.round((v / tope) * 84)}px"></i></div>`).join('')}</div><span>${titulo}</span></div>`;
+  const signo = (v) => { const n = Math.round(v * 10) / 10; return n > 0 ? `+${kg(n)}` : n < 0 ? `−${kg(-n)}` : '0'; };
+  const consejo = !p.quedan ? (x.r < p.base ? 'Es tu última serie de este ejercicio: apretar aquí no le quita reps a ninguna otra.' : 'Es tu última serie de este ejercicio. Si algún día quieres apretar, es el mejor momento.')
+    : x.r === p.base ? 'Es tu objetivo: buen equilibrio entre apretar y llegar entero a las siguientes.'
+    : x.r > p.base ? 'Haces menos ahora y guardas fuerzas para las que quedan.'
+    : x.total <= 0.7 ? 'Casi no compensa: lo que ganas ahora lo pierdes después. Guárdalo para la última serie.'
+    : 'Sales ganando alguna rep, a cambio de acabar más cansado para el resto del entreno.';
+  abrirHoja(`<p class="rueda-titulo">El precio de la última rep</p>
+    <p class="tenue" style="text-align:center;margin:0">${kg(p.o.peso)} kg · ¿hasta dónde llevas esta serie?</p>
+    <div class="rir-chips precio-ops">${[0, 1, 2, 3].map((n) => `<button class="rir-op ${n === precio.r ? zonaRIR(n).clase : 'apagado'}" data-accion="precio-rir" data-n="${n}" aria-pressed="${n === precio.r}">${n ? `RIR ${n}` : 'Fallo'}</button>`).join('')}</div>
+    <div class="precio-comp">${barrasP(x.series, x.r ? `Con RIR ${x.r}` : 'Al fallo', 'tu')}${x.r !== p.base ? barrasP(p.ref, `Con RIR ${p.base}`, 'ref') : ''}</div>
+    <div class="precio-cifras"><div><b>${signo(x.ahora)}</b><span>reps ahora</span></div><div><b>${signo(x.despues)}</b><span>reps después</span></div><div><b>${signo(x.total)}</b><span>balance</span></div></div>
+    <p style="text-align:center;margin:0">${consejo}</p>
+    ${x.r === 0 && !fallarSeguro(e.id) ? '<p class="tenue" style="text-align:center;margin:0">Aquí llegar al fallo sin topes o sin alguien que te ayude puede ser peligroso.</p>' : ''}
+    <p class="tenue" style="text-align:center;margin:0;font-size:12px">${p.m.n ? `Calculado con ${plural(p.m.n, 'serie tuya', 'series tuyas')} y la media de un estudio.` : 'Aún uso la media de un estudio con press de banca. Se irá ajustando a ti.'} Margen: ±1 rep por serie.</p>
+    <button class="principal ancho" data-accion="precio-elegir">${x.r ? `Voy a RIR ${x.r}` : 'Voy al fallo'}</button>`);
 }
 
 // Al acabar todas las series de un ejercicio, si toca subir, lo adelanta para el próximo día.
@@ -914,13 +1119,19 @@ function avisoSubirPeso(e) {
 // deberías sacar con él según tu fuerza real, contando el cansancio de serie a serie, y el RIR objetivo.
 const rirObjetivoDe = (e) => (!vacio(e.rir) ? num(e.rir) : config.sugerencia.rirObjetivo);
 const rirDeAnt = (a) => (vacio(a.rir) ? 0 : num(a.rir));
+// Si en «El precio de la última rep» elegiste otro RIR para esta serie, cambian las reps que tocan.
 function objetivoSerie(e, j, sug = sugerencia(e)) {
+  const o = objetivoBase(e, j, sug), meta = e.series[j]?.meta;
+  return o && meta != null ? { ...o, reps: Math.max(1, o.reps + o.rir - meta), rir: meta } : o;
+}
+function objetivoBase(e, j, sug) {
   const s = e.series[j];
   if (!s || s.calentamiento) return null;
   const peso = num(s.peso) || sug?.peso || num(s.ant?.peso);
   // Con el cuerpo, con ayuda o por tiempo no hay fuerza real que calcular: la referencia es lo de la última vez.
   if (modoReg(e.id) !== 'peso') return num(s.ant?.reps) ? { peso: vacio(s.peso) ? peso || 0 : num(s.peso), reps: num(s.ant.reps), rir: rirObjetivoDe(e) } : null;
   if (!peso) return null;
+  if (sug?.vuelta && !(num(s.peso) > 0 && num(s.peso) !== sug.peso)) return { peso, reps: sug.vuelta.reps, rir: sug.vuelta.rir };
   const jEf = e.series.slice(0, j).filter((x) => !x.calentamiento).length;
   const rir = rirObjetivoDe(e);
   let reps = A.prediccion(estado.historial, e.id, peso, jEf, rir);
@@ -984,6 +1195,8 @@ function vistaEntreno() {
 </div>` : ''}
         <div class="fila ej-extras">
           <button class="chip-descanso" data-accion="descanso-ej" data-i="${i}">${ico('reloj')} Descanso ${mmss(descansoDe(e))}</button>
+          ${puedePrecio(e, i) ? `<button class="chip-descanso" data-accion="precio" data-i="${i}">${ico('diana')} ¿Hasta el fallo?</button>` : ''}
+          ${sinPeso(e) ? `<button class="chip-descanso" data-accion="rampa" data-i="${i}">${ico('diana')} Encuentra tu peso</button>` : ''}
         </div>
         <label class="nota-caja">${ico('nota')}<textarea class="nota-ej" data-nota="${e.id}" rows="1" maxlength="200" placeholder="Añade una nota (sale siempre en este ejercicio)">${esc(estado.notasEj?.[e.id] || '')}</textarea></label>
         ${e.explicacion ? `<p style="margin-top:8px">${esc(e.explicacion)}</p>` : ''}
@@ -995,7 +1208,7 @@ function vistaEntreno() {
           const ph = (c) => (o ? (c === 'peso' ? kg(o.peso) : o[c]) : vacio(a?.[c]) ? (c === 'rir' && !vacio(e.rir) ? e.rir : '') : c === 'peso' ? kg(num(a[c])) : a[c]);
           const actual = !s.hecha && i === actualI && j === actualJ;
           return `<tr class="${s.hecha ? 'hecha' : ''}${s.calentamiento ? ' calentamiento' : ''}${zonaRIR(s.rir) ? ` rir-${zonaRIR(s.rir).clase}` : ''}${actual ? ' actual' : ''}"><td><button class="tipo-serie${s.calentamiento ? ' c' : ''}" data-accion="tipo-serie" data-i="${i}" data-j="${j}" aria-label="Tipo de serie">${s.calentamiento ? 'C' : j + 1 - e.series.slice(0, j).filter((x) => x.calentamiento).length}</button></td>
-          <td class="ant-celda">${a && !vacio(a.reps) ? `${modo === 'peso' || num(a.peso) ? `${esc(kg(num(a.peso)))}×` : ''}${esc(a.reps)}${modo === 'tiempo' ? ' s' : ''}${!vacio(a.rir) ? `<i>@${esc(a.rir)}</i>` : ''}` : '—'}</td>
+          <td class="ant-celda">${a && !vacio(a.reps) ? `${modo === 'peso' || num(a.peso) ? `${esc(kg(num(a.peso)))}×` : ''}${esc(a.reps)}${modo === 'tiempo' ? ' s' : ''}${!vacio(a.rir) ? `<i>${a.aprox ? '≈' : '@'}${esc(a.rir)}</i>` : ''}` : '—'}</td>
           <td><input inputmode="decimal" data-campo="peso" data-i="${i}" data-j="${j}" value="${esc(s.peso)}" placeholder="${esc(ph('peso'))}" aria-label="Kg"></td>
           <td><input inputmode="numeric" data-campo="reps" data-rueda="${modo === 'tiempo' ? 'segundos' : 'reps'}" readonly data-i="${i}" data-j="${j}" value="${esc(s.reps)}" placeholder="${esc(ph('reps'))}" aria-label="Repeticiones"></td>
           <td>${modo === 'tiempo' ? '' : `<input inputmode="numeric" data-campo="rir" data-rueda="rir" readonly data-i="${i}" data-j="${j}" value="${esc(s.rir)}" placeholder="${s.hecha ? '?' : esc(ph('rir'))}" aria-label="RIR">`}</td>
@@ -1026,9 +1239,13 @@ function resumenEntreno() {
 }
 // El RIR no se da por hecho nunca: al marcar ✓ sin haberlo puesto, sale esta pregunta de un toque. Si no contestas,
 // la serie se guarda sin RIR y los análisis no la usan como si lo supieran.
+// Con palabras se guarda como aproximado (aprox): vale para saber la zona, no para medir tu precisión.
+const rirTxt = (x) => (vacio(x.rir) ? '—' : `${x.aprox ? '≈' : ''}${x.rir}`);
 function pideRIR(i, j) {
-  return `<div class="pide-rir"><p>¿Cuántas más podrías haber hecho?</p><div class="rir-chips">${[0, 1, 2, 3, 4].map((n) => `<button class="rir-chip ${zonaRIR(n).clase}" data-accion="poner-rir" data-i="${i}" data-j="${j}" data-n="${n}" aria-label="RIR ${n}${n === 4 ? ' o más' : ''}">${n === 4 ? '4+' : n}</button>`).join('')}
-    <button class="rir-chip saltar" data-accion="poner-rir" data-i="${i}" data-j="${j}" data-n="" aria-label="No lo sé">No sé</button></div></div>`;
+  if (estado.rirPalabras) return `<div class="pide-rir"><p>¿Podrías haber hecho más repeticiones?</p><div class="rir-chips palabras">${[[0, 'Ninguna', 'z0'], [2, 'Una o dos', 'z12'], [4, 'Muchas', 'z4']].map(([n, t, z]) => `<button class="rir-op ${z}" data-accion="poner-rir" data-i="${i}" data-j="${j}" data-n="${n}" data-aprox="1">${t}</button>`).join('')}
+    <button class="rir-op saltar" data-accion="poner-rir" data-i="${i}" data-j="${j}" data-n="">No sé</button></div></div>`;
+  return `<div class="pide-rir"><p>¿Cuántas más podrías haber hecho?</p><div class="rir-chips">${[0, 1, 2, 3, 4].map((n) => `<button class="rir-op ${zonaRIR(n).clase}" data-accion="poner-rir" data-i="${i}" data-j="${j}" data-n="${n}" aria-label="RIR ${n}${n === 4 ? ' o más' : ''}">${n === 4 ? '4+' : n}</button>`).join('')}
+    <button class="rir-op saltar" data-accion="poner-rir" data-i="${i}" data-j="${j}" data-n="" aria-label="No lo sé">No sé</button></div></div>`;
 }
 // Frente al objetivo: +1 si sacaste una rep más (contando las que te sobraban), − si menos. Sin RIR no se puede saber.
 function frenteObjetivo(id, s) {
@@ -1036,6 +1253,7 @@ function frenteObjetivo(id, s) {
   if (modoReg(id) === 'tiempo') return num(s.reps) - s.obj.reps;
   return vacio(s.rir) ? null : num(s.reps) + num(s.rir) - (s.obj.reps + s.obj.rir);
 }
+const puedePrecio = (e, i) => i === actualI && !estado.rirPalabras && !e.series[actualJ]?.calentamiento && modoReg(e.id) !== 'tiempo' && !!objetivoSerie(e, actualJ);
 // Modo foco: solo la serie en curso, en grande, para verla de lejos y cambiarla con el pulgar.
 function vistaFoco() {
   const espera = entreno.ejercicios.flatMap((x, i) => x.series.map((y, j) => ({ y, i, j }))).find((x) => x.y.pideRIR);
@@ -1053,10 +1271,12 @@ function vistaFoco() {
     <div><b>${texto}</b><span>${titulo}</span></div><button data-accion="foco-paso" data-c="${c}" data-d="1" aria-label="Más ${titulo}">+</button></div>`;
   return `<div class="foco">${cab}
     <p class="foco-ej">${esc(ejercicio(e.id)?.nombre || e.id)}</p>
-    <p class="foco-serie">${s.calentamiento ? 'Calentamiento' : `Serie ${nActual} de ${nSeries}`}${o && modo !== 'tiempo' ? ` · busca RIR ${o.rir}` : ''}</p>
+    <p class="foco-serie">${s.calentamiento ? 'Calentamiento' : `Serie ${nActual} de ${nSeries}`}${o && modo !== 'tiempo' ? ` · busca ${rirObjTxt(o.rir)}` : ''}</p>
     <div class="foco-pasos">${paso('peso', { peso: 'kg', corporal: 'kg de lastre', asistido: 'kg de ayuda', tiempo: 'kg de lastre' }[modo], kg(v.peso))}${paso('reps', modo === 'tiempo' ? 'segundos' : 'reps', v.reps || '—')}</div>
     ${a && !vacio(a.reps) ? `<p class="tenue foco-ant">La última vez: ${serieTxt(e.id, a)}${!vacio(a.rir) ? ` · RIR ${esc(a.rir)}` : ''}</p>` : ''}
     <button class="principal foco-hecha" data-accion="serie-hecha" data-i="${actualI}" data-j="${actualJ}">✓ Hecha</button>
+    ${puedePrecio(e, actualI) ? `<button class="ancho" data-accion="precio" data-i="${actualI}">¿Hasta el fallo? Mira el precio</button>` : ''}
+    ${sinPeso(e) ? `<button class="ancho" data-accion="rampa" data-i="${actualI}">Encuentra tu peso</button>` : ''}
     <button class="ancho" data-accion="salir-foco">Ver todo el entreno</button>
     <div id="zona-descanso"></div></div>`;
 }
@@ -1204,6 +1424,7 @@ function vistaFinEntreno() {
       <div><b>${d.series}</b><span>Series</span></div>
     </div>
     ${tarjetaHuellaFin()}
+    ${estado.rirPalabras && estado.historial.length >= 8 ? `<div class="tarjeta"><h3>¿Pasamos a números?</h3><p class="tenue">Ya llevas ${estado.historial.length} entrenos notando lo que te queda. Con números (0, 1, 2, 3…) la app afina mucho más.</p><button class="ancho" data-accion="pasar-numeros">Sí, probar con números</button></div>` : ''}
     ${tarjetaProgresoInvisible(h)}
     <div class="fin-cuerpo">${svgCuerpo(d.zonas, 'Músculos trabajados')}</div>
     ${finEntreno.logros?.length ? `<h3 class="titulo-rojo">Logro desbloqueado</h3>${finEntreno.logros.map((l) => `<div class="fila logro nuevo">${ico('estrella')}<div class="crece"><b>${esc(l.nombre)}</b><p class="tenue">${esc(l.txt)}</p></div></div>`).join('')}` : ''}
@@ -1219,7 +1440,7 @@ function vistaFinEntreno() {
 function tarjetaProgresoInvisible(h) {
   const lista = A.progresoInvisible(estado.historial, h).slice(0, 3);
   if (!lista.length) return '';
-  const linea = (id, s) => `${serieTxt(id, s)} @${esc(s.rir)}`;
+  const linea = (id, s) => `${serieTxt(id, s)} ${s.aprox ? '≈' : '@'}${esc(s.rir)}`;
   return `<div class="tarjeta invisible-fin">
     <p class="fin-pre">Progreso invisible</p>
     <p class="tenue">${T('Mismo peso, mejor rendimiento. Esto no sale en ninguna báscula.', 'Has movido el mismo peso, pero mejor. Eso es fuerza nueva aunque no lo parezca 👀')}</p>
@@ -1333,7 +1554,7 @@ function huellaRIR(series, grande = false) {
 // Todas las veces que se ha hecho el ejercicio, de la más antigua a la más reciente.
 function vecesEjercicio(id) {
   return estado.historial.flatMap((h) => h.ejercicios.filter((x) => x.id === id && x.series.length)
-    .map((x) => ({ fecha: h.fecha, rutina: h.nombre, series: x.series.map((s) => ({ peso: num(s.peso), reps: num(s.reps), rir: s.rir })) })));
+    .map((x) => ({ fecha: h.fecha, rutina: h.nombre, series: x.series.map((s) => ({ peso: num(s.peso), reps: num(s.reps), rir: s.rir, ...(s.aprox ? { aprox: true } : {}) })) })));
 }
 // Lo que el plan deja ver (gratis: últimos N días). Se guarda todo igualmente.
 function filtrarPorPlan(veces) {
@@ -1512,7 +1733,7 @@ function pestanaHistorial(id) {
       return `<div class="tarjeta"><h3 class="capitalizar">${esc(fechaLarga(v.fecha))}</h3>
         <p class="tenue">${esc(v.rutina)} · ${plural(v.series.length, 'serie', 'series')}${volumen ? ` · ${kg(volumen)} kg en total` : ''}</p>
         <table class="series historial"><tr><th>Serie</th><th>${COLUMNA_PESO[modo]}</th><th>${modo === 'tiempo' ? 'Seg' : 'Reps'}</th><th>RIR</th>${modo === 'peso' ? '<th>1RM est.</th>' : ''}</tr>
-        ${v.series.map((s, j) => `<tr><td>${j + 1}</td><td>${kg(s.peso)}</td><td>${s.reps}</td><td class="${zonaRIR(s.rir) ? `rir-celda ${zonaRIR(s.rir).clase}` : ''}">${vacio(s.rir) ? '—' : s.rir}</td>${modo === 'peso' ? `<td class="tenue">${s.peso && s.reps ? kg(unoRM(s.peso, s.reps, s.rir)) : '—'}</td>` : ''}</tr>`).join('')}
+        ${v.series.map((s, j) => `<tr><td>${j + 1}</td><td>${kg(s.peso)}</td><td>${s.reps}</td><td class="${zonaRIR(s.rir) ? `rir-celda ${zonaRIR(s.rir).clase}` : ''}">${rirTxt(s)}</td>${modo === 'peso' ? `<td class="tenue">${s.peso && s.reps ? kg(unoRM(s.peso, s.reps, s.rir)) : '—'}</td>` : ''}</tr>`).join('')}
         </table></div>`;
     }).join('')}`;
 }
@@ -1921,7 +2142,7 @@ function tarjetaPrecision() {
   return `<div class="tarjeta con-titulo"><h3 class="titulo-rojo">Precisión de tu RIR</h3>
     <div class="precision"><div class="precision-num">${pct}<small>%</small></div>
       <div class="crece"><p>Fallas de media <b>±${kg(err)} reps</b> en ${plural(p.length, 'prueba', 'pruebas')}.</p>
-      <p class="tenue">${Math.abs(sesgo) < 0.75 ? 'Tu RIR es fiable: las sugerencias de peso aciertan más.' : sesgo > 0 ? 'Sueles guardarte más de lo que crees: puedes apretar un poco.' : 'Sueles ir más cerca del fallo de lo que crees.'}</p></div></div></div>`;
+      <p class="tenue">${p.length < PRUEBAS_MIN ? `Con ${plural(PRUEBAS_MIN - p.length, 'prueba', 'pruebas')} más empezaré a corregir tus sugerencias de peso.` : Math.abs(sesgo) < 0.75 ? 'Tu RIR es fiable: las sugerencias de peso aciertan más.' : sesgo > 0 ? 'Sueles guardarte más de lo que crees: puedes apretar un poco.' : 'Sueles ir más cerca del fallo de lo que crees.'}</p></div></div></div>`;
 }
 function tarjetaLogros() {
   const hechos = estado.logros || {};
@@ -2020,7 +2241,7 @@ function descubrimientos(H = estado.historial) {
     texto: sem >= obj ? T('Constancia: la base de todo lo demás.', 'Así se hace.') : T(`Te ${obj - sem === 1 ? 'falta 1' : `faltan ${obj - sem}`} para tu objetivo.`, `Venga, que solo ${obj - sem === 1 ? 'falta 1' : `faltan ${obj - sem}`}.`) });
   // Fiabilidad de tu RIR.
   const fr = A.fiabilidadRIR(H, pruebasRIR());
-  if (fr && Math.abs(fr.sesgo) >= 1) d.push({ peso: 52, remix: true, tipo: 'Tu RIR', titulo: fr.sesgo > 0 ? `Sueles dejarte ${kg(Math.round(fr.sesgo * 10) / 10)} reps más de las que dices` : `Vas ${kg(Math.round(-fr.sesgo * 10) / 10)} reps más cerca del fallo de lo que crees`,
+  if (fr && pruebasRIR().length >= PRUEBAS_MIN && Math.abs(fr.sesgo) >= 1) d.push({ peso: 52, remix: true, tipo: 'Tu RIR', titulo: fr.sesgo > 0 ? `Sueles dejarte ${kg(Math.round(fr.sesgo * 10) / 10)} reps más de las que dices` : `Vas ${kg(Math.round(-fr.sesgo * 10) / 10)} reps más cerca del fallo de lo que crees`,
     texto: fr.sesgo > 0 ? 'Puedes apretar un poco más en las series efectivas.' : 'Cuidado con pasarte: deja la reserva que marcas.' });
   return d.sort((a, b) => b.peso - a.peso);
 }
@@ -2203,7 +2424,7 @@ function tarjetaFiabilidad() {
   if (!f) return `<div class="tarjeta con-titulo remix-card">${cab}${sinDatos('Calculo lo bien que estimas tu RIR comparando lo que dices con lo que tu fuerza dice. Necesito unas sesiones más.')}</div>`;
   return `<div class="tarjeta con-titulo remix-card">${cab}<div class="precision"><div class="precision-num">${f.puntos}<small>%</small></div>
     <div class="crece"><p>Te desvías de media <b>±${kg(Math.round(f.error * 10) / 10)} reps</b> (${f.n} series analizadas).</p>
-    <p class="tenue">${Math.abs(f.sesgo) < 0.75 ? 'Tu RIR es fiable: las sugerencias de peso aciertan más.' : f.sesgo > 0 ? 'Te guardas más de lo que crees.' : 'Vas más cerca del fallo de lo que crees.'}</p></div></div></div>`;
+    <p class="tenue">${pruebasRIR().length < PRUEBAS_MIN ? `Esto dice que eres constante, no que aciertes: si siempre te equivocas igual, no se nota. Para saberlo, haz ${plural(PRUEBAS_MIN - pruebasRIR().length, 'prueba', 'pruebas')} con «Comprobar mi RIR».` : Math.abs(f.sesgo) < 0.75 ? 'Tu RIR es fiable: las sugerencias de peso aciertan más.' : f.sesgo > 0 ? 'Te guardas más de lo que crees.' : 'Vas más cerca del fallo de lo que crees.'}</p></div></div></div>`;
 }
 const TARJETAS_REMIX = [['Estancamientos con diagnóstico', tarjetaEstancamientos], ['Tú hace 3 meses contra tú hoy', tarjetaComparativa], ['Curva de fatiga', tarjetaFatiga],
   ['Qué ejercicio te funciona', tarjetaRetorno], ['Equilibrio del cuerpo', tarjetaEquilibrio], ['Tu descanso ideal', tarjetaDescanso], ['Fiabilidad de tu RIR', tarjetaFiabilidad]];
@@ -2321,9 +2542,9 @@ function vistaPerfil() {
         ${p.foto ? `<img src="${p.foto}" alt="">` : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>`}
         <span class="avatar-mas">＋</span><input type="file" id="foto-perfil" accept="image/*" hidden></label>
       <div class="crece"><h1 class="perfil-nombre">${esc(p.nombre || 'Tu nombre')}</h1>
-        <p class="tenue">@${esc(p.usuario || 'usuario')}</p>
+        ${p.usuario ? `<p class="tenue">@${esc(p.usuario)}</p>` : ''}
         ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ''}
-        <button class="mini" data-accion="editar-perfil">${p.usuario ? 'Editar perfil' : 'Completa tu perfil'}</button></div>
+        <button class="mini" data-accion="editar-perfil">Editar perfil</button></div>
       <button class="candado-plan${estado.pro ? ' activo' : ''}" data-accion="ver-planes" aria-label="${estado.pro ? 'Tienes el plan REMIX' : 'Cámbiate al plan REMIX'}">${estado.pro ? ico('estrella') : CANDADO}</button>
     </div>
     <div class="perfil-cifras">
@@ -2355,13 +2576,17 @@ function vistaPerfil() {
            <div class="fila"><input id="codigo-pro" placeholder="Código de amigo"><button class="mini principal" data-accion="canjear">Canjear</button></div>
            <p id="msg-codigo" class="tenue"></p>`}</div>
     <h2>Mis datos</h2>
-    <div class="tarjeta">${config.preguntasBienvenida.filter((q) => q.tipo !== 'cuenta').map((q) => `<div class="fila" style="justify-content:space-between"><span class="tenue">${esc(q.texto)}</span><span>${esc(p[q.id] ?? '—')} ${q.unidad && p[q.id] ? esc(q.unidad) : ''}</span></div>`).join('')}
+    <div class="tarjeta">${config.preguntasBienvenida.filter((q) => q.tipo === 'opciones').map((q) => `<div class="fila" style="justify-content:space-between"><span class="tenue">${esc(q.texto)}</span><span>${esc(p[q.id] ?? '—')} ${q.unidad && p[q.id] ? esc(q.unidad) : ''}</span></div>`).join('')}
       ${p.correo ? `<div class="fila" style="justify-content:space-between"><span class="tenue">Correo</span><span>${esc(p.correo)}</span></div>` : ''}
       <button class="mini" style="margin-top:10px" data-accion="rehacer-bienvenida">Cambiar mis datos</button></div>
     ${tarjetaCopia()}
     <h2>Ajustes</h2>
     <label class="tarjeta interruptor"><span>Sonido al acabar el descanso</span>
       <input type="checkbox" id="con-sonido" ${estado.sinSonido ? '' : 'checked'}></label>
+    <label class="tarjeta interruptor"><span>Responder el RIR con palabras<br><small class="tenue">«Ninguna», «Una o dos», «Muchas»</small></span>
+      <input type="checkbox" id="rir-palabras" ${estado.rirPalabras ? 'checked' : ''}></label>
+    <label class="tarjeta interruptor"><span>Apuesta de la app sobre tu RIR<br><small class="tenue">Compara lo que dices con lo que ella esperaba</small></span>
+      <input type="checkbox" id="con-apuesta" ${estado.sinApuesta ? '' : 'checked'}></label>
     <h2>Pruebas</h2>
     <div class="tarjeta interruptor"><span>Desactivar límites del plan gratis</span>
       <input type="checkbox" id="sin-limites" ${estado.sinLimites ? 'checked' : ''}></div>
@@ -2484,7 +2709,8 @@ document.addEventListener('click', (ev) => {
       if (c.error) { $('#error').textContent = c.error; return; }
       Object.assign(respuestas, c); avanzarBienvenida();
     },
-    'rehacer-bienvenida': () => { pasoBienvenida = config.preguntasBienvenida[0]?.tipo === 'cuenta' ? 2 : 1; respuestas = { ...(estado.perfil || {}) }; abrirCapa(vistaBienvenida()); },
+    'bienvenida-nombre': () => { respuestas.nombre = $('#resp-nombre').value.trim(); avanzarBienvenida(); },
+    'rehacer-bienvenida': () => { pasoBienvenida = 2; respuestas = { ...(estado.perfil || {}) }; abrirCapa(vistaBienvenida()); },
 
     'nueva-libre': () => {
       if (!puedeCrearRutinaLibre()) { pestanaActual = 'perfil'; pintar(); return; }
@@ -2645,6 +2871,7 @@ document.addEventListener('click', (ev) => {
       estado.huboRecord = copia.huboRecord; estado.logros = copia.logros; guardar();
       entreno = copia.entreno; finEntreno = null; guardarEntreno(); abrirEntreno();
     },
+    'pasar-numeros': () => { estado.rirPalabras = false; guardar(); const y = $('#capa').scrollTop; abrirCapa(vistaFinEntreno()); $('#capa').scrollTop = y; destello('Hecho. Se cambia en Perfil › Ajustes.'); },
     'cerrar-fin': () => { finEntreno = null; cerrarCapa(); pintar(); },
     'abrir-ej-entreno': () => abrirEjercicio(d.id, { volver: refrescarEntreno }),
     'descanso-ej': () => {
@@ -2727,7 +2954,9 @@ document.addEventListener('click', (ev) => {
           const casilla = $(`input[data-campo="reps"][data-i="${d.i}"][data-j="${d.j}"]`); if (casilla) abrirRueda(casilla);
           return;
         }
+        s.apuesta = apuestaRIR(ej, Number(d.j)); // la apuesta se cierra antes de que digas tu RIR
       }
+      const teniaRIR = !vacio(s.rir);
       s.hecha = !s.hecha;
       for (const x of entreno.ejercicios) for (const y of x.series) delete y.pideRIR;
       if (s.hecha && vacio(s.rir) && !s.calentamiento && modo !== 'tiempo') s.pideRIR = true;
@@ -2739,6 +2968,7 @@ document.addEventListener('click', (ev) => {
       else if (s.hecha) navigator.vibrate?.(VIBRA_ZONA[zonaRIR(s.rir)?.clase] || [20]);
       if (s.hecha) { const seg = descansoDe(entreno.ejercicios[Number(d.i)]); if (seg > 0) iniciarDescanso(seg); }
       refrescarEntreno();
+      if (s.hecha && teniaRIR && !s.record) revelarApuesta(Number(d.i), s);
       if (s.hecha) {
         const c = $(`.check[data-i="${d.i}"][data-j="${d.j}"]`);
         void c?.offsetWidth; // para que la animación del ✓ vuelva a sonar si la serie se desmarcó y se marcó otra vez
@@ -2756,6 +2986,19 @@ document.addEventListener('click', (ev) => {
     'descanso-fin': () => { temporizador.fin = Date.now(); temporizador.saltado = true; pintarDescanso(); },
     'minimizar-entreno': () => { guardarEntreno(); foco = false; cerrarCapa(); },
     foco: () => { foco = true; refrescarEntreno(); },
+    precio: () => { calcularActual(); precio = { i: actualI, j: actualJ }; hojaPrecio(); },
+    'precio-rir': () => { precio.r = Number(d.n); hojaPrecio(); },
+    'precio-elegir': () => { entreno.ejercicios[precio.i].series[precio.j].meta = precio.r; cerrarHoja(); refrescarEntreno(); },
+    rampa: () => { rampa = { i: Number(d.i), peso: 0, paso: 1 }; hojaRampa(); },
+    'rampa-empezar': () => { const p = num($('#rampa-peso').value); if (!(p > 0)) return $('#rampa-peso').focus(); rampa.peso = p; hojaRampa(); },
+    'rampa-resp': () => {
+      const e = entreno.ejercicios[rampa.i];
+      if (d.v === 'mas' && rampa.paso < 6) { const s1 = saltoDe(rampa.peso); rampa.peso = Math.max(rampa.peso + s1, Math.round((rampa.peso * 1.25) / s1) * s1); rampa.paso++; hojaRampa(); return; }
+      const p = pesoDeRampa(e, rampa.peso, d.v === 'mas' ? 6 : Number(d.v)), [lo, hi] = rangoReps(e);
+      e.series.forEach((x) => { if (!x.hecha && !x.calentamiento) x.peso = kg(p); });
+      refrescarEntreno();
+      abrirHoja(`<p class="rueda-titulo">Tu peso para hoy: ${kg(p)} kg</p><p class="tenue" style="text-align:center">Haz entre ${lo} y ${hi} repeticiones. Es un punto de partida: con tu primera serie lo afinamos. Descansa un par de minutos antes de empezar.</p><button class="principal ancho" data-accion="cerrar-hoja">Vamos</button>`);
+    },
     'foco-paso': () => {
       const e = entreno.ejercicios[actualI], s = e.series[actualJ], v = valoresFoco(e, s, objetivoSerie(e, actualJ)), dir = Number(d.d);
       if (d.c === 'peso') s.peso = kg(Math.max(0, v.peso + dir * (v.peso + (dir < 0 ? -0.01 : 0) < config.sugerencia.pesoLigeroHasta ? config.sugerencia.subirKgLigero : config.sugerencia.subirKg)));
@@ -2765,8 +3008,10 @@ document.addEventListener('click', (ev) => {
     'poner-rir': () => {
       const e = entreno.ejercicios[Number(d.i)], s = e.series[Number(d.j)];
       delete s.pideRIR;
-      if (d.n !== '') { s.rir = d.n; s.record = esRecord(e.id, s); s.vs = frenteObjetivo(e.id, s); navigator.vibrate?.(VIBRA_ZONA[zonaRIR(s.rir).clase]); }
+      const primera = d.n !== '' && vacio(s.rir);
+      if (d.n !== '') { s.rir = d.n; if (d.aprox) s.aprox = true; else delete s.aprox; s.record = esRecord(e.id, s); s.vs = frenteObjetivo(e.id, s); navigator.vibrate?.(VIBRA_ZONA[zonaRIR(s.rir).clase]); }
       refrescarEntreno();
+      if (primera) revelarApuesta(Number(d.i), s);
     },
     'salir-foco': () => { foco = false; refrescarEntreno(); },
     'continuar-entreno': abrirEntreno,
@@ -2781,12 +3026,12 @@ document.addEventListener('click', (ev) => {
       }
       cerrarHoja();
       const ejercicios = entreno.ejercicios
-        .map((e) => ({ id: e.id, series: e.series.filter((s) => s.hecha && !s.calentamiento).map(({ peso, reps, rir, t }) => ({ peso: num(peso), reps: num(reps), rir: rir === '' || rir == null ? null : num(rir), ...(t ? { t } : {}) })) }))
+        .map((e) => ({ id: e.id, series: e.series.filter((s) => s.hecha && !s.calentamiento).map(({ peso, reps, rir, t, aprox }) => ({ peso: num(peso), reps: num(reps), rir: rir === '' || rir == null ? null : num(rir), ...(t ? { t } : {}), ...(aprox ? { aprox: true } : {}) })) }))
         .filter((e) => e.series.length);
       if (!ejercicios.length) { alert('Marca al menos una serie como hecha (✓).'); return; }
       const seg = Math.round((Date.now() - entreno.inicio) / 1000);
       const records = recordsDelEntreno(ejercicios);
-      const h = { fecha: iso(entreno.inicio), nombre: entreno.nombre, duracionMin: Math.round(seg / 60), duracionSeg: seg, ejercicios };
+      const h = { fecha: iso(entreno.inicio), nombre: entreno.nombre, duracionMin: Math.round(seg / 60), duracionSeg: seg, ejercicios, ...(entreno.combina ? { combina: entreno.combina } : {}) };
       const anterior = [...estado.historial].reverse().find((x) => x.nombre === h.nombre);
       estado.historial.push(h);
       const copia = { entreno: structuredClone(entreno), huboRecord: estado.huboRecord, logros: { ...estado.logros } };
@@ -2796,6 +3041,17 @@ document.addEventListener('click', (ev) => {
       abrirCapa(vistaFinEntreno());
     },
 
+    'semana-flexible': () => hojaSemana(Number(d.n)),
+    'empezar-combinado': () => { cerrarHoja(); const p = planCombinado(Number(d.n)); empezarEntreno(p.rs.map((r) => r.nombre).join(' + ').slice(0, 60), p.si.map((id) => nuevoEjercicioEntreno(id)), { combina: p.rs.map((r) => r.nombre) }); },
+    mantener: () => abrirHoja(`<p class="rueda-titulo">Modo mantener</p>
+      <p class="tenue" style="text-align:center">Para exámenes, viajes o vacaciones. Con ${config.mantener.diasSemana === 1 ? 'un entreno' : `${config.mantener.diasSemana} entrenos`} por semana y menos series, pero sin bajar el peso, lo normal es conservar lo ganado. Tu racha no se rompe.</p>
+      <div class="menu-hoja">${[1, 2, 4].map((n) => `<button data-accion="poner-mantener" data-n="${n}">${plural(n, 'semana', 'semanas')}</button>`).join('')}</div>`),
+    'poner-mantener': () => { cerrarHoja(); const f = new Date(`${hoy()}T12:00`); f.setDate(f.getDate() + 7 * Number(d.n) - 1); estado.mantener = [...(estado.mantener || []), { desde: hoy(), hasta: iso(f) }]; guardar(); pintarConScroll(); },
+    'fin-mantener': () => {
+      const p = mantenerEn(hoy()), ayer = iso(new Date(`${hoy()}T12:00`).getTime() - 864e5);
+      if (p.desde > ayer) estado.mantener = estado.mantener.filter((x) => x !== p); else p.hasta = ayer;
+      guardar(); pintarConScroll();
+    },
     historial: () => { verHasta = 30; borrado = null; abrirCapa(vistaHistorial()); },
     'mas-historial': () => { verHasta += 30; const y = $('#capa').scrollTop; abrirCapa(vistaHistorial()); $('#capa').scrollTop = y; },
     'ver-entreno': () => { detalle = { i: Number(d.h), desdeLista: !$('#capa').hidden, y: $('#capa').scrollTop }; borrado = null; abrirCapa(vistaDetalle()); },
@@ -2820,6 +3076,8 @@ document.addEventListener('click', (ev) => {
     'deshacer-borrado': () => { estado.historial.splice(borrado.i, 0, borrado.h); borrado = null; guardar(); abrirCapa(vistaHistorial()); },
     'descargar-copia': descargarCopia,
     'ir-copia': () => { pestanaActual = 'perfil'; pintar(); $('#copia')?.scrollIntoView({ block: 'start' }); },
+    importar,
+    'ver-tras-importar': () => { cerrarHoja(); abrirCapa(esRemix() ? vistaAnalisisRemix() : vistaInformeSemanal()); },
     'restaurar-copia': () => { cerrarHoja(); if (!copiaLeida) return; Object.keys(estado).forEach((k) => delete estado[k]); Object.assign(estado, copiaLeida, { copia: { fecha: hoy(), entrenos: copiaLeida.historial.length } }); copiaLeida = null; guardar(); pestanaActual = 'inicio'; cerrarCapa(); destello('Copia recuperada'); },
 
     progresion: () => {
@@ -2875,6 +3133,7 @@ document.addEventListener('input', (ev) => {
     const eC = entreno.ejercicios[Number(t.dataset.i)], sC = eC.series[Number(t.dataset.j)];
     if (sC.hecha) { sC.vs = frenteObjetivo(eC.id, sC); sC.record = sC.calentamiento ? null : esRecord(eC.id, sC); }
     if (t.dataset.campo === 'rir') {
+      delete sC.aprox;
       if (sC.pideRIR) { delete sC.pideRIR; t.closest('tr').nextElementSibling?.remove(); guardarEntreno(); }
       const tr = t.closest('tr');
       tr.className = tr.className.replace(/\s*rir-z\w+/g, '');
@@ -2889,7 +3148,19 @@ document.addEventListener('input', (ev) => {
   }
 });
 document.addEventListener('change', async (ev) => {
+  if (ev.target.id === 'rir-palabras') { estado.rirPalabras = ev.target.checked; guardar(); }
+  if (ev.target.id === 'con-apuesta') { estado.sinApuesta = !ev.target.checked; guardar(); }
   if (ev.target.id === 'con-sonido') { estado.sinSonido = !ev.target.checked; guardar(); prepararSonido(); }
+  if (ev.target.id === 'archivo-csv' && ev.target.files[0]) {
+    try {
+      const [texto, alias] = await Promise.all([ev.target.files[0].text(), fetch('datos/alias.json').then((x) => x.json())]);
+      const leido = leerCSV(texto), cuenta = {};
+      for (const w of leido.entrenos) for (const e of w.ejercicios) cuenta[e.nombre] = (cuenta[e.nombre] || 0) + 1;
+      const orden = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a]), mapa = Object.fromEntries(orden.map((n) => [n, emparejar(n, catalogo.ejercicios, alias) || '']));
+      importe = { ...leido, orden, mapa, inicial: { ...mapa } }; abrirCapa(vistaImportar());
+    } catch { alert('No he podido leer ese archivo. Tiene que ser el CSV que exportan Hevy o Strong.'); }
+    ev.target.value = '';
+  }
   if (ev.target.id === 'archivo-copia' && ev.target.files[0]) {
     try {
       copiaLeida = leerCopia(await ev.target.files[0].text());

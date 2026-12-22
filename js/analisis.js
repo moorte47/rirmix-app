@@ -137,7 +137,7 @@ export function crearAnalisis({ ejercicio, zonasEjercicio, modoReg = () => 'peso
       for (let i = 3; i < ses.length; i++) {
         const ref = media(ses.slice(i - 3, i).map(fuerzaDia)) * FACTOR_10_RIR2;
         // Solo la primera serie efectiva de cada día: las siguientes llevan fatiga encima.
-        const s = ses[i].series.find((x) => !vacio(x.rir));
+        const s = ses[i].series.find((x) => !vacio(x.rir) && !x.aprox);
         if (!s) continue;
         const esperado = 30 * (ref / num(s.peso) - 1) - num(s.reps);
         if (esperado < -2 || esperado > 8) continue; // fuera de rango: otro tipo de serie
@@ -259,6 +259,36 @@ export function crearAnalisis({ ejercicio, zonasEjercicio, modoReg = () => 'peso
     return reps >= 1 && reps <= 30 ? reps : null;
   }
 
+  // RIR que cabría esperar en una serie según tu fuerza de los últimos 3 días (hacen falta 3 con RIR en número).
+  function rirEsperado(historial, id, s) {
+    const ses = sesionesEj(historial, id).filter((x) => x.series.some((y) => !vacio(y.rir) && !y.aprox));
+    if (ses.length < 3 || !valida(s)) return null;
+    return 30 * ((media(ses.slice(-3).map(fuerzaDia)) * FACTOR_10_RIR2) / num(s.peso) - 1) - num(s.reps);
+  }
+
+  // Cuántas reps de capacidad (reps + RIR) se pierden de una serie a la siguiente según el RIR de la primera.
+  // Punto de partida: Refalo y cols. (2023), press de banca, 6 series con 4 min de descanso. Media por descanso:
+  // al fallo 7,6 ÷ 5 = 1,5; RIR 1, 5,1 ÷ 5 = 1; RIR 3, 2,8 ÷ 5 = 0,55. RIR 2 es el punto medio (0,8).
+  // Con tus series se va acercando a ti: 16 parejas tuyas pesan lo mismo que el estudio.
+  const CAIDA_ESTUDIO = [1.5, 1, 0.8, 0.55], PESO_ESTUDIO = 16;
+  function modeloFatiga(historial) {
+    const obs = [[], [], [], []];
+    for (const h of historial.slice(-60)) for (const e of h.ejercicios) {
+      if (modoReg(e.id) === 'tiempo') continue;
+      for (let k = 1; k < e.series.length; k++) {
+        const a = e.series[k - 1], b = e.series[k];
+        if (num(a.peso) !== num(b.peso) || vacio(a.rir) || vacio(b.rir) || a.aprox || b.aprox || !(num(a.reps) > 0 && num(b.reps) > 0) || num(a.reps) > 20 || num(a.rir) > 4 || num(b.rir) > 4) continue;
+        const descanso = a.t && b.t ? (b.t - a.t) / 1000 : null;
+        if (descanso != null && (descanso < 45 || descanso > 480)) continue;
+        obs[Math.min(3, Math.round(num(a.rir)))].push(Math.max(-2, Math.min(6, num(a.reps) + num(a.rir) - num(b.reps) - num(b.rir))));
+      }
+    }
+    const caida = obs.map((xs, r) => Math.max(0, (CAIDA_ESTUDIO[r] * PESO_ESTUDIO + xs.reduce((n, x) => n + x, 0)) / (PESO_ESTUDIO + xs.length)));
+    // Dejar menos en reserva nunca puede cansar menos: si sale al revés es ruido, y se iguala.
+    for (let r = 2; r >= 0; r--) caida[r] = Math.max(caida[r], caida[r + 1]);
+    return { caida, n: obs.reduce((n, xs) => n + xs.length, 0) };
+  }
+
   // Autorregulación del día: cómo vas hoy frente a tu referencia, con la primera serie efectiva.
   function formaDelDia(historial, id, seriesHoy) {
     const ref = referencia(historial, id);
@@ -288,6 +318,6 @@ export function crearAnalisis({ ejercicio, zonasEjercicio, modoReg = () => 'peso
   }
 
   return { efectiva, sesionesEj, fuerzaIgualEsfuerzo, referencia, cambioFuerza, progresoInvisible, curvaFatiga, mapaIntensidad,
-    fiabilidadRIR, estancamientos, retornoPorEjercicio, equilibrio, descansoIdeal, prediccion, formaDelDia, comparativa };
+    fiabilidadRIR, estancamientos, retornoPorEjercicio, equilibrio, descansoIdeal, prediccion, rirEsperado, modeloFatiga, formaDelDia, comparativa };
 }
 export { lunesDe, diasEntre, media };
