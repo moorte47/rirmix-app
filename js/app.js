@@ -27,8 +27,8 @@ const iso = (d) => { const f = new Date(d); return `${f.getFullYear()}-${String(
 const hoy = () => iso(Date.now());
 const num = (v) => Number(String(v ?? '').replace(',', '.')) || 0; // acepta 22,5 y 22.5
 const uid = () => Math.random().toString(36).slice(2, 10);
-// También busca en los retirados: ya no se pueden elegir, pero los entrenos guardados los usan.
-const ejercicio = (id) => catalogo.ejercicios.find((e) => e.id === id) || catalogo.retirados?.find((e) => e.id === id);
+// También busca en los retirados y en los que esperan su vídeo: no se pueden elegir, pero un entreno guardado puede usarlos.
+const ejercicio = (id) => catalogo.ejercicios.find((e) => e.id === id) || catalogo.retirados?.find((e) => e.id === id) || catalogo.enEspera?.find((e) => e.id === id);
 // Cómo se apunta cada ejercicio (datos/config.json → registro): con «peso», con el cuerpo («corporal», el número es
 // el lastre), con ayuda de la máquina («asistido», el número es la ayuda) o por «tiempo» (segundos en vez de reps).
 const modoReg = (id) => ['corporal', 'asistido', 'tiempo'].find((m) => config.registro?.[m]?.includes(id)) || 'peso';
@@ -3191,7 +3191,13 @@ async function arrancar() {
   // versiones.json se pide siempre a la red; si no existe o no hay conexión, la app sigue sin él.
   const versiones = fetch('animaciones/versiones.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   [config, catalogo, rutinas, textos] = await Promise.all(['config', 'catalogo', 'rutinas', 'textos'].map(leer));
-  versionesAnim = await Promise.race([versiones, new Promise((ok) => setTimeout(() => ok({}), 2500))]) || {};
+  versionesAnim = await Promise.race([versiones, new Promise((ok) => setTimeout(ok, 2500))])
+    // Con la red muy lenta se usa la última lista guardada.
+    || await caches.match('animaciones/versiones.json').then((r) => r?.json()).catch(() => null) || {};
+  // Los ejercicios nuevos no salen en las listas hasta que su vídeo está subido.
+  const espera = (e) => e.esperaVideo && !versionesAnim[e.id];
+  catalogo.enEspera = catalogo.ejercicios.filter(espera);
+  catalogo.ejercicios = catalogo.ejercicios.filter((e) => !espera(e));
   A = crearAnalisis({ ejercicio, zonasEjercicio, modoReg, rirEfectiva: config.seriesEfectivasRIRMax, rirObjetivo: config.sugerencia.rirObjetivo });
   cargarEstado();
   // Los logros que ya tenías antes de que existieran no salen como nuevos.

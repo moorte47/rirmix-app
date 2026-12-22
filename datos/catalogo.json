@@ -1,5 +1,5 @@
 {
-  "_comentario": "Catálogo de ejercicios. NO lo edites a mano: sale de la plantilla del Excel con herramientas/importar_catalogo.py. «animacion» solo aparece si el archivo de la animación no se llama como el ID; la carpeta y el formato están en config.json (animaciones). «revisado» pasa a true cuando Marcos revisa el texto. «retirados»: ya no se pueden elegir, pero los entrenos guardados los siguen usando.",
+  "_comentario": "Catálogo de ejercicios. NO lo edites a mano: sale de la plantilla del Excel con herramientas/importar_catalogo.py. «animacion» solo aparece si el archivo de la animación no se llama como el ID; la carpeta y el formato están en config.json (animaciones). «revisado» pasa a true cuando Marcos revisa el texto. «retirados»: ya no se pueden elegir, pero los entrenos guardados los siguen usando. «esperaVideo»: no sale en la app hasta que su vídeo está en animaciones/versiones.json.",
   "grupos": [
     "Pecho",
     "Espalda",
@@ -455,6 +455,33 @@
         "mujer"
       ],
       "revisado": false
+    },
+    {
+      "id": "aperturas-sentado-polea",
+      "nombre": "Aperturas en polea sentado",
+      "material": "Polea",
+      "musculo": "Pecho",
+      "principal": "Pectoral medio",
+      "musculoPrincipal": "Pectoral mayor (porción esternal)",
+      "secundarios": [
+        "Deltoides anterior"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "cruce-poleas",
+        "aperturas-peck-deck",
+        "aperturas-mancuernas"
+      ],
+      "comoSeHace": "Siéntate en un banco con respaldo entre las dos poleas, con la espalda pegada.\nCierra los brazos en arco con los codos algo doblados hasta juntar las manos delante del pecho.\nAbre despacio hasta notar el pecho estirado.",
+      "anatomia": "Parte media del pecho. El respaldo te deja centrarte solo en cerrar.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
     },
     {
       "id": "dominadas-barra-fija",
@@ -937,6 +964,62 @@
       "revisado": false
     },
     {
+      "id": "remo-pendlay-barra",
+      "nombre": "Remo Pendlay con barra",
+      "material": "Barra",
+      "musculo": "Espalda",
+      "principal": "Dorsal y zona media (tirón horizontal)",
+      "musculoPrincipal": "Dorsal ancho, trapecio medio, romboides",
+      "secundarios": [
+        "Deltoides posterior",
+        "Bíceps",
+        "Erectores de la columna"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Avanzado",
+      "unilateral": false,
+      "variantes": [
+        "remo-barra-libre",
+        "remo-t-barra"
+      ],
+      "comoSeHace": "Barra en el suelo, torso casi paralelo al suelo y espalda recta.\nTira de la barra con fuerza hasta la parte alta del abdomen sin levantar el torso.\nDeja la barra otra vez en el suelo y empieza cada repetición desde parado.",
+      "anatomia": "Dorsal y centro de la espalda. La zona lumbar mantiene el torso quieto.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "remo-multipower",
+      "nombre": "Remo en multipower",
+      "material": "Multipower",
+      "musculo": "Espalda",
+      "principal": "Dorsal y zona media (tirón horizontal)",
+      "musculoPrincipal": "Dorsal ancho, trapecio medio, romboides",
+      "secundarios": [
+        "Deltoides posterior",
+        "Bíceps",
+        "Erectores de la columna"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "remo-barra-libre",
+        "remo-pecho-apoyado-maquina"
+      ],
+      "comoSeHace": "Inclina el torso con la espalda recta y las rodillas algo flexionadas.\nTira de la barra hacia el ombligo llevando los codos hacia atrás.\nBaja despacio hasta estirar los brazos sin mover el torso.",
+      "anatomia": "Dorsal y centro de la espalda. La guía te quita el equilibrio y te centras en tirar.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
       "id": "press-militar-barra",
       "nombre": "Press militar con barra",
       "material": "Barra",
@@ -1221,6 +1304,89 @@
         "mujer"
       ],
       "revisado": false
+    },
+    {
+      "id": "cruce-inverso-polea",
+      "nombre": "Cruce inverso en polea (crucifijo)",
+      "material": "Polea",
+      "musculo": "Hombro",
+      "principal": "Deltoides posterior",
+      "musculoPrincipal": "Deltoides posterior",
+      "secundarios": [
+        "Trapecio medio",
+        "Romboides"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "peck-deck-inverso-maquina",
+        "pajaros-mancuernas",
+        "face-pull-polea"
+      ],
+      "comoSeHace": "Coge el cable izquierdo con la mano derecha y el derecho con la izquierda, a la altura de los hombros.\nAbre los brazos casi estirados hasta que queden en cruz.\nVuelve despacio sin encoger los hombros.",
+      "anatomia": "Hombro posterior, con tensión en todo el recorrido.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "elevaciones-laterales-banco-mancuernas",
+      "nombre": "Elevaciones laterales con pecho apoyado",
+      "material": "Mancuernas",
+      "musculo": "Hombro",
+      "principal": "Deltoides lateral",
+      "musculoPrincipal": "Deltoides lateral",
+      "secundarios": [
+        "Deltoides posterior",
+        "Trapecio"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "elevaciones-laterales-mancuernas",
+        "elevaciones-laterales-polea"
+      ],
+      "comoSeHace": "Apoya el pecho en un banco casi vertical con una mancuerna en cada mano.\nSube los brazos hacia los lados hasta la altura de los hombros.\nBaja despacio. El banco evita que te balancees.",
+      "anatomia": "Hombro lateral, el que da anchura. Sin impulso del cuerpo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "press-militar-multipower",
+      "nombre": "Press militar en multipower",
+      "material": "Multipower",
+      "musculo": "Hombro",
+      "principal": "Deltoides anterior (empuje vertical)",
+      "musculoPrincipal": "Deltoides anterior",
+      "secundarios": [
+        "Deltoides lateral",
+        "Tríceps"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "press-militar-barra",
+        "press-militar-mancuernas",
+        "press-hombro-maquina"
+      ],
+      "comoSeHace": "Siéntate con la espalda apoyada y la barra delante de la cara.\nBaja la barra hasta la altura de la barbilla con los codos debajo de las manos.\nEmpuja recto hacia arriba hasta casi estirar los brazos.",
+      "anatomia": "Hombro anterior y lateral. El tríceps ayuda a estirar el codo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
     },
     {
       "id": "curl-barra",
@@ -1556,6 +1722,62 @@
       "revisado": false
     },
     {
+      "id": "curl-predicador-mancuerna",
+      "nombre": "Curl predicador a una mano con mancuerna",
+      "material": "Mancuernas",
+      "musculo": "Bíceps",
+      "principal": "Bíceps cabeza corta",
+      "musculoPrincipal": "Bíceps braquial (cabeza corta)",
+      "secundarios": [
+        "Braquial",
+        "Braquiorradial"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "curl-predicador-barra-z",
+        "curl-predicador-maquina",
+        "curl-concentrado-mancuerna"
+      ],
+      "comoSeHace": "Apoya todo el brazo en el banco, con hombro, codo y muñeca en línea.\nSube la mancuerna sin girar el brazo ni tirar del hombro.\nBaja despacio hasta casi estirar el codo.",
+      "anatomia": "Bíceps sin trampas: el apoyo no te deja balancearte.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "curl-predicador-unilateral-polea",
+      "nombre": "Curl predicador a una mano en polea",
+      "material": "Polea",
+      "musculo": "Bíceps",
+      "principal": "Bíceps cabeza corta",
+      "musculoPrincipal": "Bíceps braquial (cabeza corta)",
+      "secundarios": [
+        "Braquial",
+        "Braquiorradial"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": true,
+      "variantes": [
+        "curl-predicador-mancuerna",
+        "curl-polea",
+        "curl-bayesian-polea"
+      ],
+      "comoSeHace": "Polea baja delante y el brazo apoyado en el respaldo inclinado de un banco.\nDobla el codo con la palma hacia arriba y el brazo pegado al apoyo.\nBaja despacio hasta casi estirarlo.",
+      "anatomia": "Bíceps con el brazo adelantado y tensión constante del cable.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
       "id": "extension-triceps-polea",
       "nombre": "Extensión de tríceps en polea con cuerda",
       "material": "Polea",
@@ -1783,6 +2005,78 @@
         "mujer"
       ],
       "revisado": false
+    },
+    {
+      "id": "extension-triceps-unilateral-polea",
+      "nombre": "Extensión de tríceps en polea a una mano",
+      "material": "Polea",
+      "musculo": "Tríceps",
+      "principal": "Cabezas lateral y medial",
+      "musculoPrincipal": "Tríceps braquial (cabezas lateral y medial)",
+      "secundarios": [],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "extension-triceps-polea",
+        "extension-triceps-barra-polea"
+      ],
+      "comoSeHace": "Polea alta, codo pegado al costado y hombro quieto.\nEstira el codo del todo: piensa en extender, no en empujar.\nSube despacio hasta que el antebrazo pase la horizontal.",
+      "anatomia": "Tríceps. A una mano corriges diferencias entre brazos.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "extension-sobre-cabeza-unilateral-polea",
+      "nombre": "Extensión sobre la cabeza en polea a una mano",
+      "material": "Polea",
+      "musculo": "Tríceps",
+      "principal": "Cabeza larga",
+      "musculoPrincipal": "Tríceps braquial (cabeza larga)",
+      "secundarios": [],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": true,
+      "variantes": [
+        "extension-sobre-cabeza-polea",
+        "extension-sobre-cabeza-mancuerna"
+      ],
+      "comoSeHace": "De espaldas a la polea, con el codo alto junto a la cabeza y quieto.\nEstira el brazo hacia arriba.\nBaja despacio detrás de la cabeza hasta notar el tríceps estirado.",
+      "anatomia": "Cabeza larga del tríceps, la que más volumen da al brazo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "press-frances-mancuernas",
+      "nombre": "Press francés con mancuernas",
+      "material": "Mancuernas",
+      "musculo": "Tríceps",
+      "principal": "Cabeza larga",
+      "musculoPrincipal": "Tríceps braquial (cabeza larga)",
+      "secundarios": [],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "press-frances-barra-z",
+        "extension-sobre-cabeza-mancuerna"
+      ],
+      "comoSeHace": "Túmbate en un banco con los brazos estirados y las palmas mirándose.\nDobla solo los codos y baja las mancuernas a los lados de la cabeza.\nEstira los codos sin mover los brazos.",
+      "anatomia": "Tríceps, sobre todo la cabeza larga. Más cómodo para las muñecas que la barra.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
     },
     {
       "id": "curl-muneca-barra",
@@ -2245,6 +2539,33 @@
         "mujer"
       ],
       "revisado": false
+    },
+    {
+      "id": "sentadilla-cinturon-maquina",
+      "nombre": "Belt squat (sentadilla con cinturón)",
+      "material": "Máquina",
+      "musculo": "Pierna",
+      "principal": "Cuádriceps y glúteo",
+      "musculoPrincipal": "Cuádriceps, glúteo mayor",
+      "secundarios": [
+        "Aductores"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "sentadilla-hack-maquina",
+        "sentadilla-barra",
+        "prensa-maquina"
+      ],
+      "comoSeHace": "Engancha el cinturón a la máquina, pies al ancho de los hombros y manos en los agarres.\nBaja doblando las rodillas con el torso erguido.\nEmpuja el suelo hasta ponerte de pie.",
+      "anatomia": "Cuádriceps y glúteo sin cargar la espalda: el peso cuelga de la cadera.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
     },
     {
       "id": "hip-thrust-barra",

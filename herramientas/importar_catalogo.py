@@ -12,6 +12,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 ORIGEN = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('/mnt/project-files/rutinas/catalogo_ejercicios.json')
 DESTINO = RAIZ / 'datos' / 'catalogo.json'
+VERSIONES = RAIZ / 'animaciones' / 'versiones.json'
 
 # Orden en que salen los grupos en el catálogo de la app.
 ORDEN_GRUPOS = ['Pecho', 'Espalda', 'Hombro', 'Bíceps', 'Tríceps', 'Antebrazo',
@@ -64,7 +65,7 @@ def main():
         sys.exit(f'Variantes que no existen en el catálogo: {faltan}')
 
     # Los ejercicios que ya usa alguna rutina o historial no pueden desaparecer.
-    retirados = []
+    retirados, antes = [], {}
     if DESTINO.exists():
         previo = json.loads(DESTINO.read_text(encoding='utf-8'))
         antes = {e['id']: e for e in previo['ejercicios'] + previo.get('retirados', [])}
@@ -75,12 +76,19 @@ def main():
 
     orden = {g: i for i, g in enumerate(ORDEN_GRUPOS)}
     ejercicios = sorted((convertir(e) for e in origen), key=lambda e: orden.get(e['musculo'], 99))
+    # Un ejercicio nuevo sin vídeo lleva «esperaVideo»: la app no lo enseña hasta que su vídeo
+    # está en animaciones/versiones.json. Los que ya se veían en la app no se esconden nunca.
+    con_video = json.loads(VERSIONES.read_text(encoding='utf-8'))
+    for e in ejercicios:
+        if e['id'] not in con_video and antes.get(e['id'], {'esperaVideo': True}).get('esperaVideo'):
+            e['esperaVideo'] = True
     salida = {
         '_comentario': ('Catálogo de ejercicios. NO lo edites a mano: sale de la plantilla del Excel con '
                         'herramientas/importar_catalogo.py. «animacion» solo aparece si el archivo de la animación no se llama '
                         'como el ID; la carpeta y el formato están en config.json (animaciones). '
                         '«revisado» pasa a true cuando Marcos revisa el texto. '
-                        '«retirados»: ya no se pueden elegir, pero los entrenos guardados los siguen usando.'),
+                        '«retirados»: ya no se pueden elegir, pero los entrenos guardados los siguen usando. '
+                        '«esperaVideo»: no sale en la app hasta que su vídeo está en animaciones/versiones.json.'),
         'grupos': [g for g in ORDEN_GRUPOS if any(e['musculo'] == g for e in ejercicios)],
         'ejercicios': ejercicios,
         'retirados': retirados,
