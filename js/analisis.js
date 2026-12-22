@@ -11,30 +11,39 @@ const DIA = 864e5;
 const num = (v) => Number(String(v ?? '').replace(',', '.')) || 0;
 const vacio = (v) => v === '' || v == null;
 const media = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
-const fecha = (ms) => new Date(ms).toISOString().slice(0, 10);
+// Fecha AAAA-MM-DD en la hora del móvil, no en hora universal.
+const fecha = (ms) => { const f = new Date(ms); return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`; };
 const hoy = () => fecha(Date.now());
 const diasEntre = (a, b) => Math.round((new Date(`${b}T12:00`) - new Date(`${a}T12:00`)) / DIA);
 const lunesDe = (f) => { const d = new Date(`${f}T12:00`); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return fecha(d); };
 
 export const FACTOR_10_RIR2 = 1 + 12 / 30; // 1RM → peso para 10 reps con RIR 2
-// Si una serie no tiene RIR apuntado, se supone RIR 1 (prudente: casi al fallo).
-export const rirDe = (s) => (vacio(s.rir) ? 1 : num(s.rir));
+// Sin RIR apuntado no se inventa ninguno: la serie vale solo por las reps que se hicieron.
+export const rirDe = (s) => (vacio(s.rir) ? 0 : num(s.rir));
 export const unoRM = (s) => num(s.peso) * (1 + (num(s.reps) + rirDe(s)) / 30);
 export const fuerzaReal = (s) => unoRM(s) / FACTOR_10_RIR2;
 const valida = (s) => num(s.peso) > 0 && num(s.reps) > 0 && num(s.reps) <= 20 && !s.calentamiento;
 // Repeticiones que deberías sacar con un peso dejando `rir` en reserva, si tu 1RM es `rm`.
 export const repsPrevistas = (rm, peso, rir) => Math.floor(30 * (rm / peso - 1) - rir);
 
-export function crearAnalisis({ ejercicio, zonasEjercicio, rirEfectiva = 3, rirObjetivo = 2 }) {
-  const efectiva = (s) => !s.calentamiento && (vacio(s.rir) || num(s.rir) <= rirEfectiva);
+export function crearAnalisis({ ejercicio, zonasEjercicio, modoReg = () => 'peso', rirEfectiva = 3, rirObjetivo = 2 }) {
+  const efectiva = (s) => !s.calentamiento && !vacio(s.rir) && num(s.rir) <= rirEfectiva;
 
   // Cada vez que hiciste un ejercicio: fecha, posición en la sesión (1 = primero) y series.
+  // En los ejercicios con el cuerpo, con ayuda o por tiempo no hay un peso que comparar: no entran en la fuerza real.
+  // Si sueles apuntar el RIR, los días sin él se dejan fuera: compararlos daría bajones que no existen.
   function sesionesEj(historial, id) {
+    if (modoReg(id) !== 'peso') return [];
+    const todas = sesionesTodas(historial, id, valida);
+    if (!todas.some((s) => s.series.some((x) => !vacio(x.rir)))) return todas;
+    return todas.map((s) => ({ ...s, series: s.series.filter((x) => !vacio(x.rir)) })).filter((s) => s.series.length);
+  }
+  function sesionesTodas(historial, id, vale) {
     const res = [];
     for (const h of historial) {
       const pos = h.ejercicios.findIndex((e) => e.id === id);
       if (pos < 0) continue;
-      const series = h.ejercicios[pos].series.filter(valida);
+      const series = h.ejercicios[pos].series.filter(vale);
       if (series.length) res.push({ fecha: h.fecha, pos: pos + 1, series, h });
     }
     return res;
@@ -67,16 +76,17 @@ export function crearAnalisis({ ejercicio, zonasEjercicio, rirEfectiva = 3, rirO
     const antes = historial.filter((x) => x !== h);
     const res = [];
     for (const e of h.ejercicios) {
-      const previas = sesionesEj(antes, e.id).slice(-4).reverse();
+      const hecha = (s) => num(s.reps) > 0 && !s.calentamiento && (num(s.peso) > 0 || modoReg(e.id) !== 'peso');
+      const previas = sesionesTodas(antes, e.id, hecha).slice(-4).reverse();
       let mejor = null;
-      for (const s of e.series.filter(valida)) {
+      for (const s of e.series.filter(hecha)) {
         if (vacio(s.rir)) continue;
         for (const p of previas) for (const a of p.series) {
           if (num(a.peso) !== num(s.peso) || vacio(a.rir)) continue;
           const masRIR = num(a.reps) === num(s.reps) && num(s.rir) - num(a.rir) >= 1;
           const masReps = num(a.rir) === num(s.rir) && num(s.reps) - num(a.reps) >= 1;
           if (!masRIR && !masReps) continue;
-          const ganancia = (fuerzaReal(s) / fuerzaReal(a) - 1) * 100;
+          const ganancia = modoReg(e.id) === 'peso' ? (fuerzaReal(s) / fuerzaReal(a) - 1) * 100 : 0;
           if (!mejor || ganancia > mejor.ganancia) mejor = { id: e.id, peso: num(s.peso), ahora: s, antes: a, fecha: p.fecha, ganancia, tipo: masRIR ? 'rir' : 'reps' };
         }
       }
@@ -127,7 +137,7 @@ export function crearAnalisis({ ejercicio, zonasEjercicio, rirEfectiva = 3, rirO
       for (let i = 3; i < ses.length; i++) {
         const ref = media(ses.slice(i - 3, i).map(fuerzaDia)) * FACTOR_10_RIR2;
         // Solo la primera serie efectiva de cada día: las siguientes llevan fatiga encima.
-        const s = ses[i].series.find((x) => !vacio(x.rir));
+        const s = ses[i].series.find((x) => !vacio(x.rir) && !x.aprox);
         if (!s) continue;
         const esperado = 30 * (ref / num(s.peso) - 1) - num(s.reps);
         if (esperado < -2 || esperado > 8) continue; // fuera de rango: otro tipo de serie
@@ -154,18 +164,18 @@ export function crearAnalisis({ ejercicio, zonasEjercicio, rirEfectiva = 3, rirO
       const desde = ses[iMax].fecha, semanas = diasEntre(desde, ses.at(-1).fecha) / 7, despues = ses.length - 1 - iMax;
       if (semanas < 3 || despues < 3) continue;
       const ult = ses.slice(-3);
-      const rirMedio = media(ult.flatMap((s) => s.series.filter((x) => !vacio(x.rir)).map((x) => num(x.rir))));
+      const rirs = ult.flatMap((s) => s.series.filter((x) => !vacio(x.rir)).map((x) => num(x.rir))), rirMedio = rirs.length ? media(rirs) : null;
       const pos = media(ult.map((s) => s.pos));
       const ej = ejercicio(id);
       const zona = ej ? [...zonasEjercicio(ej).principales][0] : null;
       const vol = zona ? seriesSemanaZona(zona) : 0;
       const frec = ses.filter((s) => diasEntre(s.fecha, hoy()) <= 28).length;
       let causa, accion;
-      if (rirMedio >= 3) { causa = `Te guardas muchas reps (RIR medio ${rirMedio.toFixed(1).replace('.', ',')}).`; accion = 'Acércate más al fallo: RIR 1-2 en las series efectivas.'; }
+      if (rirMedio != null && rirMedio >= 3) { causa = `Te guardas muchas reps (RIR medio ${rirMedio.toFixed(1).replace('.', ',')}).`; accion = 'Acércate más al fallo: RIR 1-2 en las series efectivas.'; }
       else if (pos >= 5) { causa = `Lo sueles hacer el ${Math.round(pos)}.º y llegas cansado.`; accion = 'Muévelo al principio de la rutina.'; }
       else if (vol > 20) { causa = `Tu ${zona} recibe ${Math.round(vol)} series efectivas por semana: mucha fatiga.`; accion = 'Quita 1 o 2 series de ese músculo una o dos semanas.'; }
       else if (frec < 3) { causa = 'Lo haces poco: menos de una vez por semana.'; accion = 'Hazlo al menos una vez por semana.'; }
-      else if (rirMedio < 1) { causa = 'Vas casi siempre al fallo y no te recuperas.'; accion = 'Deja 1-2 reps en reserva una semana.'; }
+      else if (rirMedio != null && rirMedio < 1) { causa = 'Vas casi siempre al fallo y no te recuperas.'; accion = 'Deja 1-2 reps en reserva una semana.'; }
       else { causa = 'Llevas tiempo con el mismo estímulo.'; accion = 'Cambia el rango de reps (por ejemplo, de 8-10 a 12-15) o usa una variante.'; }
       res.push({ id, semanas: Math.floor(semanas), sesiones: despues, causa, accion, serie: f.slice(-8) });
     }
@@ -213,7 +223,7 @@ export function crearAnalisis({ ejercicio, zonasEjercicio, rirEfectiva = 3, rirO
           if (vistas.has(z)) continue; // solo el primer ejercicio de cada músculo en la sesión
           vistas.add(z);
           const series = e.series.filter(valida);
-          if (!series.length || pos > 3) continue;
+          if (!series.length || pos > 3 || modoReg(e.id) !== 'peso') continue;
           medias[e.id] ||= media(fuerzaIgualEsfuerzo(historial, e.id).map((x) => x.valor));
           const ratio = Math.max(...series.map(fuerzaReal)) / medias[e.id];
           if (ultimaVezZona[z]) {
@@ -249,6 +259,36 @@ export function crearAnalisis({ ejercicio, zonasEjercicio, rirEfectiva = 3, rirO
     return reps >= 1 && reps <= 30 ? reps : null;
   }
 
+  // RIR que cabría esperar en una serie según tu fuerza de los últimos 3 días (hacen falta 3 con RIR en número).
+  function rirEsperado(historial, id, s) {
+    const ses = sesionesEj(historial, id).filter((x) => x.series.some((y) => !vacio(y.rir) && !y.aprox));
+    if (ses.length < 3 || !valida(s)) return null;
+    return 30 * ((media(ses.slice(-3).map(fuerzaDia)) * FACTOR_10_RIR2) / num(s.peso) - 1) - num(s.reps);
+  }
+
+  // Cuántas reps de capacidad (reps + RIR) se pierden de una serie a la siguiente según el RIR de la primera.
+  // Punto de partida: Refalo y cols. (2023), press de banca, 6 series con 4 min de descanso. Media por descanso:
+  // al fallo 7,6 ÷ 5 = 1,5; RIR 1, 5,1 ÷ 5 = 1; RIR 3, 2,8 ÷ 5 = 0,55. RIR 2 es el punto medio (0,8).
+  // Con tus series se va acercando a ti: 16 parejas tuyas pesan lo mismo que el estudio.
+  const CAIDA_ESTUDIO = [1.5, 1, 0.8, 0.55], PESO_ESTUDIO = 16;
+  function modeloFatiga(historial) {
+    const obs = [[], [], [], []];
+    for (const h of historial.slice(-60)) for (const e of h.ejercicios) {
+      if (modoReg(e.id) === 'tiempo') continue;
+      for (let k = 1; k < e.series.length; k++) {
+        const a = e.series[k - 1], b = e.series[k];
+        if (num(a.peso) !== num(b.peso) || vacio(a.rir) || vacio(b.rir) || a.aprox || b.aprox || !(num(a.reps) > 0 && num(b.reps) > 0) || num(a.reps) > 20 || num(a.rir) > 4 || num(b.rir) > 4) continue;
+        const descanso = a.t && b.t ? (b.t - a.t) / 1000 : null;
+        if (descanso != null && (descanso < 45 || descanso > 480)) continue;
+        obs[Math.min(3, Math.round(num(a.rir)))].push(Math.max(-2, Math.min(6, num(a.reps) + num(a.rir) - num(b.reps) - num(b.rir))));
+      }
+    }
+    const caida = obs.map((xs, r) => Math.max(0, (CAIDA_ESTUDIO[r] * PESO_ESTUDIO + xs.reduce((n, x) => n + x, 0)) / (PESO_ESTUDIO + xs.length)));
+    // Dejar menos en reserva nunca puede cansar menos: si sale al revés es ruido, y se iguala.
+    for (let r = 2; r >= 0; r--) caida[r] = Math.max(caida[r], caida[r + 1]);
+    return { caida, n: obs.reduce((n, xs) => n + xs.length, 0) };
+  }
+
   // Autorregulación del día: cómo vas hoy frente a tu referencia, con la primera serie efectiva.
   function formaDelDia(historial, id, seriesHoy) {
     const ref = referencia(historial, id);
@@ -278,6 +318,6 @@ export function crearAnalisis({ ejercicio, zonasEjercicio, rirEfectiva = 3, rirO
   }
 
   return { efectiva, sesionesEj, fuerzaIgualEsfuerzo, referencia, cambioFuerza, progresoInvisible, curvaFatiga, mapaIntensidad,
-    fiabilidadRIR, estancamientos, retornoPorEjercicio, equilibrio, descansoIdeal, prediccion, formaDelDia, comparativa };
+    fiabilidadRIR, estancamientos, retornoPorEjercicio, equilibrio, descansoIdeal, prediccion, rirEsperado, modeloFatiga, formaDelDia, comparativa };
 }
 export { lunesDe, diasEntre, media };

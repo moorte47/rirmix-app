@@ -1,0 +1,378 @@
+{
+ "_comentario": "Nombres de Hevy y Strong (en inglés y español) para cada ejercicio de RIRMix. Se usan al traer entrenos de esas apps.",
+ "press-banca-barra": [
+  "Bench Press (Barbell)",
+  "Press de Banca (Barra)"
+ ],
+ "press-banca-mancuernas": [
+  "Bench Press (Dumbbell)",
+  "Press de Banca (Mancuerna)"
+ ],
+ "press-banca-multipower": [
+  "Bench Press (Smith Machine)"
+ ],
+ "press-pecho-maquina": [
+  "Chest Press (Machine)"
+ ],
+ "press-inclinado-barra": [
+  "Incline Bench Press (Barbell)"
+ ],
+ "press-inclinado-mancuernas": [
+  "Incline Bench Press (Dumbbell)"
+ ],
+ "press-inclinado-multipower": [
+  "Incline Bench Press (Smith Machine)"
+ ],
+ "press-inclinado-maquina": [
+  "Incline Chest Press (Machine)"
+ ],
+ "press-declinado-barra": [
+  "Decline Bench Press (Barbell)"
+ ],
+ "press-declinado-maquina": [
+  "Decline Bench Press (Machine)",
+  "Decline Chest Press (Machine)"
+ ],
+ "aperturas-mancuernas": [
+  "Chest Fly (Dumbbell)"
+ ],
+ "aperturas-peck-deck": [
+  "Chest Fly (Machine)",
+  "Pec Deck (Machine)",
+  "Butterfly (Pec Deck)",
+  "Pec Deck"
+ ],
+ "cruce-poleas": [
+  "Cable Crossover",
+  "Cable Fly Crossovers"
+ ],
+ "cruce-poleas-bajas": [
+  "Low Cable Fly Crossovers"
+ ],
+ "fondos-paralelas": [
+  "Chest Dip",
+  "Triceps Dip",
+  "Chest Dip (Bodyweight)",
+  "Chest Dip (Weighted)",
+  "Triceps Dip (Weighted)"
+ ],
+ "flexiones-peso-corporal": [
+  "Push Up",
+  "Push Up (Bodyweight)",
+  "Push Up (Weighted)"
+ ],
+ "pullover-mancuerna": [
+  "Pullover (Dumbbell)"
+ ],
+ "dominadas-barra-fija": [
+  "Pull Up",
+  "Pull Up (Weighted)",
+  "Wide Pull Up"
+ ],
+ "dominadas-supinas-barra-fija": [
+  "Chin Up",
+  "Chin Up (Weighted)"
+ ],
+ "dominadas-asistidas-maquina": [
+  "Pull Up (Assisted)",
+  "Chin Up (Assisted)"
+ ],
+ "jalon-pecho-polea": [
+  "Lat Pulldown (Cable)",
+  "Lat Pulldown (Machine)",
+  "Lat Pulldown - Wide Grip (Cable)"
+ ],
+ "jalon-neutro-polea": [
+  "Lat Pulldown - Close Grip (Cable)"
+ ],
+ "jalon-supino-polea": [
+  "Reverse Grip Lat Pulldown (Cable)",
+  "Lat Pulldown - Underhand (Cable)"
+ ],
+ "jalon-unilateral-polea": [
+  "Single Arm Lat Pulldown",
+  "Lat Pulldown (Single Arm)",
+  "Lat Pulldown - Single Arm (Cable)"
+ ],
+ "pullover-polea": [
+  "Straight Arm Lat Pulldown (Cable)",
+  "Rope Straight Arm Pulldown"
+ ],
+ "remo-barra-libre": [
+  "Bent Over Row (Barbell)"
+ ],
+ "remo-mancuerna": [
+  "Dumbbell Row",
+  "Bent Over One Arm Row (Dumbbell)",
+  "Bent Over Row (Dumbbell)"
+ ],
+ "remo-sentado-polea": [
+  "Seated Cable Row - V Grip (Cable)",
+  "Seated Row (Cable)",
+  "Seated Cable Row - Bar Grip"
+ ],
+ "remo-pecho-apoyado-maquina": [
+  "Seated Row (Machine)",
+  "Iso-Lateral Row (Machine)",
+  "Chest Supported Row (Machine)"
+ ],
+ "remo-t-barra": [
+  "T Bar Row"
+ ],
+ "remo-unilateral-polea": [
+  "Single Arm Cable Row"
+ ],
+ "peso-muerto-barra": [
+  "Deadlift (Barbell)"
+ ],
+ "hiperextensiones-banco": [
+  "Back Extension (Hyperextension)",
+  "Back Extension (Weighted Hyperextension)",
+  "Back Extension"
+ ],
+ "encogimientos-mancuernas": [
+  "Shrug (Dumbbell)"
+ ],
+ "encogimientos-barra": [
+  "Shrug (Barbell)"
+ ],
+ "press-militar-barra": [
+  "Overhead Press (Barbell)",
+  "Standing Military Press (Barbell)",
+  "Seated Overhead Press (Barbell)",
+  "Press Militar"
+ ],
+ "press-militar-mancuernas": [
+  "Overhead Press (Dumbbell)",
+  "Shoulder Press (Dumbbell)",
+  "Seated Shoulder Press (Dumbbell)",
+  "Seated Overhead Press (Dumbbell)"
+ ],
+ "press-hombro-maquina": [
+  "Seated Shoulder Press (Machine)",
+  "Shoulder Press (Machine)",
+  "Shoulder Press (Machine Plates)"
+ ],
+ "press-arnold-mancuernas": [
+  "Arnold Press (Dumbbell)"
+ ],
+ "elevaciones-laterales-mancuernas": [
+  "Lateral Raise (Dumbbell)"
+ ],
+ "elevaciones-laterales-polea": [
+  "Lateral Raise (Cable)",
+  "Single Arm Lateral Raise (Cable)"
+ ],
+ "elevaciones-laterales-maquina": [
+  "Lateral Raise (Machine)"
+ ],
+ "elevaciones-frontales-mancuernas": [
+  "Front Raise (Dumbbell)"
+ ],
+ "face-pull-polea": [
+  "Face Pull",
+  "Face Pull (Cable)"
+ ],
+ "peck-deck-inverso-maquina": [
+  "Rear Delt Reverse Fly (Machine)",
+  "Reverse Fly (Machine)"
+ ],
+ "pajaros-mancuernas": [
+  "Rear Delt Reverse Fly (Dumbbell)",
+  "Reverse Fly (Dumbbell)"
+ ],
+ "remo-al-menton-barra-z": [
+  "Upright Row (Barbell)"
+ ],
+ "curl-barra": [
+  "Bicep Curl (Barbell)"
+ ],
+ "curl-barra-z": [
+  "EZ Bar Biceps Curl"
+ ],
+ "curl-mancuernas": [
+  "Bicep Curl (Dumbbell)"
+ ],
+ "curl-inclinado-mancuernas": [
+  "Seated Incline Curl (Dumbbell)",
+  "Incline Curl (Dumbbell)"
+ ],
+ "curl-bayesian-polea": [
+  "Behind the Back Curl (Cable)",
+  "Bayesian Curl (Cable)"
+ ],
+ "curl-predicador-maquina": [
+  "Preacher Curl (Machine)"
+ ],
+ "curl-predicador-barra-z": [
+  "Preacher Curl (Barbell)"
+ ],
+ "curl-concentrado-mancuerna": [
+  "Concentration Curl",
+  "Concentration Curl (Dumbbell)"
+ ],
+ "curl-arana-barra-z": [
+  "Spider Curl (Barbell)"
+ ],
+ "curl-martillo-mancuernas": [
+  "Hammer Curl (Dumbbell)"
+ ],
+ "curl-martillo-polea": [
+  "Hammer Curl (Cable)",
+  "Rope Cable Curl"
+ ],
+ "curl-polea": [
+  "Bicep Curl (Cable)"
+ ],
+ "curl-inverso-barra-z": [
+  "Reverse Curl (Barbell)"
+ ],
+ "extension-triceps-polea": [
+  "Triceps Rope Pushdown"
+ ],
+ "extension-triceps-barra-polea": [
+  "Triceps Pushdown",
+  "Triceps Pushdown (Cable - Straight Bar)"
+ ],
+ "extension-sobre-cabeza-polea": [
+  "Overhead Triceps Extension (Cable)"
+ ],
+ "extension-sobre-cabeza-mancuerna": [
+  "Triceps Extension (Dumbbell)",
+  "Overhead Triceps Extension (Dumbbell)"
+ ],
+ "press-frances-barra-z": [
+  "Skullcrusher (Barbell)"
+ ],
+ "press-cerrado-barra": [
+  "Bench Press - Close Grip (Barbell)"
+ ],
+ "fondos-asistidos-maquina": [
+  "Chest Dip (Assisted)",
+  "Triceps Dip (Assisted)"
+ ],
+ "fondos-banco": [
+  "Bench Dip"
+ ],
+ "patada-triceps-polea": [
+  "Triceps Kickback (Cable)"
+ ],
+ "curl-muneca-barra": [
+  "Seated Palms Up Wrist Curl",
+  "Wrist Curl (Barbell)"
+ ],
+ "paseo-granjero-mancuernas": [
+  "Farmers Walk"
+ ],
+ "sentadilla-barra": [
+  "Squat (Barbell)",
+  "Full Squat"
+ ],
+ "sentadilla-frontal-barra": [
+  "Front Squat",
+  "Front Squat (Barbell)"
+ ],
+ "sentadilla-multipower": [
+  "Squat (Smith Machine)"
+ ],
+ "sentadilla-goblet-mancuerna": [
+  "Goblet Squat",
+  "Goblet Squat (Kettlebell)"
+ ],
+ "sentadilla-hack-maquina": [
+  "Hack Squat (Machine)",
+  "Hack Squat"
+ ],
+ "prensa-maquina": [
+  "Leg Press (Machine)",
+  "Leg Press Horizontal (Machine)",
+  "Leg Press"
+ ],
+ "extension-cuadriceps-maquina": [
+  "Leg Extension (Machine)"
+ ],
+ "sentadilla-bulgara-mancuernas": [
+  "Bulgarian Split Squat"
+ ],
+ "zancadas-mancuernas": [
+  "Lunge (Dumbbell)",
+  "Walking Lunge (Dumbbell)"
+ ],
+ "subida-banco-mancuernas": [
+  "Dumbbell Step Up",
+  "Step Up"
+ ],
+ "curl-femoral-sentado-maquina": [
+  "Seated Leg Curl (Machine)"
+ ],
+ "curl-femoral-tumbado-maquina": [
+  "Lying Leg Curl (Machine)"
+ ],
+ "curl-nordico-peso-corporal": [
+  "Nordic Hamstrings Curls"
+ ],
+ "peso-muerto-rumano-barra": [
+  "Romanian Deadlift (Barbell)"
+ ],
+ "peso-muerto-rumano-mancuernas": [
+  "Romanian Deadlift (Dumbbell)"
+ ],
+ "aduccion-cadera-maquina": [
+  "Hip Adduction (Machine)",
+  "Hip Adductor (Machine)"
+ ],
+ "hip-thrust-barra": [
+  "Hip Thrust (Barbell)"
+ ],
+ "hip-thrust-maquina": [
+  "Hip Thrust (Machine)"
+ ],
+ "puente-gluteo-peso-corporal": [
+  "Glute Bridge"
+ ],
+ "patada-gluteo-polea": [
+  "Glute Kickback (Cable)",
+  "Standing Cable Glute Kickbacks"
+ ],
+ "abduccion-cadera-maquina": [
+  "Hip Abduction (Machine)",
+  "Hip Abductor (Machine)"
+ ],
+ "elevacion-talones-de-pie-maquina": [
+  "Standing Calf Raise (Machine)"
+ ],
+ "elevacion-talones-sentado-maquina": [
+  "Seated Calf Raise",
+  "Seated Calf Raise (Plate Loaded)",
+  "Seated Calf Raise (Machine)"
+ ],
+ "elevacion-talones-prensa": [
+  "Calf Press (Machine)",
+  "Calf Press on Leg Press"
+ ],
+ "crunch-polea": [
+  "Cable Crunch"
+ ],
+ "crunch-peso-corporal": [
+  "Crunch"
+ ],
+ "elevacion-piernas-barra-fija": [
+  "Hanging Leg Raise"
+ ],
+ "elevacion-rodillas-maquina": [
+  "Knee Raise Parallel Bars",
+  "Knee Raise (Captain's Chair)"
+ ],
+ "plancha-peso-corporal": [
+  "Plank"
+ ],
+ "plancha-lateral-peso-corporal": [
+  "Side Plank"
+ ],
+ "rueda-abdominal": [
+  "Ab Wheel"
+ ],
+ "pallof-polea": [
+  "Pallof Press (Cable)"
+ ]
+}

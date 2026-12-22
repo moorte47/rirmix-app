@@ -1,7 +1,7 @@
 {
   "_comentario": "Opciones de la app. Cambia valores aquí sin tocar el código.",
   "nombreApp": "RIRMix",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "pestanas": [
     {
       "id": "inicio",
@@ -26,44 +26,18 @@
   ],
   "preguntasBienvenida": [
     {
-      "id": "cuenta",
-      "texto": "Crea tu cuenta",
-      "tipo": "cuenta"
+      "id": "nombre",
+      "texto": "¿Cómo te llamas?",
+      "tipo": "nombre"
     },
     {
-      "id": "genero",
-      "texto": "¿Cuál es tu género?",
+      "id": "experiencia",
+      "texto": "¿Cuánto llevas entrenando con pesas?",
       "tipo": "opciones",
       "opciones": [
-        "Hombre",
-        "Mujer"
-      ]
-    },
-    {
-      "id": "edad",
-      "texto": "¿Cuántos años tienes?",
-      "tipo": "numero",
-      "min": 14,
-      "max": 90,
-      "unidad": "años"
-    },
-    {
-      "id": "altura",
-      "texto": "¿Cuánto mides?",
-      "tipo": "numero",
-      "min": 120,
-      "max": 230,
-      "unidad": "cm"
-    },
-    {
-      "id": "objetivo",
-      "texto": "¿Cuál es tu objetivo?",
-      "tipo": "opciones",
-      "opciones": [
-        "Ganar músculo",
-        "Perder grasa",
-        "Ganar fuerza",
-        "Mantenerme en forma"
+        "Empiezo ahora",
+        "Menos de un año",
+        "Más de un año"
       ]
     },
     {
@@ -78,6 +52,26 @@
         "6"
       ],
       "unidad": "días por semana"
+    },
+    {
+      "id": "objetivo",
+      "texto": "¿Cuál es tu objetivo?",
+      "tipo": "opciones",
+      "opciones": [
+        "Ganar músculo",
+        "Perder grasa",
+        "Ganar fuerza",
+        "Mantenerme en forma"
+      ]
+    },
+    {
+      "id": "genero",
+      "texto": "¿Cuál es tu género?",
+      "tipo": "opciones",
+      "opciones": [
+        "Hombre",
+        "Mujer"
+      ]
     },
     {
       "id": "tono",
@@ -121,10 +115,6 @@
     ]
   },
   "descansoPorDefectoSegundos": 120,
-  "avisoSubirPeso": {
-    "repsDesde": 12,
-    "subirKg": 2.5
-  },
   "animaciones": {
     "_comentario": "De dónde salen las animaciones. Cada ejercicio busca carpeta + ID + '.' + formato (por ejemplo animaciones/sentadilla-barra.mp4). Para cambiar a un pack de pago: copia sus vídeos con el ID de cada ejercicio como nombre y cambia aquí la carpeta (puede ser una URL) y el formato. Si un archivo se llama distinto, ponlo en el campo 'animacion' de ese ejercicio en catalogo.json.",
     "carpeta": "animaciones/",
@@ -139,7 +129,17 @@
     "rirObjetivo": 2,
     "subirKg": 2.5,
     "subirKgLigero": 1,
-    "pesoLigeroHasta": 20
+    "pesoLigeroHasta": 20,
+    "rangosObjetivo": {
+      "Ganar fuerza": [
+        5,
+        8
+      ],
+      "Mantenerme en forma": [
+        10,
+        15
+      ]
+    }
   },
   "seriesEfectivasRIRMax": 3,
   "calentamiento": {
@@ -162,5 +162,53 @@
   "analisis": {
     "_comentario": "Referencias del motor de análisis (js/analisis.js). Series efectivas por semana para que un músculo salga lleno.",
     "seriesSemanaReferencia": 10
+  },
+  "registro": {
+    "_comentario": "Ejercicios que no se apuntan con kilos normales. corporal: el número es el lastre. asistido: es la ayuda de la máquina. tiempo: segundos en vez de repeticiones.",
+    "corporal": [
+      "dominadas-barra-fija",
+      "dominadas-supinas-barra-fija",
+      "fondos-paralelas",
+      "flexiones-peso-corporal",
+      "fondos-banco",
+      "hiperextensiones-banco",
+      "curl-nordico-peso-corporal",
+      "puente-gluteo-peso-corporal",
+      "crunch-peso-corporal",
+      "elevacion-piernas-barra-fija",
+      "elevacion-rodillas-maquina",
+      "rueda-abdominal"
+    ],
+    "asistido": [
+      "dominadas-asistidas-maquina",
+      "fondos-asistidos-maquina"
+    ],
+    "tiempo": [
+      "plancha-peso-corporal",
+      "plancha-lateral-peso-corporal"
+    ]
+  },
+  "vuelta": {
+    "_comentario": "Al volver tras un parón: por cuánto se multiplica el peso según los días sin entrenar, y el RIR para ese día. Propuesta, Marcos la revisa.",
+    "tramos": [
+      {
+        "dias": 14,
+        "factor": 0.9
+      },
+      {
+        "dias": 28,
+        "factor": 0.8
+      },
+      {
+        "dias": 60,
+        "factor": 0.7
+      }
+    ],
+    "rir": 3
+  },
+  "mantener": {
+    "_comentario": "Modo mantener: entrenos por semana que cuentan como cumplida y parte de las series que se hacen. Propuesta, Marcos la revisa.",
+    "diasSemana": 1,
+    "parteSeries": 0.5
   }
 }
