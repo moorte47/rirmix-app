@@ -483,6 +483,32 @@
       "revisado": false
     },
     {
+      "id": "aperturas-inclinado-polea",
+      "nombre": "Aperturas inclinadas en polea",
+      "material": "Polea",
+      "musculo": "Pecho",
+      "principal": "Pectoral superior",
+      "musculoPrincipal": "Pectoral mayor (porción clavicular)",
+      "secundarios": [
+        "Deltoides anterior"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "aperturas-sentado-polea",
+        "cruce-poleas-bajas"
+      ],
+      "comoSeHace": "Pon un banco inclinado entre dos poleas bajas y coge un asa con cada mano.\nEmpieza con los brazos abiertos y abajo, con los codos algo doblados.\nSube los brazos en arco hasta juntar las manos por encima de la cara.\nBaja despacio hasta notar que el pecho se estira.",
+      "anatomia": "Pecho, sobre todo la parte de arriba. Los codos no cambian de ángulo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
       "id": "dominadas-barra-fija",
       "nombre": "Dominadas",
       "material": "Barra fija",
@@ -1472,8 +1498,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "elevaciones-laterales-tumbado-polea",
@@ -1500,6 +1525,31 @@
       ],
       "revisado": false,
       "esperaVideo": true
+    },
+    {
+      "id": "elevaciones-laterales-sentado-mancuernas",
+      "nombre": "Elevaciones laterales sentado",
+      "material": "Mancuernas",
+      "musculo": "Hombro",
+      "principal": "Deltoides lateral",
+      "musculoPrincipal": "Deltoides lateral",
+      "secundarios": [
+        "Trapecio"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "elevaciones-laterales-mancuernas",
+        "elevaciones-laterales-polea"
+      ],
+      "comoSeHace": "Siéntate en el borde de un banco, con los pies firmes y la espalda recta.\nDeja las mancuernas a los lados del cuerpo, con las palmas hacia dentro.\nSube los brazos hacia los lados, casi rectos, hasta la altura de los hombros.\nBaja despacio sin dejar caer el peso.",
+      "anatomia": "Hombro lateral. Sentado no puedes ayudarte con las piernas.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
     },
     {
       "id": "curl-barra",
@@ -1887,6 +1937,59 @@
         "mujer"
       ],
       "revisado": false
+    },
+    {
+      "id": "curl-martillo-cruzado-mancuerna",
+      "nombre": "Curl martillo cruzado a una mano",
+      "material": "Mancuernas",
+      "musculo": "Bíceps",
+      "principal": "Braquial y braquiorradial",
+      "musculoPrincipal": "Braquial, braquiorradial",
+      "secundarios": [
+        "Bíceps braquial"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "curl-martillo-mancuernas",
+        "curl-martillo-polea"
+      ],
+      "comoSeHace": "Ponte de pie, algo inclinado, con la mano libre apoyada en el respaldo de un banco.\nCoge la mancuerna con la palma mirando hacia el cuerpo.\nSúbela hacia el pecho del lado contrario, sin mover el codo.\nBaja despacio hasta casi estirar el brazo.\nHaz todas las repeticiones y cambia de brazo.",
+      "anatomia": "Braquial: está debajo del bíceps y da grosor al brazo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "curl-inclinado-polea",
+      "nombre": "Curl inclinado en poleas",
+      "material": "Polea",
+      "musculo": "Bíceps",
+      "principal": "Bíceps cabeza larga",
+      "musculoPrincipal": "Bíceps braquial (cabeza larga)",
+      "secundarios": [
+        "Bíceps (cabeza corta)",
+        "Braquial"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "curl-inclinado-mancuernas",
+        "curl-bayesian-polea"
+      ],
+      "comoSeHace": "Pon un banco inclinado de espaldas a dos poleas bajas y coge un asa con cada mano.\nDeja los brazos estirados hacia atrás y algo abiertos, con las palmas hacia delante.\nDobla los codos sin moverlos del sitio.\nBaja despacio hasta estirar los brazos.",
+      "anatomia": "Bíceps muy estirado abajo, y la polea mantiene la tensión todo el recorrido.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
     },
     {
       "id": "extension-triceps-polea",
@@ -2777,6 +2880,34 @@
         "mujer"
       ],
       "revisado": false
+    },
+    {
+      "id": "peso-muerto-rumano-maquina",
+      "nombre": "Peso muerto rumano en máquina",
+      "material": "Máquina",
+      "musculo": "Pierna",
+      "principal": "Isquiotibiales y glúteo (bisagra)",
+      "musculoPrincipal": "Isquiotibiales, glúteo mayor",
+      "secundarios": [
+        "Erectores de la columna",
+        "Aductor mayor",
+        "Antebrazo"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "peso-muerto-rumano-barra",
+        "peso-muerto-rumano-mancuernas"
+      ],
+      "comoSeHace": "De pie en la plataforma, coge el asa de la palanca delante de los muslos.\nCon las rodillas algo flexionadas, lleva la cadera hacia atrás y baja el asa con la espalda recta.\nPara cuando notes que estira detrás del muslo.\nSube empujando la cadera hacia delante.",
+      "anatomia": "Isquios y glúteo muy estirados. La palanca te guía y es más fácil de controlar.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
     },
     {
       "id": "hip-thrust-barra",
