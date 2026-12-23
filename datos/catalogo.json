@@ -505,6 +505,32 @@
         "hombre",
         "mujer"
       ],
+      "revisado": false
+    },
+    {
+      "id": "press-declinado-mancuernas",
+      "nombre": "Press declinado con mancuernas",
+      "material": "Mancuernas",
+      "musculo": "Pecho",
+      "principal": "Pectoral inferior",
+      "musculoPrincipal": "Pectoral mayor (porción esternal e inferior)",
+      "secundarios": [
+        "Tríceps",
+        "Deltoides anterior"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "press-declinado-barra",
+        "press-declinado-maquina"
+      ],
+      "comoSeHace": "Sujeta los pies en los rodillos y túmbate con las mancuernas sobre el pecho.\nBaja con los codos algo cerrados hasta notar que estira el pecho.\nEmpuja hacia arriba juntando un poco las mancuernas, sin chocarlas.\nAl acabar, baja las mancuernas a los muslos o pide ayuda.",
+      "anatomia": "Más pectoral bajo y menos hombro que en banco plano.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
       "revisado": false,
       "esperaVideo": true
     },
@@ -1523,8 +1549,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "elevaciones-laterales-sentado-mancuernas",
@@ -1961,8 +1986,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "curl-inclinado-polea",
@@ -1988,8 +2012,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "extension-triceps-polea",
@@ -2339,8 +2362,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "extension-sobre-cabeza-sentado-polea",
@@ -2365,8 +2387,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "curl-muneca-barra",
@@ -2417,6 +2438,32 @@
         "mujer"
       ],
       "revisado": false
+    },
+    {
+      "id": "curl-muneca-inverso-barra",
+      "nombre": "Curl de muñeca inverso",
+      "material": "Barra",
+      "musculo": "Antebrazo",
+      "principal": "Extensores del antebrazo",
+      "musculoPrincipal": "Extensores de muñeca",
+      "secundarios": [
+        "Braquiorradial"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "curl-muneca-barra",
+        "curl-inverso-barra-z"
+      ],
+      "comoSeHace": "Sentado, apoya los antebrazos en los muslos con las palmas hacia abajo y las muñecas por fuera.\nDeja caer la barra despacio doblando la muñeca.\nSube el dorso de la mano todo lo que puedas sin levantar el antebrazo.\nUsa poco peso y controla la bajada.",
+      "anatomia": "Parte de arriba del antebrazo, la que casi no trabajan los demás ejercicios.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
     },
     {
       "id": "sentadilla-barra",
@@ -2906,6 +2953,170 @@
         "hombre",
         "mujer"
       ],
+      "revisado": false
+    },
+    {
+      "id": "peso-muerto-sumo-barra",
+      "nombre": "Peso muerto sumo",
+      "material": "Barra",
+      "musculo": "Pierna",
+      "principal": "Glúteo y cuádriceps (bisagra con piernas abiertas)",
+      "musculoPrincipal": "Glúteo mayor, cuádriceps",
+      "secundarios": [
+        "Aductor mayor",
+        "Isquiotibiales",
+        "Erectores de la columna",
+        "Antebrazo"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Avanzado",
+      "unilateral": false,
+      "variantes": [
+        "peso-muerto-barra",
+        "peso-muerto-barra-hexagonal"
+      ],
+      "comoSeHace": "Abre las piernas más que los hombros, con las puntas hacia fuera y la barra pegada a las espinillas.\nAgarra la barra por dentro de las piernas, con los brazos rectos y la espalda recta.\nEmpuja el suelo y sube cadera y hombros a la vez, con las rodillas siguiendo la punta del pie.\nBaja la barra pegada al cuerpo.",
+      "anatomia": "El tronco va más vertical: menos lumbar y más cuádriceps y aductor que el normal.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "peso-muerto-barra-hexagonal",
+      "nombre": "Peso muerto con barra hexagonal",
+      "material": "Barra",
+      "musculo": "Pierna",
+      "principal": "Cuádriceps y glúteo",
+      "musculoPrincipal": "Cuádriceps, glúteo mayor",
+      "secundarios": [
+        "Isquiotibiales",
+        "Erectores de la columna",
+        "Trapecio",
+        "Antebrazo"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "peso-muerto-barra",
+        "peso-muerto-sumo-barra"
+      ],
+      "comoSeHace": "Ponte en el centro de la barra, con los pies al ancho de la cadera.\nCoge las asas de los lados con los brazos rectos y la espalda recta.\nEmpuja el suelo hasta quedarte de pie, sin echarte hacia atrás.\nBaja controlando, llevando la cadera atrás y doblando las rodillas.",
+      "anatomia": "Con el peso a los lados la lumbar sufre menos y el cuádriceps trabaja más.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "sentadilla-pendulo-maquina",
+      "nombre": "Sentadilla péndulo",
+      "material": "Máquina",
+      "musculo": "Pierna",
+      "principal": "Cuádriceps",
+      "musculoPrincipal": "Cuádriceps (vastos)",
+      "secundarios": [
+        "Glúteo mayor",
+        "Aductor mayor"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "sentadilla-hack-maquina",
+        "sentadilla-multipower"
+      ],
+      "comoSeHace": "Apoya la espalda en el respaldo y los hombros bajo las almohadillas, con los pies en la plataforma.\nQuita el seguro y baja despacio, con la espalda siempre pegada.\nBaja todo lo que puedas sin despegar los talones ni la cadera.\nSube empujando con toda la planta del pie.",
+      "anatomia": "La máquina baja en arco y deja doblar mucho la rodilla: cuádriceps muy estirado.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "zancada-atras-mancuernas",
+      "nombre": "Zancada hacia atrás",
+      "material": "Mancuernas",
+      "musculo": "Pierna",
+      "principal": "Glúteo y cuádriceps",
+      "musculoPrincipal": "Glúteo mayor, cuádriceps",
+      "secundarios": [
+        "Aductor mayor",
+        "Isquiotibiales"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "zancadas-mancuernas",
+        "sentadilla-bulgara-mancuernas"
+      ],
+      "comoSeHace": "De pie, con una mancuerna en cada mano a los lados.\nDa un paso largo hacia atrás y baja hasta que la rodilla de atrás casi toque el suelo.\nInclina un poco el tronco hacia delante y reparte el peso en el pie de delante.\nEmpuja con la pierna de delante para volver.",
+      "anatomia": "Trabaja la pierna de delante. Suele cargar menos la rodilla que la zancada adelante.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "zancada-estatica-barra",
+      "nombre": "Zancada estática con barra",
+      "material": "Barra",
+      "musculo": "Pierna",
+      "principal": "Cuádriceps y glúteo",
+      "musculoPrincipal": "Cuádriceps, glúteo mayor",
+      "secundarios": [
+        "Aductores"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": true,
+      "variantes": [
+        "zancadas-mancuernas",
+        "sentadilla-bulgara-mancuernas"
+      ],
+      "comoSeHace": "Coloca la barra sobre la parte alta de la espalda y pon el pie de delante encima de un disco.\nDa un paso largo hacia atrás con la otra pierna y apoya la punta del pie. Los pies ya no se mueven.\nBaja en vertical hasta que la rodilla de atrás casi toque el suelo.\nSube empujando con el pie de delante. Haz todas las repeticiones y cambia de pierna.",
+      "anatomia": "Cuádriceps y glúteo de la pierna de delante, que lleva casi todo el peso.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "prensa-horizontal-maquina",
+      "nombre": "Prensa horizontal",
+      "material": "Máquina",
+      "musculo": "Pierna",
+      "principal": "Cuádriceps",
+      "musculoPrincipal": "Cuádriceps",
+      "secundarios": [
+        "Glúteo mayor",
+        "Aductores"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "prensa-maquina",
+        "sentadilla-hack-maquina"
+      ],
+      "comoSeHace": "Siéntate con la espalda y el glúteo pegados al respaldo y los pies a la anchura de los hombros.\nAgarra las asas de los lados.\nEmpuja la plataforma hasta tener las piernas casi rectas, sin bloquear las rodillas.\nVuelve despacio hasta doblar bien las rodillas, sin despegar el glúteo. También se puede hacer a una pierna.",
+      "anatomia": "Cuádriceps. El glúteo ayuda más cuanto más doblas la cadera.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
       "revisado": false,
       "esperaVideo": true
     },
@@ -3034,6 +3245,32 @@
       "revisado": false
     },
     {
+      "id": "patada-gluteo-maquina",
+      "nombre": "Patada de glúteo en máquina",
+      "material": "Máquina",
+      "musculo": "Glúteo",
+      "principal": "Glúteo mayor",
+      "musculoPrincipal": "Glúteo mayor",
+      "secundarios": [
+        "Isquiotibiales"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "patada-gluteo-polea",
+        "hip-thrust-maquina"
+      ],
+      "comoSeHace": "Apoya el tronco en la almohadilla, coge los agarres y pon el rodillo detrás de la pierna.\nEmpuja la pierna hacia atrás apretando el glúteo.\nPara antes de arquear la zona lumbar.\nVuelve despacio sin dejar caer el peso.",
+      "anatomia": "Extiende la cadera con el tronco quieto: glúteo sin que la lumbar limite.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
       "id": "elevacion-talones-de-pie-maquina",
       "nombre": "Elevación de talones de pie",
       "material": "Máquina",
@@ -3105,6 +3342,32 @@
         "mujer"
       ],
       "revisado": false
+    },
+    {
+      "id": "elevacion-talones-burro-maquina",
+      "nombre": "Elevación de talones inclinado (gemelo burro)",
+      "material": "Máquina",
+      "musculo": "Gemelo",
+      "principal": "Gemelo estirado",
+      "musculoPrincipal": "Gastrocnemio (gemelos)",
+      "secundarios": [
+        "Sóleo"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "elevacion-talones-de-pie-maquina",
+        "elevacion-talones-prensa"
+      ],
+      "comoSeHace": "Apoya los antebrazos, coloca la almohadilla sobre la parte baja de la espalda y la punta de los pies en el escalón.\nCon las rodillas casi rectas, baja los talones hasta notar el estiramiento.\nSube de puntillas todo lo que puedas y aguanta un segundo.\nBaja despacio, sin rebotar.",
+      "anatomia": "Gemelo. Con la cadera doblada y la rodilla recta trabaja muy estirado.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
     },
     {
       "id": "crunch-polea",
@@ -3307,6 +3570,86 @@
         "mujer"
       ],
       "revisado": false
+    },
+    {
+      "id": "crunch-maquina",
+      "nombre": "Crunch en máquina",
+      "material": "Máquina",
+      "musculo": "Abdomen",
+      "principal": "Recto abdominal",
+      "musculoPrincipal": "Recto abdominal",
+      "secundarios": [
+        "Oblicuos"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "crunch-polea",
+        "crunch-peso-corporal"
+      ],
+      "comoSeHace": "Siéntate con la espalda en el respaldo y coge los agarres junto a la cabeza.\nEnrolla el tronco llevando las costillas hacia la cadera, soltando el aire.\nNo tires con los brazos ni dobles solo la cadera.\nVuelve despacio hasta estirar el abdomen.",
+      "anatomia": "Permite subir peso poco a poco, igual que con cualquier otro músculo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "giros-rusos-disco",
+      "nombre": "Giros rusos con disco",
+      "material": "Peso corporal o disco",
+      "musculo": "Abdomen",
+      "principal": "Oblicuos",
+      "musculoPrincipal": "Oblicuos",
+      "secundarios": [
+        "Recto abdominal",
+        "Flexores de cadera"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "lenador-polea",
+        "pallof-polea"
+      ],
+      "comoSeHace": "Siéntate con las rodillas dobladas y echa el tronco atrás con la espalda recta.\nSujeta el disco con las dos manos delante del pecho.\nGira las costillas hacia un lado y luego hacia el otro, sin mover la cadera.\nHazlo despacio: gira el tronco, no solo los brazos.",
+      "anatomia": "Los oblicuos giran el tronco y el recto lo aguanta inclinado.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "lenador-polea",
+      "nombre": "Leñador en polea",
+      "material": "Polea",
+      "musculo": "Abdomen",
+      "principal": "Oblicuos",
+      "musculoPrincipal": "Oblicuos",
+      "secundarios": [
+        "Recto abdominal",
+        "Transverso abdominal"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": true,
+      "variantes": [
+        "pallof-polea",
+        "giros-rusos-disco"
+      ],
+      "comoSeHace": "Ponte de lado a la polea alta y coge el asa con las dos manos.\nCon los brazos casi rectos, baja en diagonal hasta la cadera contraria girando el tronco.\nDeja que el pie de atrás gire sobre la punta.\nVuelve despacio frenando el peso.",
+      "anatomia": "Giro del tronco con tensión de la polea en todo el recorrido.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
     }
   ],
   "retirados": [
