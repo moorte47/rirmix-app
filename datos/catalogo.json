@@ -1476,6 +1476,32 @@
       "esperaVideo": true
     },
     {
+      "id": "elevaciones-laterales-tumbado-polea",
+      "nombre": "Elevaciones laterales tumbado en polea",
+      "material": "Polea",
+      "musculo": "Hombro",
+      "principal": "Deltoides lateral",
+      "musculoPrincipal": "Deltoides lateral",
+      "secundarios": [
+        "Deltoides posterior"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "elevaciones-laterales-polea",
+        "elevaciones-laterales-mancuernas"
+      ],
+      "comoSeHace": "Pon un banco plano delante de dos poleas bajas y túmbate boca arriba con los pies hacia la máquina.\nCruza los cables: cada mano coge el agarre de la polea contraria.\nEmpieza con las manos juntas sobre la cadera y los brazos casi rectos.\nAbre los brazos hacia los lados hasta la altura de los hombros.\nVuelve despacio a la cadera.",
+      "anatomia": "Hombro lateral. Tumbado no puedes balancearte ni ayudarte con la espalda.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
       "id": "curl-barra",
       "nombre": "Curl con barra",
       "material": "Barra",
