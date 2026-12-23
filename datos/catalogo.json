@@ -480,8 +480,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "dominadas-barra-fija",
@@ -1015,8 +1014,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "remo-banco-inclinado-mancuernas",
@@ -1039,6 +1037,33 @@
       ],
       "comoSeHace": "Túmbate boca abajo en un banco inclinado con el pecho apoyado y una mancuerna en cada mano.\nTira de las mancuernas llevando los codos hacia la cadera, sin despegar el pecho.\nBaja despacio hasta estirar los brazos del todo.",
       "anatomia": "Dorsal y centro de la espalda. Con el pecho apoyado la zona lumbar descansa.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
+    },
+    {
+      "id": "jalon-unilateral-maquina",
+      "nombre": "Jalón a una mano en máquina",
+      "material": "Máquina",
+      "musculo": "Espalda",
+      "principal": "Dorsal (tirón vertical)",
+      "musculoPrincipal": "Dorsal ancho",
+      "secundarios": [
+        "Redondo mayor",
+        "Bíceps",
+        "Deltoides posterior"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": true,
+      "variantes": [
+        "jalon-unilateral-polea",
+        "jalon-neutro-polea"
+      ],
+      "comoSeHace": "Siéntate con el torso contra la almohadilla y sujétate con la mano libre.\nEmpieza con el brazo estirado arriba y tira llevando el codo hacia la cadera.\nVuelve despacio hasta estirar el dorsal y cambia de lado al acabar.",
+      "anatomia": "Dorsal de un lado cada vez, con el torso fijo para no balancearte.",
       "genero": [
         "hombre",
         "mujer"
@@ -1357,8 +1382,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "elevaciones-laterales-banco-mancuernas",
@@ -1384,8 +1408,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "press-militar-multipower",
@@ -1439,8 +1462,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "curl-barra",
@@ -1800,8 +1822,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "curl-predicador-unilateral-polea",
@@ -1828,8 +1849,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "extension-triceps-polea",
@@ -2081,8 +2101,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "extension-sobre-cabeza-unilateral-polea",
@@ -2105,8 +2124,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "press-frances-mancuernas",
@@ -2125,6 +2143,32 @@
       ],
       "comoSeHace": "Túmbate en un banco con los brazos estirados y las palmas mirándose.\nDobla solo los codos y baja las mancuernas a los lados de la cabeza.\nEstira los codos sin mover los brazos.",
       "anatomia": "Tríceps, sobre todo la cabeza larga. Más cómodo para las muñecas que la barra.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
+    },
+    {
+      "id": "fondos-maquina",
+      "nombre": "Fondos sentado en máquina",
+      "material": "Máquina",
+      "musculo": "Tríceps",
+      "principal": "Tríceps (compuesto)",
+      "musculoPrincipal": "Tríceps braquial",
+      "secundarios": [
+        "Pectoral mayor (porción inferior)",
+        "Deltoides anterior"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "fondos-asistidos-maquina",
+        "fondos-paralelas"
+      ],
+      "comoSeHace": "Siéntate con la espalda baja en el respaldo y coge las asas a los lados del cuerpo.\nEmpuja hacia abajo hasta estirar los brazos, sin encoger los hombros.\nSube despacio hasta que los codos pasen de 90°.",
+      "anatomia": "Tríceps con mucha estabilidad. Si inclinas el torso, trabaja más el pecho.",
       "genero": [
         "hombre",
         "mujer"
@@ -2614,6 +2658,31 @@
       ],
       "comoSeHace": "Engancha el cinturón a la máquina, pies al ancho de los hombros y manos en los agarres.\nBaja doblando las rodillas con el torso erguido.\nEmpuja el suelo hasta ponerte de pie.",
       "anatomia": "Cuádriceps y glúteo sin cargar la espalda: el peso cuelga de la cadera.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
+    },
+    {
+      "id": "curl-femoral-de-pie-maquina",
+      "nombre": "Curl femoral de pie a una pierna",
+      "material": "Máquina",
+      "musculo": "Pierna",
+      "principal": "Isquiotibiales",
+      "musculoPrincipal": "Isquiotibiales",
+      "secundarios": [
+        "Gemelo"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "curl-femoral-sentado-maquina",
+        "curl-femoral-tumbado-maquina"
+      ],
+      "comoSeHace": "De pie, apoya los antebrazos y el muslo en las almohadillas y pon el rodillo detrás del tobillo.\nLleva el talón hacia el glúteo sin mover la cadera.\nBaja despacio hasta casi estirar la pierna y cambia de lado al acabar.",
+      "anatomia": "Isquios de una pierna cada vez: ayuda a igualar los dos lados.",
       "genero": [
         "hombre",
         "mujer"
