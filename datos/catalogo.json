@@ -1451,6 +1451,31 @@
       "revisado": false
     },
     {
+      "id": "elevaciones-frontales-banco-mancuernas",
+      "nombre": "Elevaciones frontales con pecho apoyado",
+      "material": "Mancuernas",
+      "musculo": "Hombro",
+      "principal": "Deltoides anterior",
+      "musculoPrincipal": "Deltoides anterior",
+      "secundarios": [
+        "Deltoides lateral"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "elevaciones-frontales-mancuernas"
+      ],
+      "comoSeHace": "Pon el banco casi vertical y apoya el torso en el respaldo, con un pie a cada lado del asiento.\nDeja colgar los brazos con las palmas enfrentadas.\nSube las mancuernas hacia delante hasta la altura de la cabeza, con los codos casi rectos.\nBaja despacio.",
+      "anatomia": "Hombro delantero. Con el torso apoyado no puedes balancearte.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
       "id": "curl-barra",
       "nombre": "Curl con barra",
       "material": "Barra",
