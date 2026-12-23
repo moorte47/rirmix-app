@@ -708,7 +708,6 @@
       "principal": "Dorsal y zona media (tirón horizontal)",
       "musculoPrincipal": "Dorsal ancho, trapecio medio, romboides",
       "secundarios": [
-        "Deltoides posterior",
         "Bíceps",
         "Erectores de la columna"
       ],
@@ -734,11 +733,8 @@
       "material": "Mancuernas",
       "musculo": "Espalda",
       "principal": "Dorsal (tirón horizontal)",
-      "musculoPrincipal": "Dorsal ancho",
+      "musculoPrincipal": "Dorsal ancho, trapecio medio, romboides",
       "secundarios": [
-        "Trapecio medio",
-        "Romboides",
-        "Deltoides posterior",
         "Bíceps"
       ],
       "tipo": "Compuesto",
@@ -749,7 +745,7 @@
         "remo-barra-libre"
       ],
       "comoSeHace": "Apoya una mano y la rodilla del mismo lado en un banco, espalda recta.\nTira de la mancuerna llevando el codo hacia la cadera, pegado al cuerpo.\nBaja hasta estirar el brazo y notar el dorsal estirado.",
-      "anatomia": "Codo pegado hacia la cadera: dorsal. Codo abierto: espalda alta y hombro posterior.",
+      "anatomia": "Codo pegado hacia la cadera: dorsal. Codo abierto: más espalda alta.",
       "genero": [
         "hombre",
         "mujer"
@@ -764,7 +760,6 @@
       "principal": "Zona media (tirón horizontal)",
       "musculoPrincipal": "Dorsal ancho, trapecio medio, romboides",
       "secundarios": [
-        "Deltoides posterior",
         "Bíceps"
       ],
       "tipo": "Compuesto",
@@ -790,7 +785,6 @@
       "principal": "Zona media (tirón horizontal)",
       "musculoPrincipal": "Dorsal ancho, trapecio medio, romboides",
       "secundarios": [
-        "Deltoides posterior",
         "Bíceps"
       ],
       "tipo": "Compuesto",
@@ -816,9 +810,7 @@
       "principal": "Dorsal y zona media (tirón horizontal)",
       "musculoPrincipal": "Dorsal ancho, trapecio medio, romboides",
       "secundarios": [
-        "Deltoides posterior",
-        "Bíceps",
-        "Erectores de la columna"
+        "Bíceps"
       ],
       "tipo": "Compuesto",
       "nivel": "Intermedio",
@@ -828,7 +820,7 @@
         "remo-pecho-apoyado-maquina"
       ],
       "comoSeHace": "Colócate sobre la barra con el torso inclinado y la espalda recta, o apoya el pecho si la máquina lo tiene.\nTira del agarre hacia el abdomen llevando los codos atrás.\nBaja controlando hasta estirar los brazos.",
-      "anatomia": "Dorsal y centro de la espalda; la zona lumbar trabaja para sujetarte.",
+      "anatomia": "Dorsal y centro de la espalda. Con el pecho apoyado la zona lumbar descansa.",
       "genero": [
         "hombre",
         "mujer"
@@ -841,10 +833,8 @@
       "material": "Polea",
       "musculo": "Espalda",
       "principal": "Dorsal (tirón horizontal)",
-      "musculoPrincipal": "Dorsal ancho",
+      "musculoPrincipal": "Dorsal ancho, trapecio medio, romboides",
       "secundarios": [
-        "Trapecio medio",
-        "Romboides",
         "Bíceps"
       ],
       "tipo": "Compuesto",
@@ -970,7 +960,6 @@
       "principal": "Dorsal y zona media (tirón horizontal)",
       "musculoPrincipal": "Dorsal ancho, trapecio medio, romboides",
       "secundarios": [
-        "Deltoides posterior",
         "Bíceps",
         "Erectores de la columna"
       ],
@@ -997,7 +986,6 @@
       "principal": "Dorsal y zona media (tirón horizontal)",
       "musculoPrincipal": "Dorsal ancho, trapecio medio, romboides",
       "secundarios": [
-        "Deltoides posterior",
         "Bíceps",
         "Erectores de la columna"
       ],
@@ -1024,7 +1012,6 @@
       "principal": "Dorsal y zona media (tirón horizontal)",
       "musculoPrincipal": "Dorsal ancho, trapecio medio, romboides",
       "secundarios": [
-        "Deltoides posterior",
         "Bíceps"
       ],
       "tipo": "Compuesto",
@@ -1068,8 +1055,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "press-militar-barra",
@@ -2173,8 +2159,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "curl-muneca-barra",
@@ -2687,8 +2672,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "hip-thrust-barra",
