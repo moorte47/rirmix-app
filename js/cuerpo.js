@@ -40,7 +40,7 @@ const PALABRAS = [
   [/trapecio|romboides|elevador|zona media/, 'trapecio'], [/dorsal|redondo mayor/, 'dorsal'],
   [/lumbar|erector|cadena posterior/, 'lumbar'], [/b[ií]ceps|(?<!tr[ií]ceps )braquial(?!rr)/, 'biceps'],
   [/tr[ií]ceps|anc[oó]neo/, 'triceps'], [/antebrazo|braquiorradial|mu[ñn]eca|agarre/, 'antebrazo'],
-  [/abdom|oblicu|core|transverso|flexores de cadera/, 'abdomen'], [/gl[uú]teo|tensor/, 'gluteo'],
+  [/abdom|oblicu|core|transverso|flexores de cadera/, 'abdomen'], [/gl[uú]teo|\btensor/, 'gluteo'],
   [/isquio/, 'isquios'], [/cu[aá]driceps/, 'cuadriceps'], [/aductor|gr[aá]cil|pect[ií]neo/, 'aductores'],
   [/gemelo|s[oó]leo|gastrocnemio/, 'gemelo'],
 ];
