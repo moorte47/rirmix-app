@@ -2187,6 +2187,59 @@
       "revisado": false
     },
     {
+      "id": "extension-triceps-sentado-polea",
+      "nombre": "Extensión de tríceps sentado en polea",
+      "material": "Polea",
+      "musculo": "Tríceps",
+      "principal": "Tríceps cabezas lateral y medial",
+      "musculoPrincipal": "Tríceps braquial (cabezas lateral y medial)",
+      "secundarios": [
+        "Tríceps (cabeza larga)",
+        "Ancóneo"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "extension-triceps-barra-polea",
+        "extension-triceps-polea"
+      ],
+      "comoSeHace": "Pon un banco con el respaldo reclinado debajo de la polea alta y apoya toda la espalda.\nCoge la barra con las palmas enfrentadas y las manos a la altura de la frente.\nSin mover los brazos, empuja hacia abajo hasta dejar las manos a los lados de la cadera.\nSube despacio.",
+      "anatomia": "Todo el tríceps. Con la espalda apoyada no puedes ayudarte con el cuerpo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "extension-sobre-cabeza-sentado-polea",
+      "nombre": "Extensión sobre la cabeza sentado en polea",
+      "material": "Polea",
+      "musculo": "Tríceps",
+      "principal": "Tríceps cabeza larga",
+      "musculoPrincipal": "Tríceps braquial (cabeza larga)",
+      "secundarios": [
+        "Tríceps (cabezas lateral y medial)"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "extension-sobre-cabeza-polea",
+        "extension-sobre-cabeza-mancuerna"
+      ],
+      "comoSeHace": "Siéntate de espaldas a la polea, con el respaldo casi vertical y la polea a la altura de la cabeza.\nCoge la cuerda con las manos sobre la frente y los codos apuntando al frente.\nEstira los brazos hacia delante sin mover los codos.\nVuelve despacio.",
+      "anatomia": "Cabeza larga del tríceps, la más grande. El respaldo te mantiene quieto.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
       "id": "curl-muneca-barra",
       "nombre": "Curl de muñeca",
       "material": "Barra",
