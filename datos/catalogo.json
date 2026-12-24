@@ -432,31 +432,6 @@
       "revisado": false
     },
     {
-      "id": "pullover-mancuerna",
-      "nombre": "Pullover con mancuerna",
-      "material": "Mancuernas",
-      "musculo": "Pecho",
-      "principal": "Pectoral y dorsal",
-      "musculoPrincipal": "Pectoral mayor, dorsal ancho",
-      "secundarios": [
-        "Tríceps (cabeza larga)",
-        "Redondo mayor"
-      ],
-      "tipo": "Aislamiento",
-      "nivel": "Intermedio",
-      "unilateral": false,
-      "variantes": [
-        "pullover-polea"
-      ],
-      "comoSeHace": "Túmbate en el banco sujetando una mancuerna con ambas manos sobre el pecho y los codos un poco flexionados.\nBaja la mancuerna por detrás de la cabeza hasta notar estiramiento en pecho y axilas.\nVuelve por el mismo arco hasta encima del pecho.",
-      "anatomia": "Pecho y dorsal a la vez. Notarás el estiramiento en las axilas.",
-      "genero": [
-        "hombre",
-        "mujer"
-      ],
-      "revisado": false
-    },
-    {
       "id": "aperturas-sentado-polea",
       "nombre": "Aperturas en polea sentado",
       "material": "Polea",
@@ -531,8 +506,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "dominadas-barra-fija",
@@ -720,6 +694,32 @@
       ],
       "comoSeHace": "Polea alta con un asa, un brazo cada vez.\nEmpieza con el brazo estirado arriba y tira llevando el codo hacia la cadera.\nVuelve despacio dejando que el hombro suba para estirar el dorsal.",
       "anatomia": "Dorsal de un lado cada vez: más recorrido y corrige diferencias entre lados.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
+    },
+    {
+      "id": "pullover-mancuerna",
+      "nombre": "Pullover con mancuerna",
+      "material": "Mancuernas",
+      "musculo": "Espalda",
+      "principal": "Dorsal (aislamiento)",
+      "musculoPrincipal": "Dorsal ancho",
+      "secundarios": [
+        "Pectoral mayor",
+        "Tríceps (cabeza larga)",
+        "Redondo mayor"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "pullover-polea"
+      ],
+      "comoSeHace": "Túmbate en el banco sujetando una mancuerna con ambas manos sobre el pecho y los codos un poco flexionados.\nBaja la mancuerna por detrás de la cabeza hasta notar que se estira el dorsal.\nVuelve por el mismo arco hasta encima del pecho.",
+      "anatomia": "Dorsal ancho, con ayuda del pecho. Notarás el estiramiento en las axilas.",
       "genero": [
         "hombre",
         "mujer"
@@ -2462,8 +2462,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "sentadilla-barra",
@@ -2981,8 +2980,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "peso-muerto-barra-hexagonal",
@@ -3010,8 +3008,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "sentadilla-pendulo-maquina",
@@ -3037,8 +3034,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "zancada-atras-mancuernas",
@@ -3064,8 +3060,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "zancada-estatica-barra",
@@ -3090,8 +3085,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "prensa-horizontal-maquina",
@@ -3117,8 +3111,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "hip-thrust-barra",
@@ -3267,8 +3260,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "elevacion-talones-de-pie-maquina",
@@ -3366,8 +3358,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "crunch-polea",
@@ -3594,8 +3585,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "giros-rusos-disco",
@@ -3621,8 +3611,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "lenador-polea",
@@ -3648,8 +3637,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     }
   ],
   "retirados": [
