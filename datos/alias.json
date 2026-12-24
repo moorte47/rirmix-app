@@ -286,9 +286,11 @@
   "Hack Squat (Machine)",
   "Hack Squat"
  ],
+ "prensa-horizontal-maquina": [
+  "Leg Press Horizontal (Machine)"
+ ],
  "prensa-maquina": [
   "Leg Press (Machine)",
-  "Leg Press Horizontal (Machine)",
   "Leg Press"
  ],
  "extension-cuadriceps-maquina": [
