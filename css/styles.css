@@ -1064,3 +1064,7 @@ details.tarjeta summary { cursor: pointer; min-height: 30px; }
   .foco-paso b { font-size: 36px; }
   .foco-hecha { padding: 14px; margin-top: 6px; }
 }
+.guia-app summary { font-weight: 600; }
+.guia-app ol { margin: 10px 0 0; padding-left: 20px; }
+.guia-app li { margin-bottom: 8px; line-height: 1.45; }
+.guia-app a.boton { display: block; box-sizing: border-box; text-align: center; text-decoration: none; margin-top: 12px; }
