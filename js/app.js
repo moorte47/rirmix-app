@@ -4,7 +4,7 @@
 
 import { svgCuerpo, svgCalor, zonasRutina, zonasEjercicio, gruposRutina } from './cuerpo.js';
 import { crearAnalisis, fuerzaReal, diasEntre } from './analisis.js';
-import { leerCSV, emparejar } from './importar.js';
+import { leerCSV, emparejar, parecidos, GUIAS } from './importar.js';
 import { Idiomorph } from './vendor/idiomorph.esm.js';
 let A; // motor de análisis (se crea al cargar la configuración)
 
@@ -519,7 +519,8 @@ function vistaInicio() {
       <button class="crece" data-accion="ir" data-tab="libre">Rutinas</button></div></div>
     <h2>Últimos entrenos</h2>
     ${ultimos.length ? ultimos.map(([h, i]) => tarjetaEntreno(h, i)).join('') + (estado.historial.length > 5 ? `<button class="ancho" data-accion="historial">Ver los ${estado.historial.length} entrenos</button>` : '')
-      : `<div class="vacio">${esc(textos.inicioSinEntrenos)}</div>`}
+      : `<div class="vacio">${esc(textos.inicioSinEntrenos)}</div>
+        <button class="tarjeta fila tocable ancho" data-accion="guia-importar"><span class="crece"><b>¿Vienes de otra app?</b><br><span class="tenue">Trae tu historial de Hevy, Strong y otras</span></span><span>›</span></button>`}
     ${ejerciciosHechos.length ? `<h2>Tu progresión</h2>${ejerciciosHechos.map((id) => {
       const e = ejercicio(id); return e ? `<div class="tarjeta fila" data-accion="progresion" data-id="${id}" style="cursor:pointer">${anim(id)}<div class="crece"><h3>${esc(e.nombre)}</h3><p class="tenue">Récords, gráfica e historial</p></div><span>›</span></div>` : '';
     }).join('')}` : ''}`;
@@ -592,11 +593,26 @@ function leerCopia(texto) {
     ...(e.planGuiado && rutinaGuiada(e.planGuiado.rutinaId) ? { planGuiado: e.planGuiado } : {}), informeVisto: String(e.informeVisto || ''),
     mantener: (Array.isArray(e.mantener) ? e.mantener : []).filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(p?.desde) && /^\d{4}-\d{2}-\d{2}$/.test(p?.hasta)).map(({ desde, hasta }) => ({ desde, hasta })) };
 }
-let copiaLeida = null, importe = null; // importe: { entrenos, mapa: { nombre: id | '' }, unidad }
+let copiaLeida = null, importe = null; // importe: { entrenos, mapa: { nombre: id | '' }, cerca: { nombre: [ids] }, unidad }
+// Guía para sacar el historial de cada app y abrirlo aquí.
+const botonCSV = () => `<label class="boton principal ancho" style="display:block;text-align:center;box-sizing:border-box">Abrir mi archivo<input type="file" id="archivo-csv" accept=".csv,.txt,text/csv,text/plain,text/comma-separated-values,application/csv,application/vnd.ms-excel" hidden></label>`;
+const correoDatos = (g) => `mailto:${g.correo}?subject=${encodeURIComponent('Solicitud de mis datos de entrenamiento')}&body=${encodeURIComponent(`Hola:\n\nTengo una cuenta en ${g.app} con este correo. En virtud de los artículos 15 y 20 del Reglamento General de Protección de Datos, os pido una copia de todo mi historial de entrenamientos (fecha, ejercicio, peso, repeticiones y RPE de cada serie) en un formato que se pueda leer con otra aplicación, a ser posible CSV.\n\nGracias.`)}`;
+function vistaGuiaImportar() {
+  return `${cabecera('Traer mi historial')}
+    <p class="tenue">Saca tus entrenos de la app que usabas y ábrelos aquí. Tendrás tu historial, tus récords y tu análisis desde el primer día.</p>
+    <h2>1. Saca el archivo</h2>
+    ${GUIAS.map((g) => `<details class="tarjeta guia-app" name="guia"><summary>${esc(g.app)}</summary>
+      <ol>${g.pasos.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>${g.nota ? `<p class="tenue nota">${esc(g.nota)}</p>` : ''}
+      ${g.correo ? `<a class="boton ancho" href="${esc(correoDatos(g))}">Pedir mis datos por correo</a>` : ''}</details>`).join('')}
+    <h2>2. Ábrelo en RIRMix</h2>
+    ${botonCSV()}
+    <p class="tenue nota">El archivo se lee en tu móvil y no se envía a ningún sitio. Antes de guardar nada verás qué hemos encontrado.</p>`;
+}
 function vistaImportar() {
   const { entrenos, mapa, unidad } = importe, nombres = Object.keys(mapa), listos = nombres.filter((n) => mapa[n]).length;
   const opciones = [...catalogo.ejercicios].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-  const fila = (n) => `<label class="campo">${esc(n)}<select data-importa="${esc(n)}"><option value="">No traer</option>${opciones.map((e) => `<option value="${e.id}" ${mapa[n] === e.id ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select></label>`;
+  const opcion = (e, n) => `<option value="${e.id}" ${mapa[n] === e.id ? 'selected' : ''}>${esc(e.nombre)}</option>`;
+  const fila = (n) => `<label class="campo">${esc(n)}<select data-importa="${esc(n)}"><option value="">No traer</option>${importe.cerca[n]?.length ? `<optgroup label="Se parecen">${importe.cerca[n].map((id) => opcion(ejercicio(id), n)).join('')}</optgroup><optgroup label="Todos">` : ''}${opciones.filter((e) => !importe.cerca[n]?.includes(e.id)).map((e) => opcion(e, n)).join('')}${importe.cerca[n]?.length ? '</optgroup>' : ''}</select></label>`;
   const dudas = importe.orden.filter((n) => !importe.inicial[n]), claros = importe.orden.filter((n) => importe.inicial[n]);
   return `${cabecera('Traer mis entrenos')}
     <p class="tenue">He encontrado <b>${plural(entrenos.length, 'entreno', 'entrenos')}</b> y ${plural(nombres.length, 'ejercicio', 'ejercicios')}. ${listos} ya tienen pareja en RIRMix.</p>
@@ -604,18 +620,20 @@ function vistaImportar() {
     ${dudas.length ? `<div class="tarjeta"><h3>Sin pareja clara</h3><p class="tenue">Elige el que corresponda o déjalos fuera.</p>${dudas.map(fila).join('')}</div>` : ''}
     ${claros.length ? `<details class="tarjeta"><summary>Revisar los ${claros.length} que he emparejado</summary>${claros.map(fila).join('')}</details>` : ''}
     <button class="principal ancho" data-accion="importar">Traer entrenos</button>
-    <p class="tenue nota">Se suman a los que ya tienes. Si un entreno ya estaba, no se repite.</p>`;
+    <p class="tenue nota">Se suman a los que ya tienes. Si un entreno ya estaba, no se repite. Si ahora dejas fuera un ejercicio, puedes volver a abrir el archivo y añadirlo.</p>`;
 }
 function importar() {
-  const f = $('#importa-unidad')?.value === 'lb' || importe.unidad === 'lb' ? 0.45359237 : 1;
+  const f = $('#importa-unidad')?.value === 'lb' ? 0.45359237 : 1;
   document.querySelectorAll('[data-importa]').forEach((x) => { importe.mapa[x.dataset.importa] = x.value; });
-  const ya = new Set(estado.historial.map((h) => `${h.fecha}|${h.nombre}`));
-  let nuevos = 0, series = 0;
+  const antes = [...estado.historial], ya = {}; // entrenos que ya estaban, por día y nombre
+  for (const h of antes) (ya[`${h.fecha}|${h.nombre}`] ||= []).push(h);
+  let nuevos = 0, ampliados = 0, series = 0;
   for (const w of importe.entrenos) {
-    if (ya.has(`${w.fecha}|${w.nombre}`)) continue;
+    const previos = ya[`${w.fecha}|${w.nombre}`];
+    if (previos && !previos.some((h) => h.importado)) continue; // apuntado en RIRMix: no se toca
     const ejercicios = [];
     for (const e of w.ejercicios) {
-      const id = importe.mapa[e.nombre]; if (!id) continue;
+      const id = importe.mapa[e.nombre]; if (!id || previos?.some((h) => h.ejercicios.some((x) => x.id === id))) continue;
       const tiempo = modoReg(id) === 'tiempo';
       const ss = e.series.map((x) => ({ peso: Math.round(x.peso * f * 100) / 100, reps: tiempo ? x.segundos || 0 : x.reps, rir: x.rir })).filter((x) => x.reps > 0);
       if (!ss.length) continue;
@@ -624,12 +642,15 @@ function importar() {
       series += ss.length;
     }
     if (!ejercicios.length) continue;
+    // Ya se trajo antes, pero sin estos ejercicios: se le añaden.
+    if (previos) { const h = previos.find((x) => x.importado); estado.historial[estado.historial.indexOf(h)] = previos[previos.indexOf(h)] = { ...h, ejercicios: [...h.ejercicios, ...ejercicios] }; ampliados++; continue; }
     estado.historial.push({ fecha: w.fecha, nombre: w.nombre, duracionMin: w.minutos, duracionSeg: w.minutos * 60, ejercicios, importado: true }); nuevos++;
   }
   estado.historial.sort((a, b) => a.fecha.localeCompare(b.fecha));
+  try { guardar(); } catch { estado.historial = antes; alert('No caben tantos entrenos en la memoria de este móvil. No he guardado nada.'); return; }
   logrosNuevos(); guardar(); importe = null; pestanaActual = 'inicio'; cerrarCapa();
-  abrirHoja(`<p class="rueda-titulo">${nuevos ? '¡Listo!' : 'Nada nuevo que traer'}</p><p class="tenue" style="text-align:center">${nuevos ? `Has traído ${plural(nuevos, 'entreno', 'entrenos')} con ${plural(series, 'serie', 'series')}.` : 'Esos entrenos ya estaban, o no has elegido pareja para sus ejercicios.'}</p>
-    ${nuevos ? '<button class="principal ancho" data-accion="ver-tras-importar">Ver mi análisis</button>' : ''}<button class="ancho" data-accion="cerrar-hoja">Cerrar</button>`);
+  abrirHoja(`<p class="rueda-titulo">${nuevos || ampliados ? '¡Listo!' : 'Nada nuevo que traer'}</p><p class="tenue" style="text-align:center">${nuevos ? `Has traído ${plural(nuevos, 'entreno', 'entrenos')} con ${plural(series, 'serie', 'series')}.` : ampliados ? `He añadido ${plural(series, 'serie', 'series')} a ${plural(ampliados, 'entreno', 'entrenos')} que ya habías traído.` : 'Esos entrenos ya estaban, o no has elegido pareja para sus ejercicios.'}</p>
+    ${nuevos || ampliados ? '<button class="principal ancho" data-accion="ver-tras-importar">Ver mi análisis</button>' : ''}<button class="ancho" data-accion="cerrar-hoja">Cerrar</button>`);
 }
 function tarjetaCopia() {
   const n = entrenosSinCopia();
@@ -638,8 +659,8 @@ function tarjetaCopia() {
     <p>${estado.copia ? `Última copia: <b>${fechaCorta(estado.copia.fecha)}</b>${n > 0 ? ` · ${plural(n, 'entreno nuevo', 'entrenos nuevos')} sin guardar` : ' · al día ✓'}` : 'Aún no has hecho ninguna copia.'}</p>
     <button class="ancho${n > 0 ? ' principal' : ''}" data-accion="descargar-copia">Guardar copia</button>
     <label class="boton ancho" style="display:block;text-align:center;margin-top:10px;box-sizing:border-box">Recuperar una copia<input type="file" id="archivo-copia" accept=".json,application/json" hidden></label></div>
-    <div class="tarjeta"><h3>¿Vienes de Hevy o Strong?</h3><p class="tenue">En esa app, exporta tus entrenos a un archivo CSV y ábrelo aquí. Verás tu historial y tu análisis desde el primer día.</p>
-      <label class="boton ancho" style="display:block;text-align:center;box-sizing:border-box">Traer mis entrenos<input type="file" id="archivo-csv" accept=".csv,text/csv" hidden></label></div>`;
+    <div class="tarjeta"><h3>¿Vienes de otra app?</h3><p class="tenue">Trae tu historial de Hevy, Strong, Jefit, Fitbod y otras. Te explicamos cómo sacarlo de cada una.</p>
+      <button class="ancho" data-accion="guia-importar">Traer mi historial</button></div>`;
 }
 
 // ---------- Tarjetas verticales de rutina ----------
@@ -3086,6 +3107,7 @@ document.addEventListener('click', (ev) => {
     'descargar-copia': descargarCopia,
     'ir-copia': () => { pestanaActual = 'perfil'; pintar(); $('#copia')?.scrollIntoView({ block: 'start' }); },
     importar,
+    'guia-importar': () => abrirCapa(vistaGuiaImportar()),
     'ver-tras-importar': () => { cerrarHoja(); abrirCapa(esRemix() ? vistaAnalisisRemix() : vistaInformeSemanal()); },
     'restaurar-copia': () => { cerrarHoja(); if (!copiaLeida) return; Object.keys(estado).forEach((k) => delete estado[k]); Object.assign(estado, copiaLeida, { copia: { fecha: hoy(), entrenos: copiaLeida.historial.length } }); copiaLeida = null; guardar(); pestanaActual = 'inicio'; cerrarCapa(); destello('Copia recuperada'); },
 
@@ -3166,8 +3188,9 @@ document.addEventListener('change', async (ev) => {
       const leido = leerCSV(texto), cuenta = {};
       for (const w of leido.entrenos) for (const e of w.ejercicios) cuenta[e.nombre] = (cuenta[e.nombre] || 0) + 1;
       const orden = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a]), mapa = Object.fromEntries(orden.map((n) => [n, emparejar(n, catalogo.ejercicios, alias) || '']));
-      importe = { ...leido, orden, mapa, inicial: { ...mapa } }; abrirCapa(vistaImportar());
-    } catch { alert('No he podido leer ese archivo. Tiene que ser el CSV que exportan Hevy o Strong.'); }
+      const cerca = Object.fromEntries(orden.filter((n) => !mapa[n]).map((n) => [n, parecidos(n, catalogo.ejercicios, alias)]));
+      importe = { ...leido, orden, mapa, cerca, inicial: { ...mapa } }; abrirCapa(vistaImportar());
+    } catch { alert('No reconozco ese archivo. Tiene que ser el CSV con tus entrenos que exporta la otra app, sin abrirlo ni cambiarlo antes.'); }
     ev.target.value = '';
   }
   if (ev.target.id === 'archivo-copia' && ev.target.files[0]) {
