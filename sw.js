@@ -1,6 +1,6 @@
 // Guarda los archivos para que la app abra sin conexión.
 // Sube el número de versión cuando cambies archivos para que los móviles se actualicen.
-const CACHE = 'rirmix-v66';
+const CACHE = 'rirmix-v68';
 // Las animaciones van aparte y no se borran al actualizar la app: se bajan la primera vez que
 // abres un ejercicio y luego funcionan sin conexión. Así no van dentro del paquete de la tienda.
 const CACHE_ANIM = 'rirmix-animaciones';
@@ -82,16 +82,30 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(animacion(e.request).catch(() => fetch(e.request)));
     return;
   }
-  e.respondWith(
-    fetch(e.request)
+  e.respondWith(primeroRed(e.request));
+});
+
+// Con muy mala cobertura (típico en el gimnasio) la red no falla: se queda colgada. Si en 3 segundos no ha
+// contestado, se abre lo guardado, y durante un rato no se vuelve a esperar por cada archivo.
+const ESPERA_RED = 3000;
+let redLentaHasta = 0;
+function primeroRed(req) {
+  const guardado = async () => (await caches.match(req)) || (req.mode === 'navigate' ? caches.match('./') : undefined);
+  const red = fetch(req)
       .then((resp) => {
         // Solo se guardan respuestas completas (una 206 no se puede guardar).
         if (resp.status === 200 && resp.type !== 'opaque') {
           const copia = resp.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copia));
+          caches.open(CACHE).then((c) => c.put(req, copia)).catch(() => {});
         }
+        redLentaHasta = 0;
         return resp;
-      })
-      .catch(() => caches.match(e.request))
-  );
-});
+      });
+  const lenta = new Promise((ok) => setTimeout(ok, Date.now() < redLentaHasta ? 0 : ESPERA_RED)).then(async () => {
+    const g = await guardado();
+    if (!g) return red;
+    redLentaHasta = Date.now() + 15000;
+    return g;
+  });
+  return Promise.race([red, lenta]).catch(async () => (await guardado()) || Response.error());
+}
