@@ -1,5 +1,5 @@
 {
- "_comentario": "Nombres que usan otras apps (Hevy, Strong, Fitbod, FitNotes, Lyfta, Jefit) para cada ejercicio de RIRMix. Se usan al traer entrenos. No hace falta repetir un nombre con las palabras en otro orden ni en plural.",
+ "_comentario": "Nombres que usan otras apps (Hevy, Strong, Fitbod, FitNotes, Lyfta, Jefit) para cada ejercicio de RIRMix. Se usan al traer entrenos y en el buscador de ejercicios. No hace falta repetir un nombre con las palabras en otro orden ni en plural.",
  "press-banca-barra": [
   "Bench Press (Barbell)",
   "Press de Banca (Barra)",
@@ -277,7 +277,8 @@
   "Shoulder Press (Machine Plates)",
   "Overhead Press (Machine)",
   "Press de Hombros (Máquina)",
-  "Press de Hombros Sentado (Máquina)"
+  "Press de Hombros Sentado (Máquina)",
+  "Press militar en máquina"
  ],
  "elevaciones-laterales-mancuernas": [
   "Lateral Raise (Dumbbell)",
@@ -290,7 +291,9 @@
   "Lateral Raise (Cable)",
   "Single Arm Lateral Raise (Cable)",
   "Elevación Lateral (Polea)",
-  "One Arm Lateral Raise (Cable)"
+  "One Arm Lateral Raise (Cable)",
+  "Laterales en polea baja",
+  "Laterales a una mano en polea desde abajo"
  ],
  "elevaciones-laterales-maquina": [
   "Lateral Raise (Machine)",
