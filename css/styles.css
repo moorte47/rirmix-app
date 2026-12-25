@@ -1072,3 +1072,12 @@ details.tarjeta summary { cursor: pointer; min-height: 30px; }
 /* Aviso cuando la app se ha abierto en otra ventana */
 .otra-ventana { position: fixed; inset: 0; z-index: 1000; background: var(--fondo); display: grid; place-items: center; padding: 24px; text-align: center; }
 .otra-ventana > div { max-width: 360px; }
+
+/* Ejercicios creados por el usuario: la foto ocupa el sitio de la animación */
+.anim.propia:not(.grande) img { object-fit: cover; }
+.anim.propia .anim-cuerpo svg { max-width: 100%; }
+.foto-mi-ej { border-radius: 12px; overflow: hidden; background: #000; margin-bottom: 10px; }
+.foto-mi-ej img { display: block; width: 100%; max-height: 50vh; object-fit: contain; }
+.acciones-propio { margin-top: 12px; }
+.chips-ejercicios .chip[aria-pressed] { min-height: 40px; }
+.chip.coral.suave { background: #7E2A2B; }
