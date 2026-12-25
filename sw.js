@@ -1,6 +1,6 @@
 // Guarda los archivos para que la app abra sin conexión.
 // Sube el número de versión cuando cambies archivos para que los móviles se actualicen.
-const CACHE = 'rirmix-v69';
+const CACHE = 'rirmix-v70';
 // Las animaciones van aparte y no se borran al actualizar la app: se bajan la primera vez que
 // abres un ejercicio y luego funcionan sin conexión. Así no van dentro del paquete de la tienda.
 const CACHE_ANIM = 'rirmix-animaciones';
@@ -9,6 +9,10 @@ const ARCHIVOS = [
   'datos/config.json', 'datos/catalogo.json', 'datos/rutinas.json', 'datos/textos.json', 'datos/alias.json',
   'iconos/logo.svg', 'fuentes/bebas-neue.woff2', 'iconos/icon-192.png', 'iconos/icon-512.png'
 ];
+
+// Solo se guardan en el móvil los archivos públicos de la app. Las respuestas del servidor (entrenos, perfil) no
+// pasan por aquí: se quedarían guardadas al cerrar sesión.
+const PUBLICOS = new Set([...ARCHIVOS, 'animaciones/versiones.json'].map((a) => new URL(a, self.registration.scope).href));
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
@@ -77,12 +81,12 @@ async function animacion(req) {
 
 // Lo demás: primero la red (para ver siempre lo último) y, si no hay conexión, lo guardado.
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || e.request.headers.has('Authorization')) return;
   if (/\.(mp4|webm)(\?|$)/i.test(new URL(e.request.url).pathname)) {
     e.respondWith(animacion(e.request).catch(() => fetch(e.request)));
     return;
   }
-  e.respondWith(primeroRed(e.request));
+  if (e.request.mode === 'navigate' || PUBLICOS.has(e.request.url)) e.respondWith(primeroRed(e.request));
 });
 
 // Con muy mala cobertura (típico en el gimnasio) la red no falla: se queda colgada. Si en 3 segundos no ha
@@ -94,7 +98,7 @@ function primeroRed(req) {
   const red = fetch(req)
       .then((resp) => {
         // Solo se guardan respuestas completas (una 206 no se puede guardar).
-        if (resp.status === 200 && resp.type !== 'opaque') {
+        if (resp.status === 200 && PUBLICOS.has(req.url)) {
           const copia = resp.clone();
           caches.open(CACHE).then((c) => c.put(req, copia)).catch(() => {});
         }
