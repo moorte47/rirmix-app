@@ -6,6 +6,7 @@ import { svgCuerpo, svgCalor, zonasRutina, zonasEjercicio, gruposRutina } from '
 import { crearAnalisis, fuerzaReal, diasEntre } from './analisis.js';
 import { leerCSV, emparejar, parecidos, GUIAS } from './importar.js';
 import { Idiomorph } from './vendor/idiomorph.esm.js';
+import { crearMemoria, ventanaUnica } from './memoria.js';
 let A; // motor de análisis (se crea al cargar la configuración)
 
 const CLAVE = 'rirmix-estado';
@@ -45,16 +46,20 @@ function serieTxt(id, s) {
 const volSerie = (id, s) => (['peso', 'corporal'].includes(modoReg(id)) ? num(s.peso) * num(s.reps) : 0);
 const volEjercicio = (e) => e.series.reduce((n, x) => n + volSerie(e.id, x), 0);
 
-function cargarEstado() {
-  try { estado = JSON.parse(localStorage.getItem(CLAVE)); } catch { estado = null; }
-  estado = Object.assign({ perfil: null, pro: false, sinLimites: false, rutinasLibres: [], historial: [] }, estado || {});
+const memoria = crearMemoria(CLAVE);
+async function cargarEstado() {
+  estado = Object.assign({ perfil: null, pro: false, sinLimites: false, rutinasLibres: [], historial: [] }, await memoria.leer());
 }
+// Devuelve una promesa: true si ha quedado guardado en algún sitio.
 function guardar() {
-  try { localStorage.setItem(CLAVE, JSON.stringify(estado)); }
-  catch { destello('No queda espacio en el móvil: no he podido guardar. Libera espacio o guarda una copia en Perfil.'); }
+  return memoria.guardar(estado).then((bien) => {
+    if (!bien && !memoria.parada()) destello('No queda espacio en el móvil: no he podido guardar. Libera espacio o guarda una copia en Perfil.');
+    return bien;
+  });
 }
 // Guarda el entreno en curso (y el descanso) en cada cambio, para no perderlo si se cierra la app.
 function guardarEntreno() {
+  if (memoria.parada()) return;
   try {
     if (entreno) localStorage.setItem(CLAVE_ENTRENO, JSON.stringify({ ...entreno, descansoFin: temporizador.fin, descansoTotal: temporizador.total }));
     else localStorage.removeItem(CLAVE_ENTRENO);
@@ -635,7 +640,7 @@ function vistaImportar() {
     <button class="principal ancho" data-accion="importar">Traer entrenos</button>
     <p class="tenue nota">Se suman a los que ya tienes. Si un entreno ya estaba, no se repite. Si ahora dejas fuera un ejercicio, puedes volver a abrir el archivo y añadirlo.</p>`;
 }
-function importar() {
+async function importar() {
   const f = $('#importa-unidad')?.value === 'lb' ? 0.45359237 : 1;
   document.querySelectorAll('[data-importa]').forEach((x) => { importe.mapa[x.dataset.importa] = x.value; });
   const antes = [...estado.historial], ya = {}; // entrenos que ya estaban, por día y nombre
@@ -660,7 +665,7 @@ function importar() {
     estado.historial.push({ fecha: w.fecha, nombre: w.nombre, duracionMin: w.minutos, duracionSeg: w.minutos * 60, ejercicios, importado: true }); nuevos++;
   }
   estado.historial.sort((a, b) => a.fecha.localeCompare(b.fecha));
-  try { guardar(); } catch { estado.historial = antes; alert('No caben tantos entrenos en la memoria de este móvil. No he guardado nada.'); return; }
+  if (!await guardar()) { estado.historial = antes; guardar(); alert('No caben tantos entrenos en la memoria de este móvil. No he guardado nada.'); return; }
   logrosNuevos(); guardar(); importe = null; pestanaActual = 'inicio'; cerrarCapa();
   abrirHoja(`<p class="rueda-titulo">${nuevos || ampliados ? '¡Listo!' : 'Nada nuevo que traer'}</p><p class="tenue" style="text-align:center">${nuevos ? `Has traído ${plural(nuevos, 'entreno', 'entrenos')} con ${plural(series, 'serie', 'series')}.` : ampliados ? `He añadido ${plural(series, 'serie', 'series')} a ${plural(ampliados, 'entreno', 'entrenos')} que ya habías traído.` : 'Esos entrenos ya estaban, o no has elegido pareja para sus ejercicios.'}</p>
     ${nuevos || ampliados ? '<button class="principal ancho" data-accion="ver-tras-importar">Ver mi análisis</button>' : ''}<button class="ancho" data-accion="cerrar-hoja">Cerrar</button>`);
@@ -3078,7 +3083,7 @@ document.addEventListener('click', (ev) => {
     'salir-foco': () => { foco = false; refrescarEntreno(); },
     'continuar-entreno': abrirEntreno,
     'descartar-entreno': () => { if (confirm('¿Descartar este entreno? Se perderán las series de hoy.')) { acabarEntreno(); cerrarCapa(); } },
-    'terminar-entreno': () => {
+    'terminar-entreno': async () => {
       const faltan = entreno.ejercicios.reduce((n, e) => n + e.series.filter((x) => !x.hecha && !x.calentamiento).length, 0);
       const hechas = entreno.ejercicios.some((e) => e.series.some((x) => x.hecha && !x.calentamiento));
       if (faltan && hechas && d.ya !== '1') {
@@ -3101,7 +3106,10 @@ document.addEventListener('click', (ev) => {
       estado.historial.push(h);
       const copia = { entreno: structuredClone(entreno), huboRecord: estado.huboRecord, logros: { ...estado.logros } };
       if (records.length) estado.huboRecord = true;
-      guardar(); acabarEntreno(); pestanaActual = 'inicio';
+      // El entreno en curso no se quita hasta que el terminado está guardado: si no cabe, sigue abierto y no se pierde.
+      const bien = guardar(); $('#capa').inert = true;
+      if (!await bien) { estado.historial = estado.historial.filter((x) => x !== h); estado.huboRecord = copia.huboRecord; $('#capa').inert = false; return; }
+      $('#capa').inert = false; acabarEntreno(); pestanaActual = 'inicio';
       finEntreno = { h, records, anterior, logros: logrosNuevos(), copia };
       abrirCapa(vistaFinEntreno());
     },
@@ -3163,7 +3171,7 @@ document.addEventListener('click', (ev) => {
     'quitar-pro': () => { estado.pro = false; guardar(); pintar(); },
     'borrar-todo': () => {
       if (!confirm('Se borrarán tu perfil, rutinas e historial de este móvil. ¿Seguro?')) return;
-      localStorage.removeItem(CLAVE); localStorage.removeItem(CLAVE_ENTRENO); location.reload();
+      localStorage.removeItem(CLAVE_ENTRENO); entreno = null; memoria.borrar().then(() => location.reload());
     },
   };
   acciones[d.accion]?.();
@@ -3270,7 +3278,15 @@ async function arrancar() {
   catalogo.enEspera = catalogo.ejercicios.filter(espera);
   catalogo.ejercicios = catalogo.ejercicios.filter((e) => !espera(e));
   A = crearAnalisis({ ejercicio, zonasEjercicio, modoReg, rirEfectiva: config.seriesEfectivasRIRMax, rirObjetivo: config.sugerencia.rirObjetivo });
-  cargarEstado();
+  // Con la app abierta en dos ventanas, solo guarda la última: si no, una borraría lo que apunta la otra.
+  ventanaUnica(CLAVE, () => {
+    memoria.parar(); clearInterval(temporizador.id);
+    const el = document.createElement('div'); el.className = 'otra-ventana';
+    el.innerHTML = '<div><h1>RIRMix está abierta en otra ventana</h1><p class="tenue">Sigue allí. Así no se pierde nada de lo que apuntes.</p><button class="principal ancho">Usarla aquí</button></div>';
+    el.querySelector('button').addEventListener('click', () => location.reload());
+    document.body.append(el); el.querySelector('button').focus();
+  });
+  await cargarEstado();
   // Los logros que ya tenías antes de que existieran no salen como nuevos.
   if (!estado.logros) { estado.logros = {}; logrosNuevos(); }
   const habiaEntreno = recuperarEntreno();

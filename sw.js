@@ -1,11 +1,11 @@
 // Guarda los archivos para que la app abra sin conexión.
 // Sube el número de versión cuando cambies archivos para que los móviles se actualicen.
-const CACHE = 'rirmix-v70';
+const CACHE = 'rirmix-v71';
 // Las animaciones van aparte y no se borran al actualizar la app: se bajan la primera vez que
 // abres un ejercicio y luego funcionan sin conexión. Así no van dentro del paquete de la tienda.
 const CACHE_ANIM = 'rirmix-animaciones';
 const ARCHIVOS = [
-  './', 'index.html', 'manifest.webmanifest', 'css/styles.css', 'js/app.js', 'js/cuerpo.js', 'js/analisis.js', 'js/importar.js', 'js/vendor/idiomorph.esm.js',
+  './', 'index.html', 'manifest.webmanifest', 'css/styles.css', 'js/app.js', 'js/cuerpo.js', 'js/analisis.js', 'js/importar.js', 'js/memoria.js', 'js/vendor/idiomorph.esm.js',
   'datos/config.json', 'datos/catalogo.json', 'datos/rutinas.json', 'datos/textos.json', 'datos/alias.json',
   'iconos/logo.svg', 'fuentes/bebas-neue.woff2', 'iconos/icon-192.png', 'iconos/icon-512.png'
 ];
