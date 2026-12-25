@@ -182,7 +182,34 @@
       "crunch-peso-corporal",
       "elevacion-piernas-barra-fija",
       "elevacion-rodillas-maquina",
-      "rueda-abdominal"
+      "rueda-abdominal",
+      "flexiones-rodillas-peso-corporal",
+      "flexiones-inclinadas-peso-corporal",
+      "flexiones-declinadas-peso-corporal",
+      "dominadas-neutras-barra-fija",
+      "remo-invertido-barra",
+      "superman-peso-corporal",
+      "flexiones-pica-peso-corporal",
+      "flexiones-diamante-peso-corporal",
+      "sentadilla-peso-corporal",
+      "zancada-lateral-peso-corporal",
+      "puente-gluteo-unilateral-peso-corporal",
+      "patada-gluteo-suelo-peso-corporal",
+      "abduccion-cadera-cuadrupedia-peso-corporal",
+      "abduccion-cadera-tumbado-peso-corporal",
+      "almeja-peso-corporal",
+      "elevacion-talones-peso-corporal",
+      "crunch-inverso-peso-corporal",
+      "crunch-bicicleta-peso-corporal",
+      "elevacion-piernas-tumbado-peso-corporal",
+      "abdominales-completos-peso-corporal",
+      "bicho-muerto-peso-corporal",
+      "navaja-peso-corporal",
+      "bird-dog-peso-corporal",
+      "toques-talon-peso-corporal",
+      "elevacion-rodillas-barra-fija",
+      "pies-a-la-barra",
+      "crunch-declinado-banco"
     ],
     "asistido": [
       "dominadas-asistidas-maquina",
@@ -190,7 +217,11 @@
     ],
     "tiempo": [
       "plancha-peso-corporal",
-      "plancha-lateral-peso-corporal"
+      "plancha-lateral-peso-corporal",
+      "colgarse-barra-fija",
+      "sentadilla-pared-peso-corporal",
+      "hollow-hold-peso-corporal",
+      "escaladores-peso-corporal"
     ]
   },
   "vuelta": {

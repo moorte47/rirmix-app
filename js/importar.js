@@ -152,10 +152,14 @@ const clave = (t) => palabras(t).join(' ');
 const nombresDe = (e, alias) => [e.nombre, `${e.nombre} ${e.material}`, ...(Array.isArray(alias[e.id]) ? alias[e.id] : [])];
 // Pareja segura: un nombre conocido (datos/alias.json) o el mismo nombre con las palabras en otro orden.
 export function emparejar(nombre, ejercicios, alias) {
-  const k = clave(nombre);
-  return ejercicios.find((e) => (Array.isArray(alias[e.id]) ? alias[e.id] : []).some((n) => clave(n) === k))?.id
+  const k = clave(nombre), t = normal(nombre);
+  // Primero el nombre tal cual: «Down to up» y «Up to down» tienen las mismas palabras y no son lo mismo.
+  return ejercicios.find((e) => (Array.isArray(alias[e.id]) ? alias[e.id] : []).some((n) => normal(n) === t))?.id
+    || ejercicios.find((e) => (Array.isArray(alias[e.id]) ? alias[e.id] : []).some((n) => clave(n) === k))?.id
     || ejercicios.find((e) => clave(e.nombre) === k || clave(`${e.nombre} ${e.material}`) === k)?.id || null;
 }
+// Nombres que antes se emparejaban con otro ejercicio. Al volver a abrir el mismo archivo no se traen dos veces.
+export const ANTES_ERA = { 'press-militar-sentado-barra': 'press-militar-barra', 'remo-sentado-polea-ancho': 'remo-sentado-polea' };
 // Los que más se parecen, para elegir a mano. No se ponen solos.
 export function parecidos(nombre, ejercicios, alias, cuantos = 3) {
   const p = palabras(nombre);
