@@ -13,7 +13,7 @@ let R; // pantallas del plan REMIX (remix.js)
 
 const CLAVE = 'rirmix-estado';
 const CLAVE_ENTRENO = 'rirmix-entreno-en-curso'; // el entreno sin terminar, aparte para escribirlo en cada toque
-let config, catalogo, rutinas, textos;
+let config, catalogo, rutinas, textos, alias;
 // Versión de cada animación ({ "id-ejercicio": "hash" }, de animaciones/versiones.json). Va en la URL
 // del vídeo (?v=hash) para que, al corregir una animación, el móvil baje la nueva y no use la guardada.
 let versionesAnim = {};
@@ -959,6 +959,21 @@ const musculos = (e) => `<span class="chip coral">${esc(e.principal)}</span>${(e
 
 // Búsqueda sin importar tildes ni mayúsculas («biceps» encuentra «Bíceps»).
 const normal = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+// Palabras de lo que se escribe, en singular y sin «de», «en», «con»...: «laterales» encuentra «Elevación lateral».
+// Cada una vale por su principio («pres» encuentra «Press»), pero no por el medio: «lateral» no es «unilateral».
+const SOBRAN = new Set(['a', 'al', 'con', 'de', 'del', 'el', 'en', 'la', 'las', 'los', 'para', 'por', 'y']);
+const palabrasBusqueda = (t) => normal(t).split(/[^a-z0-9]+/).filter((x) => x && !SOBRAN.has(x))
+  .map((x) => (/[^aeiou]es$/.test(x) && x.length > 5 ? x.slice(0, -2) : /[aeiou]s$/.test(x) && x.length > 3 ? x.slice(0, -1) : x));
+// Dónde se busca: la ficha y, además, cada uno de sus otros nombres (datos/alias.json).
+const textosDe = new WeakMap();
+function textosBusqueda(e) {
+  if (textosDe.has(e) && !esPropio(e.id)) return textosDe.get(e);
+  const lado = !e.unilateral ? '' : ['Pierna', 'Glúteo', 'Gemelo'].includes(e.musculo) ? 'unilateral una pierna' : e.musculo === 'Abdomen' ? 'unilateral' : 'unilateral una mano';
+  const limpio = (t) => ` ${normal(t).replace(/iso-lateral/g, 'isolateral').replace(/[^a-z0-9]+/g, ' ')}`;
+  const ficha = limpio(`${e.nombre} ${e.musculo} ${e.principal} ${e.material} ${lado}`);
+  const r = [ficha, ...(Array.isArray(alias[e.id]) ? alias[e.id] : []).map((n) => ficha + limpio(n))];
+  textosDe.set(e, r); return r;
+}
 const tarjetaEjercicio = (e) => `<div class="tarjeta ejercicio" data-accion="${catalogoActual?.directo ? 'elegir' : 'ficha'}" data-id="${e.id}"><div class="fila">${anim(e.id)}
   <div class="crece"><h3>${esc(e.nombre)}</h3><p class="tenue" style="margin:0 0 4px">${esc(e.material)}</p>${musculos(e)}</div>${esPropio(e.id) ? `<button class="icono-btn menu-mi-ej" data-accion="menu-mi-ej" data-id="${esc(e.id)}" aria-label="Opciones de ${esc(e.nombre)}">⋮</button>` : '<span class="flecha">›</span>'}</div></div>`;
 function vistaCatalogo(titulo, ids) {
@@ -966,8 +981,8 @@ function vistaCatalogo(titulo, ids) {
   let lista = catalogo.ejercicios.filter((e) => (ids ? ids.includes(e.id) : catalogoActual?.ver || e.genero.includes(genero)));
   const grupos = catalogo.grupos || [...new Set(lista.map((e) => e.musculo))];
   const materiales = [...new Set(lista.map((e) => e.material))].sort((a, b) => a.localeCompare(b, 'es'));
-  const palabras = normal(filtro.texto).split(/\s+/).filter(Boolean); // «press banca» encuentra «Press de banca»
-  lista = lista.filter((e) => palabras.every((x) => normal(`${e.nombre} ${e.musculo} ${e.principal} ${e.material}`).includes(x))
+  const palabras = palabrasBusqueda(filtro.texto); // «press banca» encuentra «Press de banca»
+  lista = lista.filter((e) => textosBusqueda(e).some((t) => palabras.every((x) => t.includes(` ${x}`)))
     && (!filtro.origen || esPropio(e.id) === (filtro.origen === 'mios')) && (!filtro.musculo || e.musculo === filtro.musculo) && (!filtro.material || e.material === filtro.material));
   // Agrupados por músculo, en el orden del catálogo.
   const porGrupo = [['Creados por ti', lista.filter((e) => esPropio(e.id))], ...grupos.map((g) => [g, lista.filter((e) => e.musculo === g && !esPropio(e.id))])].filter(([, l]) => l.length);
@@ -3390,7 +3405,7 @@ document.addEventListener('change', async (ev) => {
   if (ev.target.id === 'con-sonido') { estado.sinSonido = !ev.target.checked; guardar(); prepararSonido(); }
   if (ev.target.id === 'archivo-csv' && ev.target.files[0]) {
     try {
-      const [texto, alias] = await Promise.all([ev.target.files[0].text(), fetch('datos/alias.json').then((x) => x.json())]);
+      const texto = await ev.target.files[0].text();
       const leido = leerCSV(texto), cuenta = {};
       for (const w of leido.entrenos) for (const e of w.ejercicios) cuenta[e.nombre] = (cuenta[e.nombre] || 0) + 1;
       const orden = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a]), mapa = Object.fromEntries(orden.map((n) => [n, emparejar(n, [...catalogo.ejercicios, ...catalogo.enEspera], alias) || '']));
@@ -3425,7 +3440,7 @@ async function arrancar() {
   const leer = (f) => fetch(`datos/${f}.json`).then((r) => r.json());
   // versiones.json se pide siempre a la red; si no existe o no hay conexión, la app sigue sin él.
   const versiones = fetch('animaciones/versiones.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-  [config, catalogo, rutinas, textos] = await Promise.all(['config', 'catalogo', 'rutinas', 'textos'].map(leer));
+  [config, catalogo, rutinas, textos, alias] = await Promise.all(['config', 'catalogo', 'rutinas', 'textos', 'alias'].map(leer));
   versionesAnim = await Promise.race([versiones, new Promise((ok) => setTimeout(ok, 2500))])
     // Con la red muy lenta se usa la última lista guardada.
     || await caches.match('animaciones/versiones.json').then((r) => r?.json()).catch(() => null) || {};
