@@ -7,7 +7,7 @@
 - Al cambiar archivos de la app, subir el número de `CACHE` en `sw.js`.
 - Marca: rojo `#D62828` (`--coral`), negro `#121212`, blanco `#F1EFE8`. Se escribe «RIRMix».
 - Animaciones de ejercicios: vídeos MP4 en `animaciones/`, nunca dentro del paquete de la tienda; se bajan
-  al verlos y se guardan en caché (`sw.js`). Solo se reproducen los vídeos visibles (`app.js`).
+  al verlos o en segundo plano con la app abierta (`guardarAnimaciones` en `app.js`) y se guardan en caché (`sw.js`). Solo se reproducen los vídeos visibles (`app.js`).
 - Movimiento: animar solo `transform` y `opacity` salvo motivo claro; respetar
   `prefers-reduced-motion` (versión más suave, no rota). Debe ir fluido en móviles de gama baja.
 - Textos de la app en español de España, cercanos y sencillos.

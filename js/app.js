@@ -103,6 +103,11 @@ const diaGuiadaPermitido = (d) => plan().diasGuiadaPermitidos.includes(d);
 // Busca config.animaciones.carpeta + ID + '.' + formato (vídeo mp4/webm o imagen svg/png/gif).
 // Si el ejercicio trae «animacion» en el catálogo, usa ese archivo. Si aún no existe, se ve el cuerpo con sus músculos en rojo.
 // Para pasar a un pack de pago basta con cambiar la carpeta y el formato en datos/config.json.
+function urlAnim(id) {
+  const op = config.animaciones || { carpeta: 'animaciones/', formato: 'svg' };
+  const archivo = ejercicio(id)?.animacion || `${id}.${op.formato}`, ver = versionesAnim[id];
+  return (/^https?:|\//.test(archivo) ? archivo : op.carpeta + archivo) + (ver ? `?v=${encodeURIComponent(ver)}` : '');
+}
 // Un ejercicio creado por ti lleva la foto de su máquina donde los demás llevan la animación; sin foto, el cuerpo con sus músculos.
 function fotoPropia(e, grande, tocable) {
   const clase = `anim propia${grande ? ' grande' : ''}`, src = `${esc(e?.id)}-${e?.version || 0}`;
@@ -113,11 +118,8 @@ function fotoPropia(e, grande, tocable) {
 }
 function anim(id, grande = false, tocable = true) {
   if (esPropio(id)) return fotoPropia(ejercicio(id), grande, tocable);
-  const op = config.animaciones || { carpeta: 'animaciones/', formato: 'svg' };
-  const archivo = ejercicio(id)?.animacion || `${id}.${op.formato}`;
-  const ver = versionesAnim[id];
-  const src = esc((/^https?:|\//.test(archivo) ? archivo : op.carpeta + archivo) + (ver ? `?v=${encodeURIComponent(ver)}` : ''));
-  const medio = /\.(mp4|webm)$/i.test(archivo)
+  const src = esc(urlAnim(id));
+  const medio = /\.(mp4|webm)(\?|$)/i.test(src)
     ? `<video data-src="${src}" loop muted playsinline preload="none"></video>`
     : `<img src="${src}" alt="" loading="lazy">`;
   // Por debajo, el cuerpo con los músculos del ejercicio. Solo se dibuja si falta la animación
@@ -200,6 +202,8 @@ function animacionFalta(medio) {
   if (!cuerpo) return;
   const ej = ejercicio(cuerpo.dataset.ej);
   if (ej && !cuerpo.firstChild) cuerpo.innerHTML = svgCuerpo(zonasRutina([ej]), ej.nombre);
+  const txt = caja.querySelector('.falta-txt');
+  if (txt && versionesAnim[cuerpo.dataset.ej]) txt.textContent = 'La verás cuando tengas conexión';
   caja.classList.remove('cargando'); caja.classList.add('sin-anim');
   medio.remove();
 }
@@ -224,6 +228,56 @@ new MutationObserver((cambios) => {
   if (tocaRevisar) revisarTodos();
 }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
 document.addEventListener('visibilitychange', revisarTodos);
+
+// ---------- Animaciones sin conexión ----------
+// Con la app ya abierta se van guardando en el móvil, de una en una: primero las de tus rutinas y lo último que has
+// entrenado, y luego las demás. Si el móvil dice que usa datos o que quiere ahorrar, solo las primeras;
+// el resto, con el botón de Perfil › Ajustes. La caché es la misma que usa sw.js.
+const CACHE_ANIM = 'rirmix-animaciones';
+let animGuardadas = null, guardandoAnim = false;
+const animDelCatalogo = () => catalogo.ejercicios.filter((e) => !esPropio(e.id)).map((e) => e.id);
+function animImportantes() {
+  const plan = estado.planGuiado, guiada = plan && rutinaGuiada(plan.rutinaId);
+  return [...(entreno?.ejercicios || []).map((e) => e.id), ...estado.rutinasLibres.flatMap((r) => r.ejercicios),
+    ...(guiada?.sesiones || []).flatMap((x) => x.pasos.flatMap((q) => q.opciones)), ...estado.historial.slice(-10).flatMap((h) => h.ejercicios.map((e) => e.id))];
+}
+async function faltanPorGuardar(cache) {
+  const hay = new Set((await cache.keys()).map((r) => r.url)), todas = animDelCatalogo();
+  const faltan = todas.filter((id) => !hay.has(new URL(urlAnim(id), document.baseURI).href));
+  animGuardadas = todas.length - faltan.length; pintarAnimGuardadas();
+  return faltan;
+}
+async function guardarAnimaciones(todas = false) {
+  if (guardandoAnim || !('caches' in window)) return;
+  guardandoAnim = true;
+  try {
+    const cache = await caches.open(CACHE_ANIM), faltan = new Set(await faltanPorGuardar(cache));
+    const red = navigator.connection, ahorra = !todas && (red?.saveData || red?.type === 'cellular');
+    const orden = [...new Set([...animImportantes(), ...(ahorra ? [] : faltan)])].filter((id) => faltan.has(id));
+    for (const id of orden) {
+      if (!navigator.onLine) break;
+      const url = urlAnim(id), r = await fetch(url);
+      if (r.status !== 200) continue;
+      // sw.js ya la guarda al pasar por él; la primera vez que se abre la app aún no está en marcha.
+      const datos = await r.blob();
+      if (!await cache.match(url)) await cache.put(url, new Response(datos, { headers: { 'Content-Type': r.headers.get('Content-Type') || 'video/mp4' } }));
+      animGuardadas += 1; pintarAnimGuardadas();
+    }
+  } catch { /* sin conexión o sin sitio: se sigue otro día */ }
+  guardandoAnim = false; pintarAnimGuardadas();
+}
+function textoAnimGuardadas() {
+  const total = animDelCatalogo().length;
+  if (animGuardadas == null) return 'Se guardan en el móvil para que funcionen sin cobertura.';
+  if (animGuardadas >= total) return `Las ${total} están guardadas en el móvil. Funcionan sin cobertura ✓`;
+  return `${guardandoAnim ? 'Guardando… ' : ''}${animGuardadas} de ${total} guardadas en el móvil.`;
+}
+function pintarAnimGuardadas() {
+  const t = $('#anim-guardadas'); if (!t) return;
+  t.textContent = textoAnimGuardadas();
+  $('#boton-anim').hidden = guardandoAnim || animGuardadas >= animDelCatalogo().length;
+}
+addEventListener('online', () => { if (config) guardarAnimaciones(); });
 
 // ---------- Botón «atrás» del móvil ----------
 // Al abrir una pantalla encima (la capa) se añade un paso al historial. Así, el gesto o el botón
@@ -860,12 +914,12 @@ function abrirReordenarEntreno() {
 
 // ---------- Catálogo (selector) ----------
 let alElegir = null;
-let filtro = { texto: '', musculo: '', material: '' };
+let filtro = { texto: '', musculo: '', material: '', origen: '' };
 let catalogoActual = null; // { titulo, ids, paso }
 // directo: tocar un ejercicio lo elige sin pasar por su ficha (por ejemplo, en Estadísticas).
 function abrirCatalogo(titulo, ids, callback, paso = null, directo = false, ver = false) {
   alElegir = callback;
-  filtro = { texto: '', musculo: '', material: '' };
+  filtro = { texto: '', musculo: '', material: '', origen: '' };
   catalogoActual = { titulo, ids, paso, directo, ver };
   abrirCapa(vistaCatalogo(titulo, ids));
 }
@@ -874,7 +928,7 @@ const musculos = (e) => `<span class="chip coral">${esc(e.principal)}</span>${(e
 // Búsqueda sin importar tildes ni mayúsculas («biceps» encuentra «Bíceps»).
 const normal = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const tarjetaEjercicio = (e) => `<div class="tarjeta ejercicio" data-accion="${catalogoActual?.directo ? 'elegir' : 'ficha'}" data-id="${e.id}"><div class="fila">${anim(e.id)}
-  <div class="crece"><h3>${esc(e.nombre)}</h3><p class="tenue" style="margin:0 0 4px">${esc(e.material)}</p>${musculos(e)}</div><span class="flecha">›</span></div></div>`;
+  <div class="crece"><h3>${esc(e.nombre)}</h3><p class="tenue" style="margin:0 0 4px">${esc(e.material)}</p>${musculos(e)}</div>${esPropio(e.id) ? `<button class="icono-btn menu-mi-ej" data-accion="menu-mi-ej" data-id="${esc(e.id)}" aria-label="Opciones de ${esc(e.nombre)}">⋮</button>` : '<span class="flecha">›</span>'}</div></div>`;
 function vistaCatalogo(titulo, ids) {
   const genero = estado.perfil?.genero === 'Mujer' ? 'mujer' : 'hombre';
   let lista = catalogo.ejercicios.filter((e) => (ids ? ids.includes(e.id) : catalogoActual?.ver || e.genero.includes(genero)));
@@ -882,7 +936,7 @@ function vistaCatalogo(titulo, ids) {
   const materiales = [...new Set(lista.map((e) => e.material))].sort((a, b) => a.localeCompare(b, 'es'));
   const palabras = normal(filtro.texto).split(/\s+/).filter(Boolean); // «press banca» encuentra «Press de banca»
   lista = lista.filter((e) => palabras.every((x) => normal(`${e.nombre} ${e.musculo} ${e.principal} ${e.material}`).includes(x))
-    && (!filtro.musculo || e.musculo === filtro.musculo) && (!filtro.material || e.material === filtro.material));
+    && (!filtro.origen || esPropio(e.id) === (filtro.origen === 'mios')) && (!filtro.musculo || e.musculo === filtro.musculo) && (!filtro.material || e.material === filtro.material));
   // Agrupados por músculo, en el orden del catálogo.
   const porGrupo = [['Creados por ti', lista.filter((e) => esPropio(e.id))], ...grupos.map((g) => [g, lista.filter((e) => e.musculo === g && !esPropio(e.id))])].filter(([, l]) => l.length);
   const resultados = ids ? lista.map(tarjetaEjercicio).join('')
@@ -892,10 +946,11 @@ function vistaCatalogo(titulo, ids) {
     <div class="fila" style="margin-bottom:4px">
       <select id="f-musculo" aria-label="Músculo"><option value="">Músculo: todos</option>${grupos.map((m) => `<option ${m === filtro.musculo ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>
       <select id="f-material" aria-label="Material"><option value="">Material: todo</option>${materiales.map((m) => `<option ${m === filtro.material ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></div>
+    <div class="segmentos origen-cat">${[['', 'Todos'], ['app', 'De la app'], ['mios', 'Míos']].map(([k, t]) => `<button class="${filtro.origen === k ? 'activo' : ''}" data-accion="origen-cat" data-o="${k}" aria-pressed="${filtro.origen === k}">${t}</button>`).join('')}</div>
     <div class="fila" style="justify-content:space-between"><p class="tenue" style="margin:0">${plural(lista.length, 'ejercicio', 'ejercicios')}</p>
       ${catalogoActual?.directo ? '' : '<button class="mini" data-accion="crear-ej">＋ Crear ejercicio</button>'}</div>`}
     <div id="resultados">${catalogoActual?.paso ? `<div class="tarjeta"><h3>${esc(catalogoActual.paso.enfoque)}</h3>${catalogoActual.paso.porque ? `<p class="tenue"><b>${esc(textos.porqueTitulo)}:</b> ${esc(catalogoActual.paso.porque)}</p>` : ''}<p class="tenue">Puedes elegir entre estos ejercicios, que trabajan lo mismo.</p></div>` : ''}
-    ${resultados || '<div class="vacio">No hay ejercicios con esos filtros.</div>'}</div>`;
+    ${resultados || `<div class="vacio">${filtro.origen === 'mios' && !(estado.misEjercicios || []).some((e) => !e.borrado) ? 'Aún no has creado ningún ejercicio.' : 'No hay ejercicios con esos filtros.'}</div>`}</div>`;
 }
 let volverDelCatalogo = null;
 // Desde el Perfil: todo el catálogo solo para mirar, sin botón de elegir.
@@ -1832,7 +1887,7 @@ function vistaPantallaEj() {
   return `${cabecera(e?.nombre || id, 'volver-ej', '‹')}
     <div class="segmentos pestanas-ej">${PESTANAS_EJ.map(([k, t]) => `<button class="${k === pestana ? 'activo' : ''}" data-accion="pestana-ej" data-p="${k}">${t}</button>`).join('')}</div>
     ${cuerpo}
-    ${esPropio(id) && e && !e.borrado ? `<div class="fila acciones-propio"><button class="crece" data-accion="editar-mi-ej" data-id="${esc(id)}">Editar</button><button class="crece" data-accion="borrar-mi-ej" data-id="${esc(id)}">Borrar</button></div>` : ''}
+    ${esPropio(id) && e && !e.borrado ? `<div class="fila acciones-propio"><button class="crece" data-accion="editar-mi-ej" data-id="${esc(id)}">Editar</button><button class="crece" data-accion="borrar-mi-ej" data-id="${esc(id)}">Eliminar</button></div>` : ''}
     ${elegir ? `<div class="pie-elegir"><button class="principal ancho" data-accion="elegir" data-id="${id}">Elegir este ejercicio</button></div>` : ''}`;
 }
 // Animación a pantalla completa, encima de todo. Se cierra con ✕, tocando fuera o con «atrás».
@@ -1997,17 +2052,33 @@ function crearEjercicio() {
   borrador = { id: null, nombre: cat ? filtro.texto.trim() : '', material: 'Máquina', principales: [], secundarios: [], foto: null, volver: cat ? volverACatalogo(cat) : null, elegir: !!cat && !cat.ver };
   abrirCapa(vistaCrearEj());
 }
+const falloNombre = (nombre, id) => (!nombre ? 'Ponle un nombre.'
+  : catalogo.ejercicios.some((e) => e.id !== id && normal(e.nombre) === normal(nombre)) ? 'Ya hay un ejercicio con ese nombre.' : '');
+// Si se tocó en la lista, a dónde hay que volver después (null si se está en la pantalla del ejercicio).
+function volverALista() {
+  if (!$('#resultados') || !catalogoActual) return null;
+  catalogoActual.scroll = $('#capa').scrollTop;
+  return volverACatalogo(catalogoActual);
+}
+function renombrarMiEjercicio(id) {
+  const nombre = $('#nuevo-nombre').value.trim().replace(/\s+/g, ' '), error = falloNombre(nombre, id);
+  if (error) { $('#error-nombre').textContent = error; return; }
+  estado.misEjercicios = estado.misEjercicios.map((e) => (e.id === id ? { ...e, nombre } : e));
+  ponerMisEjercicios(); guardar(); cerrarHoja(); volverALista()?.();
+  destello('Nombre cambiado');
+}
 function guardarMiEjercicio() {
   leerBorrador();
   const b = borrador, nombre = b.nombre.trim().replace(/\s+/g, ' ');
-  const error = !nombre ? 'Ponle un nombre.' : !b.principales.length ? 'Elige al menos un músculo principal.'
-    : catalogo.ejercicios.some((e) => e.id !== b.id && normal(e.nombre) === normal(nombre)) ? 'Ya hay un ejercicio con ese nombre.' : '';
+  const error = falloNombre(nombre, b.id) || (b.principales.length ? '' : 'Elige al menos un músculo principal.');
   if (error) { $('#error').textContent = error; return; }
   const antes = b.id && ejercicio(b.id);
   const e = miEjercicio({ ...b, id: b.id || `mio-${uid()}`, nombre, version: (antes?.version || 0) + 1 });
   estado.misEjercicios = [...(estado.misEjercicios || []).filter((x) => x.id !== e.id), e];
   ponerMisEjercicios(); guardar(); borrador = null;
-  abrirEjercicio(e.id, { volver: b.volver, elegir: b.elegir });
+  // Uno nuevo tiene que verse al volver a la lista: se quitan los filtros y sale arriba del todo.
+  if (!antes && catalogoActual) { filtro = { texto: '', musculo: '', material: '', origen: '' }; catalogoActual.scroll = 0; }
+  if (b.desdeLista) b.volver(); else abrirEjercicio(e.id, { volver: b.volver, elegir: b.elegir });
   destello(antes ? 'Cambios guardados' : 'Ejercicio creado');
 }
 // Forma que tiene un ejercicio propio, igual que los del catálogo. También limpia los que vienen de una copia.
@@ -2021,13 +2092,13 @@ function miEjercicio(x) {
 }
 function borrarMiEjercicio(id) {
   const usado = estado.historial.some((h) => h.ejercicios.some((e) => e.id === id)) || entreno?.ejercicios.some((e) => e.id === id);
-  if (!confirm(`¿Borrar «${ejercicio(id).nombre}»? Se quitará de la lista y de tus rutinas.${usado ? ' Tus entrenos guardados no cambian.' : ''}`)) return;
+  if (!confirm(`¿Eliminar «${ejercicio(id).nombre}»? Se quitará de la lista y de tus rutinas.${usado ? ' Tus entrenos guardados no cambian.' : ''}`)) return;
   estado.misEjercicios = usado ? estado.misEjercicios.map((e) => (e.id === id ? { ...e, borrado: true } : e)) : estado.misEjercicios.filter((e) => e.id !== id);
   estado.rutinasLibres.forEach((r) => { r.ejercicios = r.ejercicios.filter((x) => x !== id); });
   if (ejercicioStats === id && !usado) ejercicioStats = null;
   ponerMisEjercicios(); guardar();
-  const v = pantallaEj?.volver; pantallaEj = null; v ? v() : cerrarCapa();
-  destello('Ejercicio borrado');
+  const v = volverALista() || pantallaEj?.volver; pantallaEj = null; v ? v() : cerrarCapa();
+  destello('Ejercicio eliminado');
 }
 
 // ---------- Perfil ----------
@@ -2747,6 +2818,8 @@ function vistaPerfil() {
       <button class="mini" style="margin-top:10px" data-accion="rehacer-bienvenida">Cambiar mis datos</button></div>
     ${tarjetaCopia()}
     <h2>Ajustes</h2>
+    <div class="tarjeta"><h3>Animaciones sin conexión</h3><p class="tenue" id="anim-guardadas" style="margin-bottom:0">${textoAnimGuardadas()}</p>
+      <button class="ancho" id="boton-anim" style="margin-top:12px" data-accion="guardar-anim" ${guardandoAnim || animGuardadas >= animDelCatalogo().length ? 'hidden' : ''}>Guardar todas (unos 20 MB)</button></div>
     <label class="tarjeta interruptor"><span>Sonido al acabar el descanso</span>
       <input type="checkbox" id="con-sonido" ${estado.sinSonido ? '' : 'checked'}></label>
     <label class="tarjeta interruptor"><span>Responder el RIR con palabras<br><small class="tenue">«Ninguna», «Una o dos», «Muchas»</small></span>
@@ -2919,11 +2992,28 @@ document.addEventListener('click', (ev) => {
     'ver-ejercicios': abrirTodosLosEjercicios,
     'crear-ej': crearEjercicio,
     'editar-mi-ej': () => {
-      const e = ejercicio(d.id), p = pantallaEj;
-      borrador = { ...e, foto: e.foto || null, principales: [...e.principales], secundarios: [...e.secundarios], volver: p?.volver, elegir: p?.elegir };
+      cerrarHoja();
+      const e = ejercicio(d.id), lista = volverALista(), p = lista ? { volver: lista } : pantallaEj;
+      borrador = { ...e, foto: e.foto || null, principales: [...e.principales], secundarios: [...e.secundarios], volver: p?.volver, elegir: p?.elegir, desdeLista: !!lista };
       abrirCapa(vistaCrearEj());
     },
-    'borrar-mi-ej': () => borrarMiEjercicio(d.id),
+    'borrar-mi-ej': () => { cerrarHoja(); borrarMiEjercicio(d.id); },
+    'menu-mi-ej': () => abrirHoja(`<p class="rueda-titulo">${esc(ejercicio(d.id).nombre)}</p>
+      <div class="menu-hoja">
+        <button data-accion="nombre-mi-ej" data-id="${esc(d.id)}">${ico('nota')} Cambiar nombre</button>
+        <button data-accion="editar-mi-ej" data-id="${esc(d.id)}">${ico('cambiar')} Editar músculos y foto</button>
+        <button data-accion="borrar-mi-ej" data-id="${esc(d.id)}" class="peligro-texto">${ico('cerrar')} Eliminar ejercicio</button>
+      </div>`),
+    'nombre-mi-ej': () => {
+      abrirHoja(`<p class="rueda-titulo">Cambiar nombre</p>
+        <label class="campo">Nombre<input id="nuevo-nombre" maxlength="60" autocomplete="off" value="${esc(ejercicio(d.id).nombre)}"></label>
+        <p id="error-nombre" class="tenue" role="alert" style="color:var(--ambar)"></p>
+        <button class="principal ancho" data-accion="guardar-nombre-mi-ej" data-id="${esc(d.id)}">Guardar</button>`);
+      $('#nuevo-nombre').focus();
+    },
+    'guardar-nombre-mi-ej': () => renombrarMiEjercicio(d.id),
+    'origen-cat': () => { filtro.origen = d.o; abrirCapa(vistaCatalogo(catalogoActual.titulo, catalogoActual.ids)); },
+    'guardar-anim': () => guardarAnimaciones(true),
     'musculo-mi-ej': () => {
       leerBorrador();
       const otro = d.rol === 'principales' ? 'secundarios' : 'principales', esta = borrador[d.rol].includes(d.m);
@@ -2935,7 +3025,7 @@ document.addEventListener('click', (ev) => {
     'guardar-mi-ej': guardarMiEjercicio,
     'volver-mi-ej': () => {
       const b = borrador; borrador = null;
-      if (b.id) abrirEjercicio(b.id, { volver: b.volver, elegir: b.elegir }); else if (b.volver) b.volver(); else cerrarCapa();
+      if (b.desdeLista) b.volver(); else if (b.id) abrirEjercicio(b.id, { volver: b.volver, elegir: b.elegir }); else if (b.volver) b.volver(); else cerrarCapa();
     },
     'info-ej': () => { cerrarHoja(); abrirEjercicio(d.id, { pestana: 'instrucciones', volver: entreno && !$('#capa').hidden ? refrescarEntreno : null }); },
     'ver-anim': () => abrirVisor(d.id),
@@ -3356,7 +3446,7 @@ document.addEventListener('input', (ev) => {
       const z = zonaRIR(t.value); if (z) tr.classList.add(`rir-${z.clase}`);
     }
   } else if (t.id === 'buscar' || t.id === 'f-musculo' || t.id === 'f-material') {
-    filtro = { texto: $('#buscar').value, musculo: $('#f-musculo').value, material: $('#f-material').value };
+    filtro = { ...filtro, texto: $('#buscar').value, musculo: $('#f-musculo').value, material: $('#f-material').value };
     const titulo = $('#capa h1').textContent;
     const pos = t.selectionStart;
     abrirCapa(vistaCatalogo(titulo, null));
@@ -3439,6 +3529,7 @@ async function arrancar() {
   navigator.storage?.persist?.().catch(() => {}); // pide al móvil que no borre los datos si le falta espacio
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   quitarSplash();
+  setTimeout(guardarAnimaciones, 4000); // cuando la app ya está abierta y quieta
 }
 // Pantalla de carga: el disco del logo gira un momento y se desvanece.
 const inicioCarga = performance.now();
