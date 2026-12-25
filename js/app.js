@@ -1173,7 +1173,9 @@ function objetivoSerie(e, j, sug = sugerencia(e)) {
 function objetivoBase(e, j, sug) {
   const s = e.series[j];
   if (!s || s.calentamiento) return null;
-  const peso = num(s.peso) || sug?.peso || num(s.ant?.peso);
+  // Primera vez con el ejercicio: sin nada anterior, la referencia es la última serie de hoy con peso.
+  const deHoy = modoReg(e.id) === 'peso' && !sug && !num(s.ant?.peso) ? e.series.slice(0, j).filter((x) => !x.calentamiento && num(x.peso) > 0).at(-1) : null;
+  const peso = num(s.peso) || sug?.peso || num(s.ant?.peso) || num(deHoy?.peso);
   // Con el cuerpo, con ayuda o por tiempo no hay fuerza real que calcular: la referencia es lo de la última vez.
   if (modoReg(e.id) !== 'peso') return num(s.ant?.reps) ? { peso: vacio(s.peso) ? peso || 0 : num(s.peso), reps: num(s.ant.reps), rir: rirObjetivoDe(e) } : null;
   if (!peso) return null;
@@ -1181,6 +1183,8 @@ function objetivoBase(e, j, sug) {
   const jEf = e.series.slice(0, j).filter((x) => !x.calentamiento).length;
   const rir = rirObjetivoDe(e);
   let reps = A.prediccion(estado.historial, e.id, peso, jEf, rir);
+  // Mismo peso que en esa serie: las reps que sacaste contando el RIR, menos una por el cansancio.
+  if (reps == null && deHoy?.hecha && num(deHoy.peso) === peso) reps = vacio(deHoy.rir) ? num(deHoy.reps) : Math.max(1, num(deHoy.reps) + num(deHoy.rir) - 1 - rir);
   if (reps == null) reps = num(s.ant?.reps) || rangoReps(e)[0] || null;
   // Con el mismo peso que la última vez, el objetivo nunca es hacer menos que entonces.
   else if (num(s.ant?.peso) === peso && !vacio(s.ant?.reps)) reps = Math.max(reps, num(s.ant.reps) + Math.max(0, rirDeAnt(s.ant) - rir));
@@ -3197,8 +3201,14 @@ document.addEventListener('input', (ev) => {
     const eC = entreno.ejercicios[Number(t.dataset.i)], sC = eC.series[Number(t.dataset.j)];
     // Al escribir el peso salen en gris las reps y el RIR que tocan con él: son las que se apuntan al marcar ✓.
     if (t.dataset.campo === 'peso' && !sC.hecha) {
-      const o = objetivoSerie(eC, Number(t.dataset.j));
-      if (o) for (const c of ['reps', 'rir']) { const x = t.closest('tr').querySelector(`input[data-campo="${c}"]`); if (x) x.placeholder = o[c]; }
+      // Las series siguientes también: si es tu primera vez con el ejercicio, cogen este peso.
+      const sug = sugerencia(eC);
+      eC.series.forEach((y, k) => {
+        if (k < Number(t.dataset.j) || y.hecha || y.calentamiento) return;
+        const o = objetivoSerie(eC, k, sug);
+        if (!o && y.ant) return;
+        for (const c of ['peso', 'reps', 'rir']) { const x = $(`#capa input[data-campo="${c}"][data-i="${t.dataset.i}"][data-j="${k}"]`); if (x) x.placeholder = !o ? (c === 'rir' ? eC.rir ?? '' : '') : c === 'peso' ? pesoTxt(o.peso) : o[c]; }
+      });
     }
     if (sC.hecha) { sC.vs = frenteObjetivo(eC.id, sC); sC.record = sC.calentamiento ? null : esRecord(eC.id, sC); }
     if (t.dataset.campo === 'rir') {
