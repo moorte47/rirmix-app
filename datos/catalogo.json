@@ -509,6 +509,248 @@
       "revisado": false
     },
     {
+      "id": "aperturas-inclinado-mancuernas",
+      "nombre": "Aperturas en banco inclinado con mancuernas",
+      "material": "Mancuernas",
+      "musculo": "Pecho",
+      "principal": "Pectoral superior",
+      "musculoPrincipal": "Pectoral mayor (porción clavicular)",
+      "secundarios": [
+        "Deltoides anterior"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "aperturas-mancuernas",
+        "aperturas-inclinado-polea",
+        "press-inclinado-mancuernas"
+      ],
+      "comoSeHace": "Banco a unos 30° y mancuernas encima del pecho, con los codos un poco doblados.\nAbre los brazos en arco hasta notar estirado el pecho, sin bajar más de los hombros.\nCierra por el mismo arco, como si abrazaras algo grande.",
+      "anatomia": "La parte alta del pecho junta los brazos por delante del cuerpo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
+    },
+    {
+      "id": "press-declinado-multipower",
+      "nombre": "Press declinado en multipower",
+      "material": "Multipower",
+      "musculo": "Pecho",
+      "principal": "Pectoral inferior",
+      "musculoPrincipal": "Pectoral mayor (porción inferior)",
+      "secundarios": [
+        "Tríceps",
+        "Deltoides anterior"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "press-declinado-barra",
+        "press-declinado-maquina",
+        "press-banca-multipower"
+      ],
+      "comoSeHace": "Túmbate en el banco declinado con los pies sujetos y la barra encima de la parte baja del pecho.\nBaja controlando hasta rozar la parte baja del pecho.\nEmpuja hasta casi estirar los codos sin despegar los hombros del banco.",
+      "anatomia": "La parte baja del pecho empuja, con ayuda del tríceps.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
+    },
+    {
+      "id": "flexiones-rodillas-peso-corporal",
+      "nombre": "Flexiones de rodillas",
+      "material": "Peso corporal",
+      "musculo": "Pecho",
+      "principal": "Pectoral medio",
+      "musculoPrincipal": "Pectoral mayor",
+      "secundarios": [
+        "Tríceps",
+        "Deltoides anterior"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "flexiones-peso-corporal",
+        "flexiones-inclinadas-peso-corporal"
+      ],
+      "comoSeHace": "Apoya las rodillas y las manos algo más abiertas que los hombros.\nBaja el pecho hacia el suelo con el cuerpo recto de la cabeza a las rodillas.\nEmpuja hasta estirar los brazos sin sacar la cadera hacia atrás.",
+      "anatomia": "El mismo trabajo de pecho y tríceps que la flexión normal, con menos peso.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "flexiones-inclinadas-peso-corporal",
+      "nombre": "Flexiones con las manos en alto",
+      "material": "Peso corporal",
+      "musculo": "Pecho",
+      "principal": "Pectoral inferior",
+      "musculoPrincipal": "Pectoral mayor (porción inferior)",
+      "secundarios": [
+        "Tríceps",
+        "Deltoides anterior"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "flexiones-peso-corporal",
+        "flexiones-rodillas-peso-corporal"
+      ],
+      "comoSeHace": "Apoya las manos en un banco y pon el cuerpo recto, con los pies en el suelo.\nBaja hasta acercar el pecho al borde del banco.\nEmpuja hasta estirar los brazos con el abdomen firme.",
+      "anatomia": "Pecho y tríceps con parte del peso quitada por la altura del banco.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "flexiones-declinadas-peso-corporal",
+      "nombre": "Flexiones con los pies en alto",
+      "material": "Peso corporal",
+      "musculo": "Pecho",
+      "principal": "Pectoral superior",
+      "musculoPrincipal": "Pectoral mayor (porción clavicular)",
+      "secundarios": [
+        "Deltoides anterior",
+        "Tríceps"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "flexiones-peso-corporal",
+        "press-inclinado-mancuernas"
+      ],
+      "comoSeHace": "Pon los pies en un banco y las manos en el suelo algo más abiertas que los hombros.\nBaja con el cuerpo recto hasta acercar el pecho al suelo.\nEmpuja hasta estirar los brazos sin dejar caer la cadera.",
+      "anatomia": "Más peso en los brazos y más trabajo de la parte alta del pecho y del hombro.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "cruce-poleas-medias",
+      "nombre": "Cruce de poleas a la altura del pecho",
+      "material": "Polea",
+      "musculo": "Pecho",
+      "principal": "Pectoral medio",
+      "musculoPrincipal": "Pectoral mayor (porción esternal)",
+      "secundarios": [
+        "Deltoides anterior"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "cruce-poleas",
+        "cruce-poleas-bajas",
+        "aperturas-peck-deck"
+      ],
+      "comoSeHace": "Pon las poleas a la altura de los hombros y da un paso adelante con un asa en cada mano.\nCon los codos un poco doblados, junta las manos delante del pecho.\nVuelve despacio hasta notar el pecho estirado.",
+      "anatomia": "El pecho junta los brazos por delante con tensión en todo el recorrido.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "press-pecho-polea",
+      "nombre": "Press de pecho en polea",
+      "material": "Polea",
+      "musculo": "Pecho",
+      "principal": "Pectoral medio",
+      "musculoPrincipal": "Pectoral mayor (porción esternal)",
+      "secundarios": [
+        "Tríceps",
+        "Deltoides anterior"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "press-pecho-maquina",
+        "cruce-poleas-medias"
+      ],
+      "comoSeHace": "De espaldas a las poleas, a la altura del pecho, coge las asas junto al pecho.\nEmpuja hacia delante hasta casi estirar los brazos.\nVuelve despacio hasta tener las manos otra vez junto al pecho.",
+      "anatomia": "El pecho empuja y el abdomen evita que el tronco se mueva.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "press-suelo-mancuernas",
+      "nombre": "Press en el suelo con mancuernas",
+      "material": "Mancuernas",
+      "musculo": "Pecho",
+      "principal": "Pectoral medio y tríceps",
+      "musculoPrincipal": "Pectoral mayor (porción esternal)",
+      "secundarios": [
+        "Tríceps",
+        "Deltoides anterior"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "press-banca-mancuernas",
+        "press-cerrado-barra"
+      ],
+      "comoSeHace": "Túmbate en el suelo con las rodillas dobladas y las mancuernas encima del pecho.\nBaja hasta que la parte de atrás de los brazos toque el suelo con suavidad.\nHaz una pausa corta y empuja hasta estirar los codos.",
+      "anatomia": "Pecho y tríceps en la mitad alta del press, con el hombro más protegido.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "press-hexagonal-mancuernas",
+      "nombre": "Press con mancuernas juntas",
+      "material": "Mancuernas",
+      "musculo": "Pecho",
+      "principal": "Pectoral interno",
+      "musculoPrincipal": "Pectoral mayor (porción esternal)",
+      "secundarios": [
+        "Tríceps",
+        "Deltoides anterior"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "press-banca-mancuernas",
+        "press-suelo-mancuernas"
+      ],
+      "comoSeHace": "Túmbate en el banco con las mancuernas pegadas entre sí encima del pecho y las palmas enfrentadas.\nBaja hacia el pecho sin dejar de apretar una mancuerna contra la otra.\nEmpuja hacia arriba manteniendo la presión.",
+      "anatomia": "El pecho empuja y aprieta a la vez, con mucho trabajo del tríceps.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
       "id": "dominadas-barra-fija",
       "nombre": "Dominadas",
       "material": "Barra fija",
@@ -1110,6 +1352,250 @@
       "revisado": false
     },
     {
+      "id": "dominadas-neutras-barra-fija",
+      "nombre": "Dominadas con agarre neutro",
+      "material": "Barra fija",
+      "musculo": "Espalda",
+      "principal": "Dorsal",
+      "musculoPrincipal": "Dorsal ancho",
+      "secundarios": [
+        "Bíceps",
+        "Braquial",
+        "Redondo mayor"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "dominadas-barra-fija",
+        "dominadas-supinas-barra-fija",
+        "jalon-neutro-polea"
+      ],
+      "comoSeHace": "Cuélgate de las asas paralelas con las palmas enfrentadas.\nTira llevando los codos hacia las costillas hasta pasar la barbilla.\nBaja controlando hasta estirar los brazos.",
+      "anatomia": "El dorsal sube el cuerpo, con bastante ayuda del bíceps y el braquial.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "remo-landmine-barra",
+      "nombre": "Remo en T con barra libre",
+      "material": "Barra",
+      "musculo": "Espalda",
+      "principal": "Dorsal y espalda media",
+      "musculoPrincipal": "Dorsal ancho, trapecio medio, romboides",
+      "secundarios": [
+        "Bíceps",
+        "Braquial"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "remo-t-barra",
+        "remo-barra-libre"
+      ],
+      "comoSeHace": "Con la barra sujeta al suelo por un extremo, inclina el tronco y coge el asa en V con los brazos estirados.\nTira hacia el abdomen llevando los codos hacia atrás.\nBaja despacio sin redondear la espalda.",
+      "anatomia": "Toda la espalda tira hacia atrás, con el bíceps como ayuda.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "remo-invertido-barra",
+      "nombre": "Remo invertido",
+      "material": "Barra",
+      "musculo": "Espalda",
+      "principal": "Espalda media",
+      "musculoPrincipal": "Dorsal ancho, trapecio medio, romboides",
+      "secundarios": [
+        "Bíceps",
+        "Redondo mayor"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "remo-barra-libre",
+        "dominadas-asistidas-maquina"
+      ],
+      "comoSeHace": "Cuélgate boca arriba de una barra a la altura de la cintura, con el cuerpo recto y los talones en el suelo.\nTira hasta acercar el pecho a la barra juntando las escápulas.\nBaja despacio hasta estirar los brazos.",
+      "anatomia": "Un remo con el peso del cuerpo: espalda media y dorsal, con el bíceps.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "remo-supino-barra",
+      "nombre": "Remo con barra y agarre supino",
+      "material": "Barra",
+      "musculo": "Espalda",
+      "principal": "Dorsal bajo",
+      "musculoPrincipal": "Dorsal ancho, trapecio medio, romboides",
+      "secundarios": [
+        "Bíceps",
+        "Braquial"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "remo-barra-libre",
+        "remo-pendlay-barra"
+      ],
+      "comoSeHace": "Coge la barra con las palmas hacia delante e inclina el tronco con la espalda recta.\nTira hacia la parte baja del abdomen con los codos pegados al cuerpo.\nBaja controlando hasta estirar los brazos.",
+      "anatomia": "El dorsal lleva el codo hacia atrás y el bíceps ayuda más que en el remo normal.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "remo-sentado-polea-ancho",
+      "nombre": "Remo sentado en polea con agarre abierto",
+      "material": "Polea",
+      "musculo": "Espalda",
+      "principal": "Espalda media",
+      "musculoPrincipal": "Trapecio medio, romboides, dorsal ancho",
+      "secundarios": [
+        "Bíceps",
+        "Redondo mayor"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "remo-sentado-polea",
+        "remo-pecho-apoyado-maquina"
+      ],
+      "comoSeHace": "Siéntate con el tronco recto y coge la barra con las manos más abiertas que los hombros.\nTira en línea recta hacia la parte alta del abdomen con los codos abiertos.\nVuelve hasta estirar los brazos sin echar el cuerpo adelante.",
+      "anatomia": "Trapecio medio y romboides juntan las escápulas, con ayuda del dorsal.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "rack-pull-barra",
+      "nombre": "Peso muerto parcial desde soportes",
+      "material": "Barra",
+      "musculo": "Espalda",
+      "principal": "Espalda baja y trapecio",
+      "musculoPrincipal": "Erectores de la columna, glúteo mayor",
+      "secundarios": [
+        "Isquiotibiales",
+        "Trapecio",
+        "Antebrazo"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "peso-muerto-barra",
+        "encogimientos-barra"
+      ],
+      "comoSeHace": "Pon la barra en los soportes a la altura de las rodillas y cógela con la espalda recta.\nSube empujando la cadera hacia delante hasta quedar de pie.\nBaja la barra hasta los soportes sin redondear la espalda.",
+      "anatomia": "Espalda y glúteo en la parte alta del peso muerto, con cargas mayores.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "encogimientos-polea",
+      "nombre": "Encogimientos en polea",
+      "material": "Polea",
+      "musculo": "Espalda",
+      "principal": "Trapecio superior",
+      "musculoPrincipal": "Trapecio superior",
+      "secundarios": [
+        "Elevador de la escápula"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "encogimientos-mancuernas",
+        "encogimientos-barra"
+      ],
+      "comoSeHace": "Con la polea abajo, coge la barra con los brazos estirados.\nSube los hombros hacia las orejas sin doblar los codos.\nAguanta un instante arriba y baja despacio.",
+      "anatomia": "La parte alta del trapecio sube los hombros con tensión constante.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "encogimientos-multipower",
+      "nombre": "Encogimientos en multipower",
+      "material": "Multipower",
+      "musculo": "Espalda",
+      "principal": "Trapecio superior",
+      "musculoPrincipal": "Trapecio superior",
+      "secundarios": [
+        "Elevador de la escápula"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "encogimientos-barra",
+        "encogimientos-mancuernas"
+      ],
+      "comoSeHace": "Coge la barra delante de los muslos con los brazos estirados.\nSube los hombros en línea recta hacia las orejas.\nBaja despacio hasta notar estirado el trapecio.",
+      "anatomia": "La parte alta del trapecio sube los hombros.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "superman-peso-corporal",
+      "nombre": "Superman",
+      "material": "Peso corporal",
+      "musculo": "Espalda",
+      "principal": "Espalda baja",
+      "musculoPrincipal": "Erectores de la columna",
+      "secundarios": [
+        "Glúteo mayor",
+        "Isquiotibiales"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "bird-dog-peso-corporal",
+        "hiperextensiones-banco"
+      ],
+      "comoSeHace": "Túmbate boca abajo con los brazos estirados por delante de la cabeza.\nSube a la vez brazos, pecho y piernas unos centímetros.\nAguanta un segundo y baja con control.",
+      "anatomia": "Los músculos de la espalda baja y el glúteo arquean el cuerpo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
       "id": "press-militar-barra",
       "nombre": "Press militar con barra",
       "material": "Barra",
@@ -1577,6 +2063,301 @@
       "revisado": false
     },
     {
+      "id": "press-militar-sentado-barra",
+      "nombre": "Press militar sentado con barra",
+      "material": "Barra",
+      "musculo": "Hombro",
+      "principal": "Deltoides anterior",
+      "musculoPrincipal": "Deltoides anterior",
+      "secundarios": [
+        "Tríceps",
+        "Deltoides lateral"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "press-militar-barra",
+        "press-militar-mancuernas",
+        "press-militar-multipower"
+      ],
+      "comoSeHace": "Siéntate con la espalda apoyada y la barra a la altura de la clavícula.\nEmpuja en línea recta hasta estirar los brazos por encima de la cabeza.\nBaja controlando hasta la clavícula.",
+      "anatomia": "El hombro empuja hacia arriba y el tríceps estira el codo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
+    },
+    {
+      "id": "press-hombro-de-pie-mancuernas",
+      "nombre": "Press de hombro de pie con mancuernas",
+      "material": "Mancuernas",
+      "musculo": "Hombro",
+      "principal": "Deltoides anterior",
+      "musculoPrincipal": "Deltoides anterior",
+      "secundarios": [
+        "Deltoides lateral",
+        "Tríceps"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "press-militar-mancuernas",
+        "press-militar-barra"
+      ],
+      "comoSeHace": "De pie, con las mancuernas a la altura de los hombros y el abdomen firme.\nEmpuja hacia arriba hasta casi estirar los brazos.\nBaja despacio hasta los hombros sin arquear la espalda.",
+      "anatomia": "El hombro empuja y el abdomen mantiene el tronco quieto.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "elevacion-frontal-polea",
+      "nombre": "Elevación frontal en polea",
+      "material": "Polea",
+      "musculo": "Hombro",
+      "principal": "Deltoides anterior",
+      "musculoPrincipal": "Deltoides anterior",
+      "secundarios": [
+        "Deltoides lateral",
+        "Pectoral mayor (porción clavicular)"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "elevaciones-frontales-mancuernas",
+        "elevacion-frontal-disco"
+      ],
+      "comoSeHace": "De espaldas a la polea baja, coge el asa con el brazo estirado junto al muslo.\nSube el brazo al frente hasta la altura del hombro.\nBaja despacio sin balancear el cuerpo.",
+      "anatomia": "La parte delantera del hombro sube el brazo con tensión constante.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "elevacion-frontal-disco",
+      "nombre": "Elevación frontal con disco",
+      "material": "Disco",
+      "musculo": "Hombro",
+      "principal": "Deltoides anterior",
+      "musculoPrincipal": "Deltoides anterior",
+      "secundarios": [
+        "Deltoides lateral",
+        "Pectoral mayor (porción clavicular)"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "elevaciones-frontales-mancuernas",
+        "elevacion-frontal-polea"
+      ],
+      "comoSeHace": "Coge un disco por los lados con los brazos casi estirados delante de los muslos.\nSúbelo al frente hasta la altura de los hombros.\nBaja despacio sin echar el cuerpo hacia atrás.",
+      "anatomia": "La parte delantera de los dos hombros sube el disco a la vez.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "remo-al-menton-mancuernas",
+      "nombre": "Remo al mentón con mancuernas",
+      "material": "Mancuernas",
+      "musculo": "Hombro",
+      "principal": "Deltoides lateral y trapecio",
+      "musculoPrincipal": "Deltoides lateral, trapecio superior",
+      "secundarios": [
+        "Bíceps"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "remo-al-menton-barra-z",
+        "elevaciones-laterales-mancuernas"
+      ],
+      "comoSeHace": "De pie, con las mancuernas delante de los muslos y las palmas hacia ti.\nSube los codos hacia los lados hasta la altura de los hombros.\nBaja despacio con las mancuernas cerca del cuerpo.",
+      "anatomia": "El hombro lateral sube el codo y el trapecio eleva el hombro.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "remo-al-menton-polea",
+      "nombre": "Remo al mentón en polea",
+      "material": "Polea",
+      "musculo": "Hombro",
+      "principal": "Deltoides lateral y trapecio",
+      "musculoPrincipal": "Deltoides lateral, trapecio superior",
+      "secundarios": [
+        "Bíceps"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "remo-al-menton-barra-z",
+        "remo-al-menton-mancuernas"
+      ],
+      "comoSeHace": "De pie frente a la polea baja, coge la barra con las manos al ancho de los hombros.\nSube los codos hacia los lados hasta la altura de los hombros.\nBaja despacio con la barra cerca del cuerpo.",
+      "anatomia": "El hombro lateral sube el codo y el trapecio eleva el hombro.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "rotacion-externa-polea",
+      "nombre": "Rotación externa de hombro en polea",
+      "material": "Polea",
+      "musculo": "Hombro",
+      "principal": "Manguito rotador",
+      "musculoPrincipal": "Infraespinoso, redondo menor",
+      "secundarios": [
+        "Deltoides posterior",
+        "Trapecio medio"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "face-pull-polea",
+        "rotacion-interna-polea"
+      ],
+      "comoSeHace": "De lado a la polea, con el codo pegado al cuerpo y doblado a 90°, coge el asa delante del abdomen.\nGira el antebrazo hacia fuera sin separar el codo.\nVuelve despacio y usa poco peso.",
+      "anatomia": "Los rotadores externos giran el brazo hacia fuera y cuidan el hombro.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "rotacion-interna-polea",
+      "nombre": "Rotación interna de hombro en polea",
+      "material": "Polea",
+      "musculo": "Hombro",
+      "principal": "Manguito rotador",
+      "musculoPrincipal": "Subescapular",
+      "secundarios": [
+        "Pectoral mayor",
+        "Dorsal ancho",
+        "Deltoides anterior"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "rotacion-externa-polea"
+      ],
+      "comoSeHace": "De lado a la polea, con el codo pegado al cuerpo y doblado a 90°, coge el asa por fuera.\nGira el antebrazo hacia el abdomen sin separar el codo.\nVuelve despacio y usa poco peso.",
+      "anatomia": "El subescapular gira el brazo hacia dentro, con ayuda del pecho.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "press-landmine-barra",
+      "nombre": "Press landmine a una mano",
+      "material": "Barra",
+      "musculo": "Hombro",
+      "principal": "Deltoides anterior",
+      "musculoPrincipal": "Deltoides anterior",
+      "secundarios": [
+        "Pectoral mayor (porción clavicular)",
+        "Tríceps"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": true,
+      "variantes": [
+        "press-militar-barra",
+        "press-inclinado-mancuernas"
+      ],
+      "comoSeHace": "Con la barra sujeta al suelo por un extremo, coge el otro extremo a la altura del hombro.\nEmpuja hacia arriba y hacia delante hasta estirar el brazo.\nBaja despacio hasta el hombro sin girar el tronco.",
+      "anatomia": "Hombro y parte alta del pecho empujan en diagonal.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "push-press-barra",
+      "nombre": "Push press con barra",
+      "material": "Barra",
+      "musculo": "Hombro",
+      "principal": "Deltoides y pierna",
+      "musculoPrincipal": "Deltoides anterior",
+      "secundarios": [
+        "Tríceps",
+        "Deltoides lateral",
+        "Cuádriceps"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Avanzado",
+      "unilateral": false,
+      "variantes": [
+        "press-militar-barra"
+      ],
+      "comoSeHace": "De pie, con la barra apoyada en la clavícula, dobla un poco las rodillas.\nEstíralas con fuerza y aprovecha el impulso para empujar la barra arriba.\nBaja la barra a la clavícula amortiguando con las rodillas.",
+      "anatomia": "Las piernas dan el impulso y hombro y tríceps terminan el empuje.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "flexiones-pica-peso-corporal",
+      "nombre": "Flexiones en pica",
+      "material": "Peso corporal",
+      "musculo": "Hombro",
+      "principal": "Deltoides anterior",
+      "musculoPrincipal": "Deltoides anterior",
+      "secundarios": [
+        "Tríceps",
+        "Pectoral mayor (porción clavicular)"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "press-militar-mancuernas",
+        "flexiones-declinadas-peso-corporal"
+      ],
+      "comoSeHace": "Con manos y pies en el suelo, sube la cadera hasta formar una V invertida.\nDobla los codos y baja la cabeza hacia el suelo, por delante de las manos.\nEmpuja hasta estirar los brazos con la cadera alta.",
+      "anatomia": "Hombro y tríceps empujan el cuerpo casi en vertical.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
       "id": "curl-barra",
       "nombre": "Curl con barra",
       "material": "Barra",
@@ -2015,6 +2796,190 @@
       "revisado": false
     },
     {
+      "id": "curl-martillo-inclinado-mancuernas",
+      "nombre": "Curl martillo en banco inclinado",
+      "material": "Mancuernas",
+      "musculo": "Bíceps",
+      "principal": "Braquial y braquiorradial",
+      "musculoPrincipal": "Braquial, braquiorradial",
+      "secundarios": [
+        "Bíceps"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "curl-inclinado-mancuernas",
+        "curl-martillo-mancuernas"
+      ],
+      "comoSeHace": "Siéntate en un banco inclinado con los brazos colgando y las palmas enfrentadas.\nSube las mancuernas sin girar la muñeca ni adelantar los codos.\nBaja despacio hasta estirar los brazos.",
+      "anatomia": "Braquial y braquiorradial doblan el codo con el brazo por detrás del cuerpo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "curl-arana-mancuernas",
+      "nombre": "Curl araña con mancuernas",
+      "material": "Mancuernas",
+      "musculo": "Bíceps",
+      "principal": "Bíceps (cabeza corta)",
+      "musculoPrincipal": "Bíceps braquial (cabeza corta)",
+      "secundarios": [
+        "Braquial"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "curl-arana-barra-z",
+        "curl-concentrado-mancuerna"
+      ],
+      "comoSeHace": "Apoya el pecho en un banco inclinado y deja los brazos colgando en vertical.\nSube las mancuernas sin mover los brazos hacia atrás.\nBaja despacio hasta estirar los codos.",
+      "anatomia": "El bíceps trabaja sin poder balancear, con más tensión arriba.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "curl-zottman-mancuernas",
+      "nombre": "Curl Zottman",
+      "material": "Mancuernas",
+      "musculo": "Bíceps",
+      "principal": "Bíceps y antebrazo",
+      "musculoPrincipal": "Bíceps braquial",
+      "secundarios": [
+        "Braquiorradial",
+        "Antebrazo"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "curl-mancuernas",
+        "curl-inverso-mancuernas"
+      ],
+      "comoSeHace": "Sube las mancuernas con las palmas hacia arriba.\nArriba, gira las muñecas hasta que las palmas miren hacia abajo.\nBaja despacio con las palmas hacia abajo y vuelve a girar al final.",
+      "anatomia": "El bíceps sube el peso y el antebrazo frena la bajada.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "curl-polea-alta",
+      "nombre": "Curl en polea alta a dos manos",
+      "material": "Polea",
+      "musculo": "Bíceps",
+      "principal": "Bíceps (cabeza corta)",
+      "musculoPrincipal": "Bíceps braquial (cabeza corta)",
+      "secundarios": [
+        "Braquial"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "curl-polea",
+        "curl-concentrado-mancuerna"
+      ],
+      "comoSeHace": "Entre dos poleas altas, coge las asas con los brazos abiertos a la altura de los hombros.\nDobla los codos llevando las manos hacia las orejas sin bajar los brazos.\nVuelve despacio hasta casi estirarlos.",
+      "anatomia": "El bíceps dobla el codo con el brazo abierto y en alto.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "curl-inverso-polea",
+      "nombre": "Curl inverso en polea",
+      "material": "Polea",
+      "musculo": "Bíceps",
+      "principal": "Braquiorradial",
+      "musculoPrincipal": "Braquiorradial, braquial",
+      "secundarios": [
+        "Extensores de muñeca",
+        "Bíceps"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "curl-inverso-barra-z",
+        "curl-polea"
+      ],
+      "comoSeHace": "De pie frente a la polea baja, coge la barra con las palmas hacia abajo.\nSube sin mover los codos y con las muñecas rectas.\nBaja despacio hasta estirar los brazos.",
+      "anatomia": "El braquiorradial dobla el codo con la palma hacia abajo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "curl-unilateral-polea",
+      "nombre": "Curl a una mano en polea",
+      "material": "Polea",
+      "musculo": "Bíceps",
+      "principal": "Bíceps",
+      "musculoPrincipal": "Bíceps braquial",
+      "secundarios": [
+        "Braquial"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "curl-polea",
+        "curl-bayesian-polea"
+      ],
+      "comoSeHace": "De pie frente a la polea baja, coge el asa con una mano y el brazo estirado.\nSube la mano hacia el hombro con el codo quieto junto al cuerpo.\nBaja despacio hasta estirar el brazo.",
+      "anatomia": "El bíceps dobla el codo con tensión constante, un brazo cada vez.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "curl-martillo-predicador-mancuerna",
+      "nombre": "Curl martillo en banco predicador",
+      "material": "Mancuernas",
+      "musculo": "Bíceps",
+      "principal": "Braquial y braquiorradial",
+      "musculoPrincipal": "Braquial, braquiorradial",
+      "secundarios": [
+        "Bíceps"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "curl-predicador-mancuerna",
+        "curl-martillo-mancuernas"
+      ],
+      "comoSeHace": "Apoya la parte de atrás del brazo en el banco predicador con el pulgar hacia arriba.\nSube la mancuerna sin girar la muñeca.\nBaja despacio hasta casi estirar el codo.",
+      "anatomia": "Braquial y braquiorradial doblan el codo con el brazo apoyado.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
       "id": "extension-triceps-polea",
       "nombre": "Extensión de tríceps en polea con cuerda",
       "material": "Polea",
@@ -2390,6 +3355,216 @@
       "revisado": false
     },
     {
+      "id": "flexiones-diamante-peso-corporal",
+      "nombre": "Flexiones diamante",
+      "material": "Peso corporal",
+      "musculo": "Tríceps",
+      "principal": "Tríceps",
+      "musculoPrincipal": "Tríceps braquial",
+      "secundarios": [
+        "Pectoral mayor",
+        "Deltoides anterior"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "flexiones-peso-corporal",
+        "press-cerrado-barra"
+      ],
+      "comoSeHace": "Junta las manos bajo el pecho, casi tocándose los índices y los pulgares.\nBaja con los codos cerca del cuerpo hasta acercar el pecho a las manos.\nEmpuja hasta estirar los brazos.",
+      "anatomia": "El tríceps estira el codo y el pecho ayuda.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "patada-triceps-mancuerna",
+      "nombre": "Patada de tríceps con mancuerna",
+      "material": "Mancuernas",
+      "musculo": "Tríceps",
+      "principal": "Tríceps",
+      "musculoPrincipal": "Tríceps braquial",
+      "secundarios": [
+        "Ancóneo"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "patada-triceps-polea",
+        "extension-triceps-unilateral-polea"
+      ],
+      "comoSeHace": "Inclina el tronco con una mano apoyada y pega el brazo que trabaja al costado.\nEstira el codo hacia atrás sin mover el brazo.\nVuelve despacio hasta doblarlo a 90°.",
+      "anatomia": "El tríceps estira el codo con el brazo pegado al cuerpo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "extension-sobre-cabeza-barra-z",
+      "nombre": "Extensión de tríceps sobre la cabeza con barra Z",
+      "material": "Barra Z",
+      "musculo": "Tríceps",
+      "principal": "Tríceps (cabeza larga)",
+      "musculoPrincipal": "Tríceps braquial (cabeza larga)",
+      "secundarios": [
+        "Ancóneo"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "extension-sobre-cabeza-mancuerna",
+        "press-frances-barra-z"
+      ],
+      "comoSeHace": "De pie, con la barra Z por encima de la cabeza y los codos hacia delante.\nBaja la barra por detrás de la cabeza sin abrir los codos.\nEstira los brazos hacia arriba sin mover los hombros.",
+      "anatomia": "La cabeza larga del tríceps trabaja muy estirada.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "extension-sobre-cabeza-unilateral-mancuerna",
+      "nombre": "Extensión sobre la cabeza a una mano con mancuerna",
+      "material": "Mancuernas",
+      "musculo": "Tríceps",
+      "principal": "Tríceps (cabeza larga)",
+      "musculoPrincipal": "Tríceps braquial (cabeza larga)",
+      "secundarios": [
+        "Ancóneo"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "extension-sobre-cabeza-mancuerna",
+        "extension-sobre-cabeza-unilateral-polea"
+      ],
+      "comoSeHace": "Sube la mancuerna con un brazo estirado junto a la cabeza.\nBaja por detrás de la cabeza doblando solo el codo.\nEstira hacia arriba sin abrir el codo.",
+      "anatomia": "La cabeza larga del tríceps trabaja estirada, un brazo cada vez.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "extension-triceps-maquina",
+      "nombre": "Extensión de tríceps en máquina",
+      "material": "Máquina",
+      "musculo": "Tríceps",
+      "principal": "Tríceps",
+      "musculoPrincipal": "Tríceps braquial",
+      "secundarios": [
+        "Ancóneo"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "extension-triceps-polea",
+        "press-frances-barra-z"
+      ],
+      "comoSeHace": "Siéntate, apoya los brazos en la almohadilla y alinea los codos con el eje de la máquina.\nEmpuja los agarres hasta estirar los codos.\nVuelve despacio hasta notar estirado el tríceps.",
+      "anatomia": "El tríceps estira el codo con los brazos apoyados.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "press-cerrado-multipower",
+      "nombre": "Press cerrado en multipower",
+      "material": "Multipower",
+      "musculo": "Tríceps",
+      "principal": "Tríceps",
+      "musculoPrincipal": "Tríceps braquial",
+      "secundarios": [
+        "Pectoral mayor",
+        "Deltoides anterior"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "press-cerrado-barra",
+        "press-banca-multipower"
+      ],
+      "comoSeHace": "Túmbate en el banco y coge la barra con las manos al ancho de los hombros.\nBaja hacia la parte baja del pecho con los codos cerca del cuerpo.\nEmpuja hasta estirar los codos.",
+      "anatomia": "El tríceps estira el codo y el pecho ayuda a empujar.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "extension-triceps-cruzada-polea",
+      "nombre": "Extensión cruzada de tríceps en polea",
+      "material": "Polea",
+      "musculo": "Tríceps",
+      "principal": "Tríceps",
+      "musculoPrincipal": "Tríceps braquial (cabezas lateral y medial)",
+      "secundarios": [
+        "Ancóneo"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "extension-triceps-polea",
+        "patada-triceps-polea"
+      ],
+      "comoSeHace": "Entre dos poleas altas, coge con cada mano el cable del lado contrario, cruzados delante del pecho.\nEstira los codos hacia abajo y hacia fuera.\nVuelve despacio sin mover los brazos.",
+      "anatomia": "El tríceps estira el codo en línea con el cable.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "extension-triceps-supina-polea",
+      "nombre": "Extensión de tríceps con agarre supino en polea",
+      "material": "Polea",
+      "musculo": "Tríceps",
+      "principal": "Tríceps (cabeza medial)",
+      "musculoPrincipal": "Tríceps braquial",
+      "secundarios": [
+        "Ancóneo"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "extension-triceps-barra-polea",
+        "extension-triceps-polea"
+      ],
+      "comoSeHace": "De pie frente a la polea alta, coge la barra con las palmas hacia arriba.\nEstira los codos hacia abajo sin separarlos del cuerpo.\nVuelve despacio hasta pasar los 90°.",
+      "anatomia": "El tríceps estira el codo con la palma hacia arriba.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
       "id": "curl-muneca-barra",
       "nombre": "Curl de muñeca",
       "material": "Barra",
@@ -2463,6 +3638,164 @@
         "mujer"
       ],
       "revisado": false
+    },
+    {
+      "id": "curl-muneca-mancuernas",
+      "nombre": "Curl de muñeca con mancuernas",
+      "material": "Mancuernas",
+      "musculo": "Antebrazo",
+      "principal": "Flexores",
+      "musculoPrincipal": "Flexores de muñeca",
+      "secundarios": [
+        "Flexores de los dedos"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "curl-muneca-barra",
+        "curl-muneca-inverso-mancuernas"
+      ],
+      "comoSeHace": "Sentado, apoya los antebrazos en los muslos con las palmas hacia arriba.\nBaja las mancuernas estirando las muñecas.\nSube doblando solo las muñecas.",
+      "anatomia": "La cara interna del antebrazo dobla la muñeca.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "curl-muneca-inverso-mancuernas",
+      "nombre": "Curl de muñeca inverso con mancuernas",
+      "material": "Mancuernas",
+      "musculo": "Antebrazo",
+      "principal": "Extensores",
+      "musculoPrincipal": "Extensores de muñeca",
+      "secundarios": [
+        "Braquiorradial"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "curl-muneca-inverso-barra",
+        "curl-muneca-mancuernas"
+      ],
+      "comoSeHace": "Sentado, apoya los antebrazos en los muslos con las palmas hacia abajo.\nBaja las mancuernas doblando las muñecas.\nSube el dorso de las manos sin levantar los antebrazos.",
+      "anatomia": "La cara externa del antebrazo levanta la mano.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "curl-muneca-espalda-barra",
+      "nombre": "Curl de muñeca por detrás de la espalda",
+      "material": "Barra",
+      "musculo": "Antebrazo",
+      "principal": "Flexores",
+      "musculoPrincipal": "Flexores de muñeca",
+      "secundarios": [
+        "Flexores de los dedos"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "curl-muneca-barra"
+      ],
+      "comoSeHace": "De pie, coge la barra por detrás del cuerpo con las palmas hacia atrás.\nDeja bajar la barra hacia los dedos.\nCierra las manos y sube doblando las muñecas.",
+      "anatomia": "La cara interna del antebrazo cierra la mano y dobla la muñeca.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "curl-inverso-mancuernas",
+      "nombre": "Curl inverso con mancuernas",
+      "material": "Mancuernas",
+      "musculo": "Antebrazo",
+      "principal": "Braquiorradial",
+      "musculoPrincipal": "Braquiorradial, extensores de muñeca",
+      "secundarios": [
+        "Bíceps",
+        "Braquial"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "curl-inverso-barra-z",
+        "curl-zottman-mancuernas"
+      ],
+      "comoSeHace": "De pie, con las palmas hacia abajo y los codos junto al cuerpo.\nSube las mancuernas con las muñecas rectas.\nBaja despacio hasta estirar los brazos.",
+      "anatomia": "El braquiorradial dobla el codo con la palma hacia abajo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "paseo-maleta-mancuerna",
+      "nombre": "Paseo de la maleta",
+      "material": "Mancuernas",
+      "musculo": "Antebrazo",
+      "principal": "Agarre y core",
+      "musculoPrincipal": "Flexores de los dedos y muñeca",
+      "secundarios": [
+        "Oblicuos",
+        "Cuadrado lumbar",
+        "Trapecio"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "paseo-granjero-mancuernas",
+        "flexion-lateral-mancuerna"
+      ],
+      "comoSeHace": "Coge una mancuerna pesada con una mano, como si fuera una maleta.\nCamina recto sin inclinarte hacia ningún lado.\nCambia de mano y repite la misma distancia.",
+      "anatomia": "La mano sujeta el peso y el costado evita que el cuerpo se incline.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "colgarse-barra-fija",
+      "nombre": "Colgarse de la barra",
+      "material": "Barra fija",
+      "musculo": "Antebrazo",
+      "principal": "Agarre",
+      "musculoPrincipal": "Flexores de los dedos y muñeca",
+      "secundarios": [
+        "Dorsal ancho"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "dominadas-barra-fija",
+        "paseo-granjero-mancuernas"
+      ],
+      "comoSeHace": "Cuélgate de la barra con las manos al ancho de los hombros y los brazos estirados.\nMantén el cuerpo quieto y respira con calma.\nAguanta el tiempo indicado y baja sin soltarte de golpe.",
+      "anatomia": "Los dedos y el antebrazo sostienen todo el peso del cuerpo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
     },
     {
       "id": "sentadilla-barra",
@@ -3114,6 +4447,314 @@
       "revisado": false
     },
     {
+      "id": "peso-muerto-mancuernas",
+      "nombre": "Peso muerto con mancuernas",
+      "material": "Mancuernas",
+      "musculo": "Pierna",
+      "principal": "Glúteo e isquiotibiales",
+      "musculoPrincipal": "Glúteo mayor, isquiotibiales",
+      "secundarios": [
+        "Cuádriceps",
+        "Erectores de la columna"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "peso-muerto-barra",
+        "peso-muerto-rumano-mancuernas"
+      ],
+      "comoSeHace": "De pie con una mancuerna en cada mano, a los lados o delante de los muslos.\nBaja flexionando cadera y rodillas con la espalda recta.\nEmpuja el suelo con los pies hasta quedar de pie.",
+      "anatomia": "Glúteo e isquiotibiales suben el peso y la espalda se mantiene firme.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
+    },
+    {
+      "id": "sentadilla-peso-corporal",
+      "nombre": "Sentadilla sin peso",
+      "material": "Peso corporal",
+      "musculo": "Pierna",
+      "principal": "Cuádriceps y glúteo",
+      "musculoPrincipal": "Cuádriceps, glúteo mayor",
+      "secundarios": [
+        "Aductores"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "sentadilla-goblet-mancuerna",
+        "sentadilla-pared-peso-corporal"
+      ],
+      "comoSeHace": "Pies al ancho de los hombros y brazos al frente para equilibrarte.\nBaja la cadera hasta que los muslos queden paralelos al suelo.\nSube empujando el suelo con todo el pie.",
+      "anatomia": "Cuádriceps y glúteo suben el cuerpo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "sentadilla-mancuernas",
+      "nombre": "Sentadilla con mancuernas",
+      "material": "Mancuernas",
+      "musculo": "Pierna",
+      "principal": "Cuádriceps y glúteo",
+      "musculoPrincipal": "Cuádriceps, glúteo mayor",
+      "secundarios": [
+        "Aductores"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "sentadilla-goblet-mancuerna",
+        "sentadilla-barra"
+      ],
+      "comoSeHace": "De pie, con una mancuerna en cada mano a los lados del cuerpo.\nBaja la cadera hasta que los muslos queden paralelos al suelo.\nSube con la espalda recta y los brazos quietos.",
+      "anatomia": "Cuádriceps y glúteo suben el cuerpo y el peso.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "sentadilla-sumo-kettlebell",
+      "nombre": "Sentadilla sumo con kettlebell",
+      "material": "Kettlebell",
+      "musculo": "Pierna",
+      "principal": "Aductores y glúteo",
+      "musculoPrincipal": "Cuádriceps, glúteo mayor",
+      "secundarios": [
+        "Aductor mayor"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "sentadilla-goblet-mancuerna",
+        "peso-muerto-sumo-barra"
+      ],
+      "comoSeHace": "Separa mucho los pies con las puntas hacia fuera y coge la kettlebell con las dos manos.\nBaja la cadera con el tronco recto y las rodillas hacia fuera.\nSube apretando el glúteo.",
+      "anatomia": "Cuádriceps y glúteo, con más trabajo de la cara interna del muslo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "zancada-lateral-peso-corporal",
+      "nombre": "Zancada lateral",
+      "material": "Peso corporal",
+      "musculo": "Pierna",
+      "principal": "Aductores y cuádriceps",
+      "musculoPrincipal": "Cuádriceps, glúteo mayor",
+      "secundarios": [
+        "Aductores"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "zancadas-mancuernas",
+        "sentadilla-sumo-kettlebell"
+      ],
+      "comoSeHace": "De pie, da un paso largo hacia un lado.\nDobla esa rodilla y baja la cadera con la otra pierna estirada.\nEmpuja con el pie para volver al centro.",
+      "anatomia": "Cuádriceps y glúteo de la pierna que baja, y aductores de la que se estira.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "peso-muerto-rumano-unilateral-mancuerna",
+      "nombre": "Peso muerto rumano a una pierna",
+      "material": "Mancuernas",
+      "musculo": "Pierna",
+      "principal": "Isquiotibiales",
+      "musculoPrincipal": "Isquiotibiales, glúteo mayor",
+      "secundarios": [
+        "Erectores de la columna",
+        "Glúteo medio"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": true,
+      "variantes": [
+        "peso-muerto-rumano-mancuernas"
+      ],
+      "comoSeHace": "De pie sobre una pierna, con la rodilla un poco doblada y la mancuerna en una mano.\nInclina el tronco mientras la otra pierna sube estirada hacia atrás.\nVuelve arriba apretando el glúteo sin girar la cadera.",
+      "anatomia": "Isquiotibiales y glúteo de una pierna, con el glúteo medio dando equilibrio.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "buenos-dias-barra",
+      "nombre": "Buenos días con barra",
+      "material": "Barra",
+      "musculo": "Pierna",
+      "principal": "Isquiotibiales",
+      "musculoPrincipal": "Isquiotibiales, glúteo mayor",
+      "secundarios": [
+        "Erectores de la columna"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "peso-muerto-rumano-barra",
+        "hiperextensiones-banco"
+      ],
+      "comoSeHace": "Con la barra en la parte alta de la espalda, dobla un poco las rodillas.\nInclina el tronco llevando la cadera atrás con la espalda recta.\nVuelve arriba empujando la cadera hacia delante.",
+      "anatomia": "Isquiotibiales y glúteo levantan el tronco y la espalda se mantiene firme.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "sentadilla-pared-peso-corporal",
+      "nombre": "Sentadilla isométrica en la pared",
+      "material": "Peso corporal",
+      "musculo": "Pierna",
+      "principal": "Cuádriceps",
+      "musculoPrincipal": "Cuádriceps",
+      "secundarios": [
+        "Glúteo mayor"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "sentadilla-peso-corporal"
+      ],
+      "comoSeHace": "Apoya la espalda en la pared y baja hasta doblar las rodillas a 90°.\nMantén los pies planos y la espalda pegada a la pared.\nAguanta el tiempo indicado sin apoyar las manos en los muslos.",
+      "anatomia": "El cuádriceps sostiene el cuerpo sin moverse.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "sentadilla-bulgara-barra",
+      "nombre": "Sentadilla búlgara con barra",
+      "material": "Barra",
+      "musculo": "Pierna",
+      "principal": "Cuádriceps y glúteo",
+      "musculoPrincipal": "Cuádriceps, glúteo mayor",
+      "secundarios": [
+        "Aductores"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Avanzado",
+      "unilateral": true,
+      "variantes": [
+        "sentadilla-bulgara-mancuernas",
+        "zancada-estatica-barra"
+      ],
+      "comoSeHace": "Con la barra en la espalda, apoya el empeine de un pie en el banco de atrás.\nBaja hasta que el muslo de delante quede casi paralelo al suelo.\nSube empujando con el pie de delante.",
+      "anatomia": "Cuádriceps y glúteo de la pierna de delante.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "prensa-unilateral-maquina",
+      "nombre": "Prensa a una pierna",
+      "material": "Máquina",
+      "musculo": "Pierna",
+      "principal": "Cuádriceps y glúteo",
+      "musculoPrincipal": "Cuádriceps, glúteo mayor",
+      "secundarios": [
+        "Aductores"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "prensa-maquina",
+        "sentadilla-bulgara-mancuernas"
+      ],
+      "comoSeHace": "Apoya un pie en el centro de la plataforma y deja el otro en el suelo.\nBaja hasta doblar la rodilla a unos 90°.\nEmpuja sin bloquear la rodilla.",
+      "anatomia": "Cuádriceps y glúteo empujan, una pierna cada vez.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "extension-cuadriceps-unilateral-maquina",
+      "nombre": "Extensión de cuádriceps a una pierna",
+      "material": "Máquina",
+      "musculo": "Pierna",
+      "principal": "Cuádriceps",
+      "musculoPrincipal": "Cuádriceps",
+      "secundarios": [],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "extension-cuadriceps-maquina"
+      ],
+      "comoSeHace": "Siéntate con la rodilla alineada con el eje y el rodillo sobre un tobillo.\nEstira la rodilla hasta arriba y aguanta un instante.\nBaja despacio y cambia de pierna al acabar.",
+      "anatomia": "El cuádriceps estira la rodilla, una pierna cada vez.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "aduccion-cadera-polea",
+      "nombre": "Aducción de cadera en polea",
+      "material": "Polea",
+      "musculo": "Pierna",
+      "principal": "Aductores",
+      "musculoPrincipal": "Aductor mayor",
+      "secundarios": [
+        "Aductores"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "aduccion-cadera-maquina",
+        "abduccion-cadera-polea"
+      ],
+      "comoSeHace": "De lado a la polea baja, con la tobillera en la pierna más cercana y esa pierna abierta.\nLlévala hacia dentro hasta cruzarla por delante de la otra.\nVuelve despacio sin inclinar el tronco.",
+      "anatomia": "La cara interna del muslo cierra la pierna.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
       "id": "hip-thrust-barra",
       "nombre": "Hip thrust con barra",
       "material": "Barra",
@@ -3263,6 +4904,239 @@
       "revisado": false
     },
     {
+      "id": "swing-kettlebell",
+      "nombre": "Swing con kettlebell",
+      "material": "Kettlebell",
+      "musculo": "Glúteo",
+      "principal": "Glúteo e isquiotibiales",
+      "musculoPrincipal": "Glúteo mayor, isquiotibiales",
+      "secundarios": [
+        "Erectores de la columna",
+        "Core"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "peso-muerto-rumano-mancuernas",
+        "pull-through-polea"
+      ],
+      "comoSeHace": "Con la espalda recta, lleva la kettlebell entre las piernas echando la cadera atrás.\nEmpuja la cadera hacia delante con fuerza para que la kettlebell suba hasta el pecho.\nDéjala bajar y vuelve a llevar la cadera atrás.",
+      "anatomia": "Glúteo e isquiotibiales dan el impulso; los brazos solo guían.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "pull-through-polea",
+      "nombre": "Pull through en polea",
+      "material": "Polea",
+      "musculo": "Glúteo",
+      "principal": "Glúteo",
+      "musculoPrincipal": "Glúteo mayor",
+      "secundarios": [
+        "Isquiotibiales",
+        "Erectores de la columna"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "hip-thrust-barra",
+        "peso-muerto-rumano-mancuernas"
+      ],
+      "comoSeHace": "De espaldas a la polea baja, coge la cuerda entre las piernas.\nLleva la cadera atrás inclinando el tronco con la espalda recta.\nEmpuja la cadera hacia delante hasta quedar de pie.",
+      "anatomia": "El glúteo estira la cadera con tensión constante.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "puente-gluteo-unilateral-peso-corporal",
+      "nombre": "Puente de glúteo a una pierna",
+      "material": "Peso corporal",
+      "musculo": "Glúteo",
+      "principal": "Glúteo",
+      "musculoPrincipal": "Glúteo mayor",
+      "secundarios": [
+        "Isquiotibiales"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": true,
+      "variantes": [
+        "puente-gluteo-peso-corporal",
+        "hip-thrust-barra"
+      ],
+      "comoSeHace": "Túmbate boca arriba con un pie apoyado y la otra pierna estirada.\nSube la cadera hasta alinear tronco y muslo.\nBaja despacio sin dejar caer un lado.",
+      "anatomia": "El glúteo de la pierna apoyada sube la cadera.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "puente-gluteo-barra",
+      "nombre": "Puente de glúteo con barra",
+      "material": "Barra",
+      "musculo": "Glúteo",
+      "principal": "Glúteo",
+      "musculoPrincipal": "Glúteo mayor",
+      "secundarios": [
+        "Isquiotibiales"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "hip-thrust-barra",
+        "puente-gluteo-peso-corporal"
+      ],
+      "comoSeHace": "Túmbate en el suelo con la barra acolchada sobre la cadera y las rodillas dobladas.\nSube la cadera apretando el glúteo hasta alinear tronco y muslos.\nBaja despacio hasta casi tocar el suelo.",
+      "anatomia": "El glúteo sube la cadera con menos recorrido que el hip thrust.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "patada-gluteo-suelo-peso-corporal",
+      "nombre": "Patada de glúteo en cuadrupedia",
+      "material": "Peso corporal",
+      "musculo": "Glúteo",
+      "principal": "Glúteo",
+      "musculoPrincipal": "Glúteo mayor",
+      "secundarios": [
+        "Isquiotibiales"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "patada-gluteo-polea",
+        "patada-gluteo-maquina"
+      ],
+      "comoSeHace": "Apoya manos y rodillas en el suelo con la espalda recta.\nSube una pierna con la rodilla doblada hasta que el muslo quede en línea con el tronco.\nBaja despacio sin arquear la espalda.",
+      "anatomia": "El glúteo lleva el muslo hacia atrás.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "abduccion-cadera-cuadrupedia-peso-corporal",
+      "nombre": "Abducción de cadera en cuadrupedia",
+      "material": "Peso corporal",
+      "musculo": "Glúteo",
+      "principal": "Glúteo medio",
+      "musculoPrincipal": "Glúteo medio, glúteo menor",
+      "secundarios": [
+        "Glúteo mayor"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "abduccion-cadera-maquina",
+        "abduccion-cadera-polea"
+      ],
+      "comoSeHace": "Apoya manos y rodillas en el suelo.\nAbre una pierna hacia el lado con la rodilla doblada.\nBaja despacio sin girar el tronco.",
+      "anatomia": "El glúteo medio separa la pierna del cuerpo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "abduccion-cadera-polea",
+      "nombre": "Abducción de cadera en polea",
+      "material": "Polea",
+      "musculo": "Glúteo",
+      "principal": "Glúteo medio",
+      "musculoPrincipal": "Glúteo medio, glúteo menor",
+      "secundarios": [
+        "Glúteo mayor"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "abduccion-cadera-maquina",
+        "patada-gluteo-polea"
+      ],
+      "comoSeHace": "De lado a la polea baja, con la tobillera en la pierna más lejana y una mano en la torre.\nSepara la pierna hacia fuera con la rodilla casi recta.\nVuelve despacio sin inclinar el tronco.",
+      "anatomia": "El glúteo medio separa la pierna del cuerpo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "abduccion-cadera-tumbado-peso-corporal",
+      "nombre": "Elevación lateral de pierna tumbado",
+      "material": "Peso corporal",
+      "musculo": "Glúteo",
+      "principal": "Glúteo medio",
+      "musculoPrincipal": "Glúteo medio, glúteo menor",
+      "secundarios": [],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "abduccion-cadera-polea",
+        "almeja-peso-corporal"
+      ],
+      "comoSeHace": "Túmbate de lado con las piernas estiradas una encima de la otra.\nSube la pierna de arriba sin girar la cadera.\nBaja despacio sin apoyarla del todo.",
+      "anatomia": "El glúteo medio sube la pierna.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "almeja-peso-corporal",
+      "nombre": "Almeja",
+      "material": "Peso corporal",
+      "musculo": "Glúteo",
+      "principal": "Glúteo medio",
+      "musculoPrincipal": "Glúteo medio, glúteo menor",
+      "secundarios": [
+        "Glúteo mayor"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "abduccion-cadera-tumbado-peso-corporal"
+      ],
+      "comoSeHace": "Túmbate de lado con las rodillas dobladas y los pies juntos.\nAbre la rodilla de arriba sin separar los pies ni girar la cadera.\nCierra despacio.",
+      "anatomia": "El glúteo medio y los rotadores abren la rodilla.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
       "id": "elevacion-talones-de-pie-maquina",
       "nombre": "Elevación de talones de pie",
       "material": "Máquina",
@@ -3359,6 +5233,83 @@
         "mujer"
       ],
       "revisado": false
+    },
+    {
+      "id": "elevacion-talones-mancuernas",
+      "nombre": "Elevación de talones de pie con mancuernas",
+      "material": "Mancuernas",
+      "musculo": "Gemelo",
+      "principal": "Gemelos",
+      "musculoPrincipal": "Gastrocnemio (gemelos)",
+      "secundarios": [
+        "Sóleo"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "elevacion-talones-de-pie-maquina",
+        "elevacion-talones-peso-corporal"
+      ],
+      "comoSeHace": "Pon la punta de los pies en un escalón con una mancuerna en cada mano.\nSube los talones todo lo que puedas.\nBaja despacio hasta notar el gemelo estirado.",
+      "anatomia": "El gemelo levanta el talón, con ayuda del sóleo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "elevacion-talones-peso-corporal",
+      "nombre": "Elevación de talones sin peso",
+      "material": "Peso corporal",
+      "musculo": "Gemelo",
+      "principal": "Gemelos",
+      "musculoPrincipal": "Gastrocnemio (gemelos)",
+      "secundarios": [
+        "Sóleo"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "elevacion-talones-mancuernas",
+        "elevacion-talones-de-pie-maquina"
+      ],
+      "comoSeHace": "De pie, con los pies al ancho de la cadera.\nSube los talones hasta quedarte de puntillas.\nAguanta un segundo arriba y baja despacio.",
+      "anatomia": "El gemelo levanta el talón, con ayuda del sóleo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "elevacion-talones-unilateral-mancuerna",
+      "nombre": "Elevación de talón a una pierna",
+      "material": "Mancuernas",
+      "musculo": "Gemelo",
+      "principal": "Gemelos",
+      "musculoPrincipal": "Gastrocnemio (gemelos)",
+      "secundarios": [
+        "Sóleo"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": true,
+      "variantes": [
+        "elevacion-talones-mancuernas"
+      ],
+      "comoSeHace": "Apoya la punta de un pie en un escalón con la mancuerna en la mano de ese lado.\nSube el talón todo lo que puedas.\nBaja despacio hasta notar el gemelo estirado.",
+      "anatomia": "El gemelo levanta el talón, una pierna cada vez.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
     },
     {
       "id": "crunch-polea",
@@ -3638,6 +5589,437 @@
         "mujer"
       ],
       "revisado": false
+    },
+    {
+      "id": "crunch-inverso-peso-corporal",
+      "nombre": "Crunch inverso",
+      "material": "Peso corporal",
+      "musculo": "Abdomen",
+      "principal": "Abdomen inferior",
+      "musculoPrincipal": "Recto abdominal",
+      "secundarios": [
+        "Oblicuos",
+        "Flexores de cadera"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "elevacion-piernas-tumbado-peso-corporal",
+        "crunch-peso-corporal"
+      ],
+      "comoSeHace": "Túmbate boca arriba con las rodillas dobladas en el aire.\nDespega la cadera del suelo llevando las rodillas hacia el pecho.\nBaja despacio sin dejar caer las piernas.",
+      "anatomia": "El recto abdominal enrolla la cadera hacia el pecho.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "crunch-bicicleta-peso-corporal",
+      "nombre": "Crunch bicicleta",
+      "material": "Peso corporal",
+      "musculo": "Abdomen",
+      "principal": "Oblicuos",
+      "musculoPrincipal": "Oblicuos, recto abdominal",
+      "secundarios": [
+        "Flexores de cadera"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "crunch-peso-corporal",
+        "giros-rusos-disco"
+      ],
+      "comoSeHace": "Túmbate con las manos junto a la cabeza y las piernas en el aire.\nLleva un codo hacia la rodilla contraria mientras estiras la otra pierna.\nCambia de lado sin tirar del cuello.",
+      "anatomia": "Los oblicuos giran el tronco y el recto abdominal lo mantiene arriba.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "elevacion-piernas-tumbado-peso-corporal",
+      "nombre": "Elevación de piernas tumbado",
+      "material": "Peso corporal",
+      "musculo": "Abdomen",
+      "principal": "Abdomen inferior",
+      "musculoPrincipal": "Recto abdominal",
+      "secundarios": [
+        "Flexores de cadera",
+        "Oblicuos"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "elevacion-piernas-barra-fija",
+        "crunch-inverso-peso-corporal"
+      ],
+      "comoSeHace": "Túmbate boca arriba con las piernas estiradas y la espalda baja pegada al suelo.\nSube las piernas casi rectas hasta la vertical.\nBaja despacio sin tocar el suelo.",
+      "anatomia": "El abdomen sujeta la pelvis mientras los flexores suben las piernas.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "abdominales-completos-peso-corporal",
+      "nombre": "Abdominales completos",
+      "material": "Peso corporal",
+      "musculo": "Abdomen",
+      "principal": "Recto abdominal",
+      "musculoPrincipal": "Recto abdominal",
+      "secundarios": [
+        "Flexores de cadera",
+        "Oblicuos"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "crunch-peso-corporal",
+        "navaja-peso-corporal"
+      ],
+      "comoSeHace": "Túmbate con las rodillas dobladas y los pies en el suelo.\nSube el tronco hasta quedar casi sentado.\nBaja despacio apoyando la espalda poco a poco.",
+      "anatomia": "El recto abdominal enrolla el tronco y los flexores de cadera lo terminan de subir.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "bicho-muerto-peso-corporal",
+      "nombre": "Bicho muerto",
+      "material": "Peso corporal",
+      "musculo": "Abdomen",
+      "principal": "Core (estabilidad)",
+      "musculoPrincipal": "Transverso abdominal, recto abdominal",
+      "secundarios": [
+        "Oblicuos",
+        "Flexores de cadera"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "bird-dog-peso-corporal",
+        "plancha-peso-corporal"
+      ],
+      "comoSeHace": "Túmbate boca arriba con los brazos hacia el techo y las rodillas a 90°.\nBaja a la vez un brazo y la pierna contraria sin despegar la espalda baja.\nVuelve al centro y cambia de lado.",
+      "anatomia": "El abdomen evita que la espalda se arquee al mover brazos y piernas.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "hollow-hold-peso-corporal",
+      "nombre": "Hollow hold",
+      "material": "Peso corporal",
+      "musculo": "Abdomen",
+      "principal": "Core (estabilidad)",
+      "musculoPrincipal": "Recto abdominal, transverso abdominal",
+      "secundarios": [
+        "Flexores de cadera",
+        "Oblicuos"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "plancha-peso-corporal",
+        "navaja-peso-corporal"
+      ],
+      "comoSeHace": "Túmbate boca arriba y pega la espalda baja al suelo.\nSube un poco hombros y piernas con los brazos estirados junto a las orejas.\nAguanta el tiempo indicado sin arquear la espalda.",
+      "anatomia": "El abdomen mantiene el cuerpo en forma de barca sin moverse.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "navaja-peso-corporal",
+      "nombre": "Navaja",
+      "material": "Peso corporal",
+      "musculo": "Abdomen",
+      "principal": "Recto abdominal",
+      "musculoPrincipal": "Recto abdominal",
+      "secundarios": [
+        "Flexores de cadera",
+        "Oblicuos"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "abdominales-completos-peso-corporal",
+        "elevacion-piernas-tumbado-peso-corporal"
+      ],
+      "comoSeHace": "Túmbate boca arriba con brazos y piernas estirados.\nSube a la vez tronco y piernas hasta acercar las manos a los pies.\nBaja despacio sin dejarte caer.",
+      "anatomia": "El abdomen y los flexores de cadera doblan el cuerpo por la mitad.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "bird-dog-peso-corporal",
+      "nombre": "Bird dog",
+      "material": "Peso corporal",
+      "musculo": "Abdomen",
+      "principal": "Core (estabilidad)",
+      "musculoPrincipal": "Erectores de la columna, glúteo mayor",
+      "secundarios": [
+        "Deltoides posterior",
+        "Recto abdominal",
+        "Oblicuos"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "bicho-muerto-peso-corporal",
+        "superman-peso-corporal"
+      ],
+      "comoSeHace": "Apoya manos y rodillas en el suelo con la espalda recta.\nEstira a la vez un brazo al frente y la pierna contraria atrás.\nAguanta un segundo, vuelve y cambia de lado.",
+      "anatomia": "Espalda baja y glúteo mantienen el cuerpo recto y el abdomen evita el giro.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "toques-talon-peso-corporal",
+      "nombre": "Toques de talón",
+      "material": "Peso corporal",
+      "musculo": "Abdomen",
+      "principal": "Oblicuos",
+      "musculoPrincipal": "Oblicuos",
+      "secundarios": [
+        "Recto abdominal"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "crunch-bicicleta-peso-corporal",
+        "crunch-peso-corporal"
+      ],
+      "comoSeHace": "Túmbate con las rodillas dobladas y despega un poco los hombros.\nInclínate hacia un lado hasta tocar el talón con la mano.\nCambia de lado sin apoyar los hombros.",
+      "anatomia": "Los oblicuos doblan el tronco hacia los lados.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "escaladores-peso-corporal",
+      "nombre": "Escaladores",
+      "material": "Peso corporal",
+      "musculo": "Abdomen",
+      "principal": "Core",
+      "musculoPrincipal": "Recto abdominal, oblicuos",
+      "secundarios": [
+        "Flexores de cadera",
+        "Cuádriceps",
+        "Deltoides anterior"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "plancha-peso-corporal"
+      ],
+      "comoSeHace": "Ponte en posición de flexión con los brazos estirados.\nLleva una rodilla hacia el pecho y cambia de pierna con ritmo.\nMantén la cadera baja y el abdomen firme.",
+      "anatomia": "El abdomen sujeta el tronco mientras las piernas se alternan.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "flexion-lateral-mancuerna",
+      "nombre": "Flexión lateral con mancuerna",
+      "material": "Mancuernas",
+      "musculo": "Abdomen",
+      "principal": "Oblicuos",
+      "musculoPrincipal": "Oblicuos",
+      "secundarios": [
+        "Cuadrado lumbar",
+        "Recto abdominal"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "plancha-lateral-peso-corporal",
+        "paseo-maleta-mancuerna"
+      ],
+      "comoSeHace": "De pie, con una mancuerna en una mano y la otra en la cintura.\nInclina el tronco hacia el lado de la mancuerna.\nVuelve a la vertical con el costado contrario.",
+      "anatomia": "Los oblicuos del lado contrario enderezan el tronco.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "elevacion-rodillas-barra-fija",
+      "nombre": "Elevación de rodillas colgado de la barra",
+      "material": "Barra fija",
+      "musculo": "Abdomen",
+      "principal": "Abdomen inferior",
+      "musculoPrincipal": "Recto abdominal",
+      "secundarios": [
+        "Oblicuos",
+        "Flexores de cadera"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "elevacion-piernas-barra-fija",
+        "elevacion-rodillas-maquina"
+      ],
+      "comoSeHace": "Cuélgate de la barra con los brazos estirados.\nSube las rodillas hacia el pecho enrollando la cadera.\nBaja despacio sin balancearte.",
+      "anatomia": "El recto abdominal enrolla la cadera y los flexores suben las piernas.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
+    },
+    {
+      "id": "pies-a-la-barra",
+      "nombre": "Pies a la barra",
+      "material": "Barra fija",
+      "musculo": "Abdomen",
+      "principal": "Recto abdominal",
+      "musculoPrincipal": "Recto abdominal",
+      "secundarios": [
+        "Flexores de cadera",
+        "Oblicuos",
+        "Antebrazo"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Avanzado",
+      "unilateral": false,
+      "variantes": [
+        "elevacion-piernas-barra-fija",
+        "elevacion-rodillas-barra-fija"
+      ],
+      "comoSeHace": "Cuélgate de la barra con los brazos estirados.\nSube las piernas casi rectas hasta tocar la barra con los pies.\nBaja con control sin balancearte.",
+      "anatomia": "El abdomen enrolla todo el tronco y los flexores de cadera suben las piernas.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "crunch-declinado-banco",
+      "nombre": "Crunch en banco declinado",
+      "material": "Peso corporal o disco",
+      "musculo": "Abdomen",
+      "principal": "Recto abdominal",
+      "musculoPrincipal": "Recto abdominal",
+      "secundarios": [
+        "Oblicuos",
+        "Flexores de cadera"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "crunch-peso-corporal",
+        "abdominales-completos-peso-corporal"
+      ],
+      "comoSeHace": "Engancha los pies en el banco declinado y túmbate con las manos junto al pecho.\nSube enrollando la espalda, sin tirar del cuello.\nBaja despacio hasta apoyar casi toda la espalda.",
+      "anatomia": "El recto abdominal enrolla el tronco con más recorrido que en el suelo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "lenador-bajo-polea",
+      "nombre": "Leñador de abajo arriba en polea",
+      "material": "Polea",
+      "musculo": "Abdomen",
+      "principal": "Oblicuos",
+      "musculoPrincipal": "Oblicuos",
+      "secundarios": [
+        "Recto abdominal",
+        "Deltoides anterior"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "lenador-polea",
+        "pallof-polea"
+      ],
+      "comoSeHace": "De lado a la polea baja, coge el asa con las dos manos junto a la cadera.\nSube en diagonal girando el tronco hasta el hombro contrario.\nVuelve despacio controlando el giro.",
+      "anatomia": "Los oblicuos giran el tronco en diagonal.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "rotacion-tronco-polea",
+      "nombre": "Rotación de tronco en polea",
+      "material": "Polea",
+      "musculo": "Abdomen",
+      "principal": "Oblicuos",
+      "musculoPrincipal": "Oblicuos",
+      "secundarios": [
+        "Recto abdominal",
+        "Transverso abdominal"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "lenador-polea",
+        "pallof-polea"
+      ],
+      "comoSeHace": "De lado a la polea a la altura del pecho, coge el asa con los brazos casi estirados.\nGira el tronco hacia el lado contrario con los brazos quietos.\nVuelve despacio hasta el inicio.",
+      "anatomia": "Los oblicuos giran el tronco.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
     }
   ],
   "retirados": [

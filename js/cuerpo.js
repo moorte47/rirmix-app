@@ -36,7 +36,7 @@ const SILUETA = `<circle cx="0" cy="17" r="12.5"/><rect x="-5" y="28" width="10"
 
 // Qué zonas trabaja cada texto de músculo (principal, enfoque o secundario).
 const PALABRAS = [
-  [/pectoral|pecho/, 'pecho'], [/deltoides|hombro|supraespinoso|infraespinoso|redondo menor/, 'hombro'],
+  [/pectoral|pecho/, 'pecho'], [/deltoides|hombro|supraespinoso|infraespinoso|redondo menor|subescapular|manguito/, 'hombro'],
   [/trapecio|romboides|elevador|zona media/, 'trapecio'], [/dorsal|redondo mayor/, 'dorsal'],
   [/lumbar|erector|cadena posterior/, 'lumbar'], [/b[ií]ceps|(?<!tr[ií]ceps )braquial(?!rr)/, 'biceps'],
   [/tr[ií]ceps|anc[oó]neo/, 'triceps'], [/antebrazo|braquiorradial|mu[ñn]eca|agarre/, 'antebrazo'],

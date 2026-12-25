@@ -4,7 +4,7 @@
 
 import { svgCuerpo, svgCalor, zonasRutina, zonasEjercicio, gruposRutina } from './cuerpo.js';
 import { crearAnalisis, fuerzaReal, diasEntre } from './analisis.js';
-import { leerCSV, emparejar, parecidos, GUIAS } from './importar.js';
+import { leerCSV, emparejar, parecidos, ANTES_ERA, GUIAS } from './importar.js';
 import { crearRemix } from './remix.js';
 import { Idiomorph } from './vendor/idiomorph.esm.js';
 import { crearMemoria, ventanaUnica } from './memoria.js';
@@ -732,7 +732,8 @@ function vistaGuiaImportar() {
 }
 function vistaImportar() {
   const { entrenos, mapa, unidad } = importe, nombres = Object.keys(mapa), listos = nombres.filter((n) => mapa[n]).length;
-  const opciones = [...catalogo.ejercicios].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  // Un ejercicio que aún espera su vídeo solo sale aquí si el archivo lo trae.
+  const opciones = [...catalogo.ejercicios, ...catalogo.enEspera.filter((e) => Object.values(importe.inicial).includes(e.id))].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   const opcion = (e, n) => `<option value="${e.id}" ${mapa[n] === e.id ? 'selected' : ''}>${esc(e.nombre)}</option>`;
   const fila = (n) => `<label class="campo">${esc(n)}<select data-importa="${esc(n)}"><option value="">No traer</option>${importe.cerca[n]?.length ? `<optgroup label="Se parecen">${importe.cerca[n].map((id) => opcion(ejercicio(id), n)).join('')}</optgroup><optgroup label="Todos">` : ''}${opciones.filter((e) => !importe.cerca[n]?.includes(e.id)).map((e) => opcion(e, n)).join('')}${importe.cerca[n]?.length ? '</optgroup>' : ''}</select></label>`;
   const dudas = importe.orden.filter((n) => !importe.inicial[n]), claros = importe.orden.filter((n) => importe.inicial[n]);
@@ -755,7 +756,7 @@ async function importar() {
     if (previos && !previos.some((h) => h.importado)) continue; // apuntado en RIRMix: no se toca
     const ejercicios = [];
     for (const e of w.ejercicios) {
-      const id = importe.mapa[e.nombre]; if (!id || previos?.some((h) => h.ejercicios.some((x) => x.id === id))) continue;
+      const id = importe.mapa[e.nombre]; if (!id || previos?.some((h) => h.ejercicios.some((x) => x.id === id || x.id === ANTES_ERA[id]))) continue;
       const tiempo = modoReg(id) === 'tiempo';
       const ss = e.series.map((x) => ({ peso: Math.round(x.peso * f * 100) / 100, reps: tiempo ? x.segundos || 0 : x.reps, rir: x.rir })).filter((x) => x.reps > 0);
       if (!ss.length) continue;
@@ -2712,7 +2713,7 @@ function vistaPerfil() {
     ${tarjetaCopia()}
     <h2>Ajustes</h2>
     <div class="tarjeta"><h3>Animaciones sin conexión</h3><p class="tenue" id="anim-guardadas" style="margin-bottom:0">${textoAnimGuardadas()}</p>
-      <button class="ancho" id="boton-anim" style="margin-top:12px" data-accion="guardar-anim" ${guardandoAnim || animGuardadas >= animDelCatalogo().length ? 'hidden' : ''}>Guardar todas (unos 20 MB)</button></div>
+      <button class="ancho" id="boton-anim" style="margin-top:12px" data-accion="guardar-anim" ${guardandoAnim || animGuardadas >= animDelCatalogo().length ? 'hidden' : ''}>Guardar todas (unos ${Math.ceil(animDelCatalogo().length * 0.14 / 5) * 5} MB)</button></div>
     <label class="tarjeta interruptor"><span>Sonido al acabar el descanso</span>
       <input type="checkbox" id="con-sonido" ${estado.sinSonido ? '' : 'checked'}></label>
     <label class="tarjeta interruptor"><span>Responder el RIR con palabras<br><small class="tenue">«Ninguna», «Una o dos», «Muchas»</small></span>
@@ -3392,7 +3393,7 @@ document.addEventListener('change', async (ev) => {
       const [texto, alias] = await Promise.all([ev.target.files[0].text(), fetch('datos/alias.json').then((x) => x.json())]);
       const leido = leerCSV(texto), cuenta = {};
       for (const w of leido.entrenos) for (const e of w.ejercicios) cuenta[e.nombre] = (cuenta[e.nombre] || 0) + 1;
-      const orden = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a]), mapa = Object.fromEntries(orden.map((n) => [n, emparejar(n, catalogo.ejercicios, alias) || '']));
+      const orden = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a]), mapa = Object.fromEntries(orden.map((n) => [n, emparejar(n, [...catalogo.ejercicios, ...catalogo.enEspera], alias) || '']));
       const cerca = Object.fromEntries(orden.filter((n) => !mapa[n]).map((n) => [n, parecidos(n, catalogo.ejercicios, alias)]));
       importe = { ...leido, orden, mapa, cerca, inicial: { ...mapa } }; abrirCapa(vistaImportar());
     } catch { alert('No reconozco ese archivo. Tiene que ser el CSV con tus entrenos que exporta la otra app, sin abrirlo ni cambiarlo antes.'); }
