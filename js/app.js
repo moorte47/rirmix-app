@@ -597,6 +597,7 @@ function leerCopia(texto) {
   const historial = e.historial.filter((h) => /^\d{4}-\d{2}-\d{2}$/.test(h?.fecha) && Array.isArray(h.ejercicios)).map((h) => ({
     fecha: h.fecha, nombre: String(h.nombre || 'Entreno').slice(0, 60), duracionMin: cero(h.duracionMin), duracionSeg: cero(h.duracionSeg),
     ...(h.valoracion ? { valoracion: String(h.valoracion) } : {}), ...(Array.isArray(h.combina) ? { combina: h.combina.map(String) } : {}),
+    ...(Array.isArray(h.cal) ? { cal: h.cal.filter((x) => /^[\w-]{1,80}$/.test(x?.id)).map((x) => ({ id: x.id, peso: cero(x.peso), reps: cero(x.reps) })) } : {}),
     ejercicios: h.ejercicios.filter((x) => /^[\w-]{1,80}$/.test(x?.id) && Array.isArray(x.series)).map((x) => ({ id: x.id,
       series: x.series.map((s) => ({ peso: cero(s.peso), reps: cero(s.reps), rir: vacio(s.rir) ? null : cero(s.rir), ...(Number(s.t) ? { t: Number(s.t) } : {}), ...(s.aprox ? { aprox: true } : {}) })) })),
   }));
@@ -1280,10 +1281,10 @@ function vistaEntreno() {
     <button class="ancho peligro" style="margin-top:10px" data-accion="descartar-entreno">Descartar entreno</button>
     <div id="zona-descanso"></div><div style="height:80px"></div>`;
 }
-// Arriba del entreno: duración (corre sola), volumen (kg × reps de las series hechas) y series hechas.
+// Arriba del entreno: duración (corre sola), volumen (kg × reps de todas las series hechas, también las de calentamiento) y series hechas.
 function resumenEntreno() {
   const hechas = entreno.ejercicios.flatMap((e) => e.series.filter((x) => x.hecha && !x.calentamiento));
-  const volumen = entreno.ejercicios.reduce((n, e) => n + volEjercicio({ id: e.id, series: e.series.filter((x) => x.hecha && !x.calentamiento) }), 0);
+  const volumen = entreno.ejercicios.reduce((n, e) => n + volEjercicio({ id: e.id, series: e.series.filter((x) => x.hecha) }), 0);
   const seg = Math.max(0, Math.floor((Date.now() - entreno.inicio) / 1000));
   const h = Math.floor(seg / 3600), m = Math.floor((seg % 3600) / 60), ss = String(seg % 60).padStart(2, '0');
   const dur = h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
@@ -1506,12 +1507,16 @@ function tarjetaProgresoInvisible(h) {
     </div>`).join('')}</div>`;
 }
 
-const volumenDe = (h) => h.ejercicios.reduce((n, e) => n + volEjercicio(e), 0);
+const volumenTrabajo = (h) => h.ejercicios.reduce((n, e) => n + volEjercicio(e), 0);
+// El calentamiento se guarda aparte (h.cal) y solo suma en el volumen: no toca récords, series ni recuperación.
+// Los entrenos sin h.cal son de antes de guardarlo.
+const volumenDe = (h) => volumenTrabajo(h) + (h.cal || []).reduce((n, x) => n + volSerie(x.id, x), 0);
 function tarjetaHuellaFin() {
   const { h, anterior } = finEntreno;
   const series = h.ejercicios.flatMap((e) => e.series), conRIR = series.filter((x) => !vacio(x.rir));
   const rirMedio = conRIR.length ? conRIR.reduce((n, x) => n + num(x.rir), 0) / conRIR.length : null;
-  const va = anterior ? volumenDe(anterior) : 0, vh = volumenDe(h);
+  // Si el anterior no tiene guardado el calentamiento, se comparan solo las series de trabajo de los dos.
+  const medir = anterior?.cal ? volumenDe : volumenTrabajo, va = anterior ? medir(anterior) : 0, vh = medir(h);
   const cambio = va ? Math.round(((vh - va) / va) * 100) : null;
   const val = h.valoracion;
   return `<div class="tarjeta huella-fin">
@@ -1612,7 +1617,7 @@ function huellaRIR(series, grande = false) {
 // Todas las veces que se ha hecho el ejercicio, de la más antigua a la más reciente.
 function vecesEjercicio(id) {
   return estado.historial.flatMap((h) => h.ejercicios.filter((x) => x.id === id && x.series.length)
-    .map((x) => ({ fecha: h.fecha, rutina: h.nombre, series: x.series.map((s) => ({ peso: num(s.peso), reps: num(s.reps), rir: s.rir, ...(s.aprox ? { aprox: true } : {}) })) })));
+    .map((x) => ({ fecha: h.fecha, rutina: h.nombre, cal: (h.cal || []).filter((c) => c.id === id), series: x.series.map((s) => ({ peso: num(s.peso), reps: num(s.reps), rir: s.rir, ...(s.aprox ? { aprox: true } : {}) })) })));
 }
 // Lo que el plan deja ver (gratis: últimos N días). Se guarda todo igualmente.
 function filtrarPorPlan(veces) {
@@ -1787,7 +1792,7 @@ function pestanaHistorial(id) {
   if (!visibles.length && !ocultas) return '<div class="vacio">Todavía no has hecho este ejercicio.</div>';
   return `${calendarioMes(visibles)}${avisoPlan(ocultas, limite, 'entrenos')}
     ${[...visibles].reverse().map((v) => {
-      const volumen = volEjercicio({ id, series: v.series }), modo = modoReg(id);
+      const volumen = volEjercicio({ id, series: [...v.series, ...v.cal] }), modo = modoReg(id);
       return `<div class="tarjeta"><h3 class="capitalizar">${esc(fechaLarga(v.fecha))}</h3>
         <p class="tenue">${esc(v.rutina)} · ${plural(v.series.length, 'serie', 'series')}${volumen ? ` · ${kg(volumen)} kg en total` : ''}</p>
         <table class="series historial"><tr><th>Serie</th><th>${COLUMNA_PESO[modo]}</th><th>${modo === 'tiempo' ? 'Seg' : 'Reps'}</th><th>RIR</th>${modo === 'peso' ? '<th>1RM est.</th>' : ''}</tr>
@@ -2895,7 +2900,7 @@ document.addEventListener('click', (ev) => {
           <span class="tipo-serie${tipo === 'calentamiento' ? ' c' : ''}">${insignia}</span><span class="crece"><b>${titulo}</b><small>${texto}</small></span>${sel ? '<span class="marca">✓</span>' : ''}</button>`;
       abrirHoja(`<p class="rueda-titulo">${s.calentamiento ? 'Calentamiento' : `Serie ${n}`} · ${esc(ejercicio(e.id)?.nombre || '')}</p>
         <div class="menu-hoja">
-          ${op('calentamiento', 'C', 'Calentamiento', 'No cuenta en tus estadísticas', s.calentamiento)}
+          ${op('calentamiento', 'C', 'Calentamiento', 'Solo suma en el volumen', s.calentamiento)}
           ${op('efectiva', s.calentamiento ? '1' : n, 'Efectiva', `Cuenta si la acabas a RIR ${config.seriesEfectivasRIRMax} o menos`, !s.calentamiento)}
           <button class="op-serie borrar" data-accion="eliminar-serie" data-i="${d.i}" data-j="${j}"><span class="tipo-serie">${ico('cerrar')}</span><span class="crece"><b>Eliminar serie</b></span></button>
         </div>`);
@@ -3096,12 +3101,13 @@ document.addEventListener('click', (ev) => {
         .map((e) => ({ id: e.id, series: e.series.filter((s) => s.hecha && !s.calentamiento).map(({ peso, reps, rir, t, aprox }) => ({ peso: num(peso), reps: num(reps), rir: rir === '' || rir == null ? null : num(rir), ...(t ? { t } : {}), ...(aprox ? { aprox: true } : {}) })) }))
         .filter((e) => e.series.length);
       if (!ejercicios.length) { alert('Marca al menos una serie como hecha (✓).'); return; }
+      const cal = entreno.ejercicios.flatMap((e) => e.series.filter((s) => s.hecha && s.calentamiento).map((s) => ({ id: e.id, peso: num(s.peso), reps: num(s.reps) })));
       // Si te olvidaste de terminarlo (más de hora y media desde tu última serie), cuenta hasta esa serie y no hasta ahora.
       const ultimaSerie = Math.max(0, ...ejercicios.flatMap((e) => e.series.map((s) => s.t || 0)));
       const fin = ultimaSerie && Date.now() - ultimaSerie > 90 * 6e4 ? ultimaSerie : Date.now();
       const seg = Math.max(0, Math.round((fin - entreno.inicio) / 1000));
       const records = recordsDelEntreno(ejercicios);
-      const h = { fecha: iso(entreno.inicio), nombre: entreno.nombre, duracionMin: Math.round(seg / 60), duracionSeg: seg, ejercicios, ...(entreno.combina ? { combina: entreno.combina } : {}) };
+      const h = { fecha: iso(entreno.inicio), nombre: entreno.nombre, duracionMin: Math.round(seg / 60), duracionSeg: seg, ejercicios, cal, ...(entreno.combina ? { combina: entreno.combina } : {}) };
       const anterior = [...estado.historial].reverse().find((x) => x.nombre === h.nombre);
       estado.historial.push(h);
       const copia = { entreno: structuredClone(entreno), huboRecord: estado.huboRecord, logros: { ...estado.logros } };
@@ -3131,7 +3137,7 @@ document.addEventListener('click', (ev) => {
     'volver-historial': () => { const { desdeLista, y } = detalle; detalle = null; if (desdeLista) { abrirCapa(vistaHistorial()); $('#capa').scrollTop = y; } else cerrarCapa(); },
     'editar-entreno': () => { detalle.ed = structuredClone(estado.historial[detalle.i]); abrirCapa(vistaDetalle()); },
     'cancelar-edicion': () => { delete detalle.ed; abrirCapa(vistaDetalle()); },
-    'det-quitar': () => { leerEdicion(); const e = detalle.ed.ejercicios[Number(d.k)]; e.series.splice(Number(d.j), 1); if (!e.series.length) detalle.ed.ejercicios.splice(Number(d.k), 1);
+    'det-quitar': () => { leerEdicion(); const e = detalle.ed.ejercicios[Number(d.k)]; e.series.splice(Number(d.j), 1); if (!e.series.length) { detalle.ed.ejercicios.splice(Number(d.k), 1); if (detalle.ed.cal) detalle.ed.cal = detalle.ed.cal.filter((x) => x.id !== e.id); }
       const y = $('#capa').scrollTop; abrirCapa(vistaDetalle()); $('#capa').scrollTop = y; },
     'guardar-edicion': () => {
       leerEdicion(); const h = detalle.ed;
