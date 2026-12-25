@@ -844,10 +844,10 @@ let alElegir = null;
 let filtro = { texto: '', musculo: '', material: '' };
 let catalogoActual = null; // { titulo, ids, paso }
 // directo: tocar un ejercicio lo elige sin pasar por su ficha (por ejemplo, en Estadísticas).
-function abrirCatalogo(titulo, ids, callback, paso = null, directo = false) {
+function abrirCatalogo(titulo, ids, callback, paso = null, directo = false, ver = false) {
   alElegir = callback;
   filtro = { texto: '', musculo: '', material: '' };
-  catalogoActual = { titulo, ids, paso, directo };
+  catalogoActual = { titulo, ids, paso, directo, ver };
   abrirCapa(vistaCatalogo(titulo, ids));
 }
 const musculos = (e) => `<span class="chip coral">${esc(e.principal)}</span>${(e.secundarios || []).map((s) => `<span class="chip linea">${esc(s)}</span>`).join('')}`;
@@ -858,7 +858,7 @@ const tarjetaEjercicio = (e) => `<div class="tarjeta ejercicio" data-accion="${c
   <div class="crece"><h3>${esc(e.nombre)}</h3><p class="tenue" style="margin:0 0 4px">${esc(e.material)}</p>${musculos(e)}</div><span class="flecha">›</span></div></div>`;
 function vistaCatalogo(titulo, ids) {
   const genero = estado.perfil?.genero === 'Mujer' ? 'mujer' : 'hombre';
-  let lista = catalogo.ejercicios.filter((e) => (ids ? ids.includes(e.id) : e.genero.includes(genero)));
+  let lista = catalogo.ejercicios.filter((e) => (ids ? ids.includes(e.id) : catalogoActual?.ver || e.genero.includes(genero)));
   const grupos = catalogo.grupos || [...new Set(lista.map((e) => e.musculo))];
   const materiales = [...new Set(lista.map((e) => e.material))].sort((a, b) => a.localeCompare(b, 'es'));
   const palabras = normal(filtro.texto).split(/\s+/).filter(Boolean); // «press banca» encuentra «Press de banca»
@@ -878,6 +878,11 @@ function vistaCatalogo(titulo, ids) {
     ${resultados || '<div class="vacio">No hay ejercicios con esos filtros.</div>'}</div>`;
 }
 let volverDelCatalogo = null;
+// Desde el Perfil: todo el catálogo solo para mirar, sin botón de elegir.
+function abrirTodosLosEjercicios() {
+  volverDelCatalogo = null;
+  abrirCatalogo('Ejercicios', null, null, null, false, true);
+}
 let ultimoScrollCatalogo = 0;
 
 // ---------- RIRMix: mi plan (rutinas guiadas) ----------
@@ -2618,6 +2623,8 @@ function vistaPerfil() {
     </div>
 
     ${tarjetaMapa()}
+    <div class="tarjeta con-titulo tocable" data-accion="ver-ejercicios" role="button"><h3 class="titulo-rojo">Ejercicios <span class="ir">Ver todos ›</span></h3>
+      <p class="tenue" style="margin:0">Los ${catalogo.ejercicios.length} ejercicios de la app, con su animación, cómo se hacen y tu historial.</p></div>
     ${tarjetaMes()}
     ${tarjetaPrecision()}
     ${tarjetaLogros()}
@@ -2811,9 +2818,10 @@ document.addEventListener('click', (ev) => {
     elegir: () => { ultimoScrollCatalogo = $('#capa').scrollTop; const cb = alElegir; alElegir = null; catalogoActual = null; cb(d.id); },
     ficha: () => {
       const cat = catalogoActual; cat.scroll = $('#capa').scrollTop;
-      abrirEjercicio(d.id, { elegir: true, paso: cat.paso,
+      abrirEjercicio(d.id, { elegir: !cat.ver, paso: cat.paso,
         volver: () => { catalogoActual = cat; abrirCapa(vistaCatalogo(cat.titulo, cat.ids)); $('#capa').scrollTop = cat.scroll || 0; } });
     },
+    'ver-ejercicios': abrirTodosLosEjercicios,
     'info-ej': () => { cerrarHoja(); abrirEjercicio(d.id, { pestana: 'instrucciones', volver: entreno && !$('#capa').hidden ? refrescarEntreno : null }); },
     'ver-anim': () => abrirVisor(d.id),
     'menu-entreno': () => {
