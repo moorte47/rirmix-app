@@ -63,184 +63,156 @@ export function crearAnalisis({ ejercicio, zonasEjercicio, modoReg = () => 'peso
     const f = fuerzaIgualEsfuerzo(historial, id);
     return f.length ? f.at(-1).suave : null;
   }
-  // Cambio de la fuerza real entre la primera y la última sesión desde `dias` atrás.
-  function cambioFuerza(historial, id, dias = 56) {
-    const desde = fecha(Date.now() - dias * DIA);
-    const f = fuerzaIgualEsfuerzo(historial, id).filter((x) => x.fecha >= desde);
-    if (f.length < 3) return null;
-    return { pct: (f.at(-1).suave / f[0].suave - 1) * 100, sesiones: f.length, desde: f[0].fecha };
-  }
 
-  // 2. Progreso invisible: mismo peso, pero más reps de sobra o más reps con el mismo RIR.
-  function progresoInvisible(historial, h) {
-    const antes = historial.filter((x) => x !== h);
-    const res = [];
+  // 2. Hoy frente a la última vez: solo describe, no dice que seas más fuerte. Con el mismo peso, hace falta una
+  // media de 2 repeticiones más (hechas + en reserva): menos que eso cabe en el error normal al decir el RIR.
+  function hoyFrenteAnterior(historial, h) {
+    const antes = historial.slice(0, Math.max(0, historial.indexOf(h))), res = [];
+    const hecha = (s) => num(s.reps) > 0 && !s.calentamiento && !vacio(s.rir);
+    const capacidad = (xs) => media(xs.map((s) => num(s.reps) + num(s.rir)));
     for (const e of h.ejercicios) {
-      const hecha = (s) => num(s.reps) > 0 && !s.calentamiento && (num(s.peso) > 0 || modoReg(e.id) !== 'peso');
-      const previas = sesionesTodas(antes, e.id, hecha).slice(-4).reverse();
-      let mejor = null;
-      for (const s of e.series.filter(hecha)) {
-        if (vacio(s.rir)) continue;
-        for (const p of previas) for (const a of p.series) {
-          if (num(a.peso) !== num(s.peso) || vacio(a.rir)) continue;
-          const masRIR = num(a.reps) === num(s.reps) && num(s.rir) - num(a.rir) >= 1;
-          const masReps = num(a.rir) === num(s.rir) && num(s.reps) - num(a.reps) >= 1;
-          if (!masRIR && !masReps) continue;
-          const ganancia = modoReg(e.id) === 'peso' ? (fuerzaReal(s) / fuerzaReal(a) - 1) * 100 : 0;
-          if (!mejor || ganancia > mejor.ganancia) mejor = { id: e.id, peso: num(s.peso), ahora: s, antes: a, fecha: p.fecha, ganancia, tipo: masRIR ? 'rir' : 'reps' };
-        }
+      const modo = modoReg(e.id), previa = sesionesTodas(antes, e.id, hecha).at(-1), series = e.series.filter(hecha);
+      if (!previa || !series.length || modo === 'tiempo') continue;
+      const tope = (xs) => (modo === 'asistido' ? Math.min : Math.max)(...xs.map((s) => num(s.peso)));
+      const pa = tope(previa.series), ph = tope(series), con = (xs, p) => xs.filter((s) => num(s.peso) === p);
+      if (pa === ph) {
+        const a = con(previa.series, pa), b = con(series, ph), dif = capacidad(b) - capacidad(a);
+        if (dif >= 2) res.push({ id: e.id, tipo: 'reps', dif, antes: a[0], ahora: b[0], fecha: previa.fecha });
+      } else if (modo === 'asistido' ? ph < pa : ph > pa) {
+        const a = con(previa.series, pa)[0], b = con(series, ph)[0];
+        if (num(b.reps) >= num(a.reps) && num(b.rir) >= num(a.rir)) res.push({ id: e.id, tipo: 'peso', dif: Math.abs(ph - pa), antes: a, ahora: b, fecha: previa.fecha });
       }
-      // Solo cuenta si el peso máximo no ha subido: si no, ya se ve en la gráfica normal.
-      if (mejor) res.push(mejor);
-    }
-    return res.sort((a, b) => b.ganancia - a.ganancia);
-  }
-
-  // 3. Curva de fatiga: cuánto rinde un ejercicio según su posición en la sesión, frente a su media.
-  function curvaFatiga(historial) {
-    const porPos = {};
-    const ids = new Set(historial.flatMap((h) => h.ejercicios.map((e) => e.id)));
-    for (const id of ids) {
-      const f = fuerzaIgualEsfuerzo(historial, id);
-      if (f.length < 3) continue;
-      const m = media(f.map((x) => x.valor));
-      for (const x of f) { const p = Math.min(8, x.pos); (porPos[p] ||= []).push(x.valor / m); }
-    }
-    const puntos = Object.entries(porPos).map(([p, xs]) => ({ pos: Number(p), pct: (media(xs) - 1) * 100, n: xs.length }))
-      .filter((x) => x.n >= 2).sort((a, b) => a.pos - b.pos);
-    if (puntos.length < 3) return null;
-    const caida = puntos.find((x) => x.pos >= 3 && x.pct <= -5);
-    return { puntos, caida };
-  }
-
-  // 4. Series efectivas por zona (principal) y activación indirecta (secundario) está en app.js (seriesZonas).
-
-  // 5. Mapa de intensidad: % de series en cada zona de RIR, semana a semana.
-  function mapaIntensidad(historial, semanas = 12) {
-    const fin = lunesDe(hoy()), res = [];
-    for (let k = semanas - 1; k >= 0; k--) {
-      const l = fecha(new Date(`${fin}T12:00`).getTime() - k * 7 * DIA), hasta = fecha(new Date(`${l}T12:00`).getTime() + 6 * DIA);
-      const series = historial.filter((h) => h.fecha >= l && h.fecha <= hasta).flatMap((h) => h.ejercicios.flatMap((e) => e.series)).filter((s) => !vacio(s.rir));
-      const z = { z0: 0, z12: 0, z3: 0, z4: 0 };
-      for (const s of series) { const r = num(s.rir); z[r <= 0 ? 'z0' : r <= 2 ? 'z12' : r <= 3 ? 'z3' : 'z4'] += 1; }
-      res.push({ lunes: l, total: series.length, ...z, rirMedio: series.length ? media(series.map((s) => num(s.rir))) : null });
     }
     return res;
   }
 
-  // 6. Fiabilidad de tu RIR sin pruebas al fallo: lo que la app esperaba que te quedara frente a lo que dijiste.
-  function fiabilidadRIR(historial, pruebas = []) {
-    const difs = [];
-    const ids = new Set(historial.flatMap((h) => h.ejercicios.map((e) => e.id)));
-    for (const id of ids) {
-      const ses = sesionesEj(historial, id);
-      for (let i = 3; i < ses.length; i++) {
-        const ref = media(ses.slice(i - 3, i).map(fuerzaDia)) * FACTOR_10_RIR2;
-        // Solo la primera serie efectiva de cada día: las siguientes llevan fatiga encima.
-        const s = ses[i].series.find((x) => !vacio(x.rir) && !x.aprox);
-        if (!s) continue;
-        const esperado = 30 * (ref / num(s.peso) - 1) - num(s.reps);
-        if (esperado < -2 || esperado > 8) continue; // fuera de rango: otro tipo de serie
-        difs.push(esperado - num(s.rir));
-      }
-    }
-    for (const p of pruebas) difs.push(p.real - p.dicho);
-    if (difs.length < 5) return null;
-    const error = media(difs.map(Math.abs)), sesgo = media(difs);
-    return { puntos: Math.max(0, Math.min(100, Math.round(100 - error * 25))), error, sesgo, n: difs.length };
+  // ---------- Análisis del plan REMIX ----------
+  // Hasta el 22-12-2026 la app podía rellenar el RIR sola: esos días no valen para sacar conclusiones.
+  // Los entrenos traídos de otra app sí, porque su RIR lo apuntaste tú.
+  const RIR_FIABLE_DESDE = '2026-12-23';
+  const fiables = (historial) => historial.filter((h) => h.importado || h.fecha >= RIR_FIABLE_DESDE);
+  // t de Student para un intervalo del 90 % (dos colas) según los grados de libertad.
+  const T90 = [6.31, 2.92, 2.35, 2.13, 2.02, 1.94, 1.9, 1.86, 1.83, 1.81];
+  const t90 = (gl) => (gl < 1 ? Infinity : T90[gl - 1] ?? 1.75);
+  // Media de la fuerza real de todas las series del día, en logaritmo (así los cambios son porcentajes).
+  const lnDia = (ses) => media(ses.series.map((s) => Math.log(fuerzaReal(s))));
+  const enTramo = (xs, desde, hasta) => xs.filter((x) => x.fecha >= desde && x.fecha <= hasta);
+  const masDias = (f, n) => fecha(new Date(`${f}T12:00`).getTime() + n * DIA);
+
+  // 3. Veredicto: tendencia de las últimas 8 semanas (recta de mínimos cuadrados). Solo dice que sube o baja si la
+  // pendiente supera su margen de error con un 90 % de confianza.
+  const SESIONES_VEREDICTO = 6, DIAS_VEREDICTO = 56;
+  function veredicto(historial, id, hasta = hoy()) {
+    const ses = enTramo(sesionesEj(fiables(historial), id), masDias(hasta, 1 - DIAS_VEREDICTO), hasta), n = ses.length;
+    const pts = ses.map((s) => ({ fecha: s.fecha, x: diasEntre(ses[0].fecha, s.fecha) / 7, y: lnDia(s) }));
+    const semanas = n ? pts.at(-1).x : 0, base = { id, n, semanas, puntos: pts.map((p) => ({ ...p, valor: Math.exp(p.y) })) };
+    if (n < SESIONES_VEREDICTO || semanas < 3) return { ...base, estado: 'faltan', faltan: Math.max(0, SESIONES_VEREDICTO - n) };
+    const mx = media(pts.map((p) => p.x)), my = media(pts.map((p) => p.y));
+    const sxx = pts.reduce((a, p) => a + (p.x - mx) ** 2, 0), b = pts.reduce((a, p) => a + (p.x - mx) * (p.y - my), 0) / sxx, a = my - b * mx;
+    const s = Math.sqrt(pts.reduce((r, p) => r + (p.y - a - b * p.x) ** 2, 0) / (n - 2)), margen = t90(n - 2) * (s / Math.sqrt(sxx));
+    const estado = Math.abs(b) <= margen || Math.abs(b) < 1e-6 ? 'igual' : b > 0 ? 'sube' : 'baja';
+    return { ...base, estado, pct: (Math.exp(b * semanas) - 1) * 100, margen: (Math.exp(margen * semanas) - 1) * 100,
+      recta: [Math.exp(a), Math.exp(a + b * semanas)], banda: 1.64 * s };
+  }
+  function veredictos(historial, hasta = hoy()) {
+    const ids = new Set(enTramo(historial, masDias(hasta, -30), hasta).flatMap((h) => h.ejercicios.map((e) => e.id)));
+    const orden = { baja: 0, igual: 1, sube: 2, faltan: 3 };
+    return [...ids].filter((id) => ejercicio(id) && modoReg(id) === 'peso').map((id) => veredicto(historial, id, hasta))
+      .sort((a, b) => orden[a.estado] - orden[b.estado] || b.n - a.n);
   }
 
-  // 7. Estancamientos con diagnóstico.
-  function estancamientos(historial, seriesSemanaZona = () => 0) {
-    const res = [];
-    const ids = new Set(historial.flatMap((h) => h.ejercicios.map((e) => e.id)));
-    for (const id of ids) {
-      const ses = sesionesEj(historial, id);
-      if (ses.length < 4 || diasEntre(ses.at(-1).fecha, hoy()) > 30) continue;
-      const f = ses.map(fuerzaDia);
-      // Última sesión en la que batiste tu mejor fuerza real (con un margen del 1 %).
-      let iMax = 0;
-      f.forEach((v, i) => { if (v > f[iMax] * 1.01) iMax = i; });
-      const desde = ses[iMax].fecha, semanas = diasEntre(desde, ses.at(-1).fecha) / 7, despues = ses.length - 1 - iMax;
-      if (semanas < 3 || despues < 3) continue;
-      const ult = ses.slice(-3);
-      const rirs = ult.flatMap((s) => s.series.filter((x) => !vacio(x.rir)).map((x) => num(x.rir))), rirMedio = rirs.length ? media(rirs) : null;
-      const pos = media(ult.map((s) => s.pos));
-      const ej = ejercicio(id);
-      const zona = ej ? [...zonasEjercicio(ej).principales][0] : null;
-      const vol = zona ? seriesSemanaZona(zona) : 0;
-      const frec = ses.filter((s) => diasEntre(s.fecha, hoy()) <= 28).length;
-      let causa, accion;
-      if (rirMedio != null && rirMedio >= 3) { causa = `Te guardas muchas reps (RIR medio ${rirMedio.toFixed(1).replace('.', ',')}).`; accion = 'Acércate más al fallo: RIR 1-2 en las series efectivas.'; }
-      else if (pos >= 5) { causa = `Lo sueles hacer el ${Math.round(pos)}.º y llegas cansado.`; accion = 'Muévelo al principio de la rutina.'; }
-      else if (vol > 20) { causa = `Tu ${zona} recibe ${Math.round(vol)} series efectivas por semana: mucha fatiga.`; accion = 'Quita 1 o 2 series de ese músculo una o dos semanas.'; }
-      else if (frec < 3) { causa = 'Lo haces poco: menos de una vez por semana.'; accion = 'Hazlo al menos una vez por semana.'; }
-      else if (rirMedio != null && rirMedio < 1) { causa = 'Vas casi siempre al fallo y no te recuperas.'; accion = 'Deja 1-2 reps en reserva una semana.'; }
-      else { causa = 'Llevas tiempo con el mismo estímulo.'; accion = 'Cambia el rango de reps (por ejemplo, de 8-10 a 12-15) o usa una variante.'; }
-      res.push({ id, semanas: Math.floor(semanas), sesiones: despues, causa, accion, serie: f.slice(-8) });
-    }
-    return res.sort((a, b) => b.semanas - a.semanas);
+  // 4. De dónde viene la mejora: primer tercio de las sesiones contra el último. El peso es exacto; el resto se
+  // reparte entre repeticiones y RIR según lo que cambió cada uno. Las tres partes suman el total.
+  function origenMejora(historial, id, hasta = hoy()) {
+    const ses = enTramo(sesionesEj(fiables(historial), id), masDias(hasta, 1 - DIAS_VEREDICTO), hasta);
+    if (ses.length < SESIONES_VEREDICTO) return null;
+    const k = Math.floor(ses.length / 3);
+    const partes = (xs) => { const m = (f) => media(xs.map((s) => media(s.series.map(f))));
+      return { peso: m((s) => Math.log(num(s.peso))), reps: m((s) => num(s.reps)), rir: m(rirDe), c: m((s) => Math.log(30 + num(s.reps) + rirDe(s))) }; };
+    const a = partes(ses.slice(0, k)), b = partes(ses.slice(-k)), dr = b.reps - a.reps, dq = b.rir - a.rir, resto = b.c - a.c;
+    const porRep = Math.abs(dr + dq) > 0.2 ? resto / (dr + dq) : 1 / Math.exp((a.c + b.c) / 2);
+    const peso = (b.peso - a.peso) * 100, reps = dr * porRep * 100, rir = dq * porRep * 100, total = peso + reps + rir;
+    // Si casi toda la mejora es RIR apuntado, está por confirmar.
+    return { peso, reps, rir, total, antes: a, ahora: b, fragil: total >= 2 && rir / total >= 0.6 };
   }
 
-  // 8. Retorno por ejercicio: subida de fuerza real por cada serie efectiva, en 8 semanas.
-  function retornoPorEjercicio(historial, dias = 56) {
-    const desde = fecha(Date.now() - dias * DIA), porGrupo = {};
-    const ids = new Set(historial.flatMap((h) => h.ejercicios.map((e) => e.id)));
-    for (const id of ids) {
-      const c = cambioFuerza(historial, id, dias), ej = ejercicio(id);
-      if (!c || !ej) continue;
-      const series = historial.filter((h) => h.fecha >= desde).flatMap((h) => h.ejercicios.filter((e) => e.id === id).flatMap((e) => e.series)).filter(efectiva).length;
-      if (!series) continue;
-      (porGrupo[ej.musculo] ||= []).push({ id, pct: c.pct, series, porSerie: c.pct / series });
-    }
-    return Object.entries(porGrupo).map(([grupo, xs]) => ({ grupo, ejercicios: xs.sort((a, b) => b.porSerie - a.porSerie) }))
-      .filter((g) => g.ejercicios.length).sort((a, b) => b.ejercicios.length - a.ejercicios.length);
+  // Diferencia entre dos grupos de sesiones, con su margen de error. Se supone al menos un 2 % de variación entre días.
+  function comparar(a, b) {
+    if (a.length < 2 || b.length < 2) return null;
+    const ya = a.map(lnDia), yb = b.map(lnDia), ma = media(ya), mb = media(yb), gl = a.length + b.length - 2;
+    const sd = Math.max(0.02, Math.sqrt((ya.reduce((n, y) => n + (y - ma) ** 2, 0) + yb.reduce((n, y) => n + (y - mb) ** 2, 0)) / gl));
+    return { d: mb - ma, se: sd * Math.sqrt(1 / a.length + 1 / b.length), gl };
   }
+  const direccion = (d, margen) => (d > margen ? 'sube' : d < -margen ? 'baja' : 'igual');
 
-  // 9. Equilibrio del cuerpo (series efectivas como músculo principal, últimas 4 semanas).
-  const PAREJAS = [
-    { nombre: 'Empuje y tirón', a: ['pecho', 'hombro', 'triceps'], b: ['dorsal', 'trapecio', 'biceps'], ta: 'Empuje', tb: 'Tirón' },
-    { nombre: 'Cuádriceps e isquios', a: ['cuadriceps'], b: ['isquios', 'gluteo'], ta: 'Cuádriceps', tb: 'Isquios y glúteo' },
-    { nombre: 'Delante y detrás', a: ['pecho', 'abdomen', 'cuadriceps'], b: ['dorsal', 'lumbar', 'gluteo', 'isquios'], ta: 'Delante', tb: 'Detrás' },
-  ];
-  function equilibrio(zonas) {
-    return PAREJAS.map((p) => {
-      const a = p.a.reduce((n, k) => n + (zonas[k]?.directas || 0), 0), b = p.b.reduce((n, k) => n + (zonas[k]?.directas || 0), 0);
-      return { ...p, va: a, vb: b, ratio: a && b ? a / b : null };
-    }).filter((p) => p.va + p.vb > 0);
-  }
-
-  // 10. Descanso ideal por músculo: rendimiento según los días que pasaron desde la última vez.
-  function descansoIdeal(historial) {
+  // 5. Coste del progreso: por músculo, fuerza y series efectivas por semana de las últimas 4 semanas frente a las 4 anteriores.
+  function costeProgreso(historial, zonasDe, hasta = hoy()) {
+    const corte = masDias(hasta, -28), ini = masDias(hasta, -56), H = fiables(historial);
+    const za = zonasDe(H.filter((h) => h.fecha > ini && h.fecha <= corte)), zb = zonasDe(H.filter((h) => h.fecha > corte && h.fecha <= hasta));
     const porZona = {};
-    const ultimaVezZona = {};
-    const medias = {};
-    for (const h of historial) {
-      const vistas = new Set();
-      for (const [pos, e] of h.ejercicios.entries()) {
-        const ej = ejercicio(e.id); if (!ej) continue;
-        for (const z of zonasEjercicio(ej).principales) {
-          if (vistas.has(z)) continue; // solo el primer ejercicio de cada músculo en la sesión
-          vistas.add(z);
-          const series = e.series.filter(valida);
-          if (!series.length || pos > 3 || modoReg(e.id) !== 'peso') continue;
-          medias[e.id] ||= media(fuerzaIgualEsfuerzo(historial, e.id).map((x) => x.valor));
-          const ratio = Math.max(...series.map(fuerzaReal)) / medias[e.id];
-          if (ultimaVezZona[z]) {
-            const d = Math.min(4, diasEntre(ultimaVezZona[z], h.fecha));
-            if (d >= 1) ((porZona[z] ||= {})[d] ||= []).push(ratio);
-          }
-        }
-      }
-      for (const e of h.ejercicios) { const ej = ejercicio(e.id); if (ej) for (const z of zonasEjercicio(ej).principales) ultimaVezZona[z] = h.fecha; }
+    for (const id of new Set(H.flatMap((h) => h.ejercicios.map((e) => e.id)))) {
+      const ej = ejercicio(id); if (!ej) continue;
+      const ses = sesionesEj(H, id), c = comparar(ses.filter((s) => s.fecha > ini && s.fecha <= corte), ses.filter((s) => s.fecha > corte && s.fecha <= hasta));
+      if (c) for (const z of zonasEjercicio(ej).principales) (porZona[z] ||= []).push(c);
     }
-    return Object.entries(porZona).map(([zona, dias]) => {
-      const puntos = Object.entries(dias).map(([d, xs]) => ({ dias: Number(d), pct: (media(xs) - 1) * 100, n: xs.length })).sort((a, b) => a.dias - b.dias);
-      const validos = puntos.filter((x) => x.n >= 2);
-      if (validos.length < 2) return null;
-      const mejor = validos.reduce((m, x) => (x.pct > m.pct ? x : m));
-      return { zona, puntos, mejor };
+    return Object.entries(porZona).map(([zona, cs]) => {
+      const d = media(cs.map((c) => c.d)), se = Math.sqrt(cs.reduce((n, c) => n + c.se ** 2, 0)) / cs.length, gl = cs.reduce((n, c) => n + c.gl, 0);
+      const a = (za[zona]?.directas || 0) / 4, b = (zb[zona]?.directas || 0) / 4;
+      return { zona, fuerza: direccion(d, t90(gl) * se), pct: (Math.exp(d) - 1) * 100, antes: a, ahora: b, mas: b >= a + 2 && b >= a * 1.2, menos: a >= b + 2 && a >= b * 1.2 };
+    }).sort((x, y) => y.ahora - x.ahora);
+  }
+
+  // 6. Caída entre series: capacidad (reps + RIR) que se pierde de la primera a la última serie con el mismo peso,
+  // frente a tus otros días con las mismas series y un descanso parecido.
+  function caidaSeries(historial, id) {
+    const dias = sesionesEj(fiables(historial), id).map((s) => {
+      const xs = s.series.filter((x) => num(x.peso) === num(s.series[0].peso) && !vacio(x.rir) && !x.aprox);
+      if (xs.length < 3 || xs.length !== s.series.length) return null;
+      const cap = xs.map((x) => num(x.reps) + num(x.rir)), des = xs.slice(1).map((x, k) => (x.t && xs[k].t ? (x.t - xs[k].t) / 1000 : 0)).filter((x) => x > 20 && x < 900);
+      return { fecha: s.fecha, cap, caida: cap[0] - cap.at(-1), n: xs.length, descanso: des.length ? media(des) : null };
     }).filter(Boolean);
+    const ult = dias.at(-1);
+    if (!ult) return null;
+    const prev = dias.slice(0, -1).filter((x) => x.n === ult.n && (x.descanso == null || ult.descanso == null || Math.abs(x.descanso - ult.descanso) <= 45));
+    if (prev.length < 3) return null;
+    const normal = media(prev.map((x) => x.caida)), dif = ult.caida - normal;
+    return { id, ...ult, normal, estado: dif >= 2 ? 'mas' : dif <= -2 ? 'menos' : 'normal', dias: prev.length };
+  }
+
+  // 7. Prueba de 4 semanas: las 4 semanas de antes contra la segunda mitad de la prueba.
+  function resultadoPrueba(historial, p) {
+    const ses = sesionesEj(fiables(historial), p.ej), antes = ses.filter((s) => s.fecha >= masDias(p.inicio, -28) && s.fecha < p.inicio);
+    const durante = enTramo(ses, p.inicio, p.fin), c = comparar(antes, durante.filter((s) => s.fecha >= masDias(p.inicio, 14)));
+    return { antes, durante, estado: c ? direccion(c.d, t90(c.gl) * c.se) : 'faltan', pct: c ? (Math.exp(c.d) - 1) * 100 : null };
+  }
+
+  // 8. Una etapa (entre dos fechas) resumida, para compararla con otra.
+  function etapa(historial, desde, hasta) {
+    const hs = enTramo(historial, desde, hasta), semanas = Math.max(1, (diasEntre(desde, hasta) + 1) / 7);
+    const series = hs.flatMap((h) => h.ejercicios.flatMap((e) => e.series)), fuerza = {};
+    for (const id of new Set(hs.flatMap((h) => h.ejercicios.map((e) => e.id)))) { const ses = enTramo(sesionesEj(historial, id), desde, hasta); if (ses.length >= 2) fuerza[id] = { valor: Math.exp(media(ses.map(lnDia))), ses }; }
+    return { entrenos: hs.length, entrenosSemana: hs.length / semanas, efectivasSemana: series.filter(efectiva).length / semanas, zonas: zonasRIR(series), fuerza };
+  }
+  function compararEtapas(historial, a, b) {
+    const ea = etapa(historial, ...a), eb = etapa(historial, ...b);
+    const ejercicios = Object.keys(ea.fuerza).filter((id) => eb.fuerza[id]).map((id) => { const c = comparar(ea.fuerza[id].ses, eb.fuerza[id].ses);
+      return { id, antes: ea.fuerza[id].valor, ahora: eb.fuerza[id].valor, estado: direccion(c.d, t90(c.gl) * c.se), n: ea.fuerza[id].ses.length + eb.fuerza[id].ses.length }; }).sort((x, y) => y.n - x.n);
+    return { a: ea, b: eb, ejercicios };
+  }
+
+  // Reparto del esfuerzo: cuántas series en cada zona de RIR, en total o semana a semana.
+  function zonasRIR(series) {
+    const z = { z0: 0, z12: 0, z3: 0, z4: 0, total: 0 };
+    for (const s of series) { if (vacio(s.rir)) continue; const r = num(s.rir); z.total += 1; z[r <= 0 ? 'z0' : r <= 2 ? 'z12' : r <= 3 ? 'z3' : 'z4'] += 1; }
+    return z;
+  }
+  function mapaIntensidad(historial, semanas = 12) {
+    const fin = lunesDe(hoy()), res = [];
+    for (let k = semanas - 1; k >= 0; k--) {
+      const l = fecha(new Date(`${fin}T12:00`).getTime() - k * 7 * DIA), hasta = fecha(new Date(`${l}T12:00`).getTime() + 6 * DIA);
+      res.push({ lunes: l, ...zonasRIR(historial.filter((h) => h.fecha >= l && h.fecha <= hasta).flatMap((h) => h.ejercicios.flatMap((e) => e.series))) });
+    }
+    return res;
   }
 
   // Predicción de cada serie: reps que deberías sacar con ese peso y el RIR objetivo, contando el cansancio.
@@ -297,27 +269,7 @@ export function crearAnalisis({ ejercicio, zonasEjercicio, modoReg = () => 'peso
     return { pct: Math.round((fuerzaReal(s) / ref) * 100), serie: s, ref };
   }
 
-  // Tú hace N días contra tú hoy.
-  function comparativa(historial, dias = 91, zonasDe = () => ({})) {
-    const corte = fecha(Date.now() - dias * DIA);
-    const antes = historial.filter((h) => h.fecha <= corte);
-    if (!antes.length) return null;
-    const cuenta = {};
-    for (const h of historial) for (const e of h.ejercicios) cuenta[e.id] = (cuenta[e.id] || 0) + 1;
-    const ejercicios = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a])
-      .map((id) => ({ id, antes: referencia(antes, id), ahora: referencia(historial, id) }))
-      .filter((x) => x.antes && x.ahora).slice(0, 3);
-    const tramo = (hasta) => {
-      const desde = fecha(new Date(`${hasta}T12:00`).getTime() - 27 * DIA);
-      const hs = historial.filter((h) => h.fecha >= desde && h.fecha <= hasta);
-      const series = hs.flatMap((h) => h.ejercicios.flatMap((e) => e.series));
-      const rirs = series.filter((s) => !vacio(s.rir)).map((s) => num(s.rir));
-      return { entrenosSemana: hs.length / 4, efectivasSemana: series.filter(efectiva).length / 4, rirMedio: rirs.length ? media(rirs) : null };
-    };
-    return { dias, ejercicios, antes: tramo(corte), ahora: tramo(hoy()) };
-  }
-
-  return { efectiva, sesionesEj, fuerzaIgualEsfuerzo, referencia, cambioFuerza, progresoInvisible, curvaFatiga, mapaIntensidad,
-    fiabilidadRIR, estancamientos, retornoPorEjercicio, equilibrio, descansoIdeal, prediccion, rirEsperado, modeloFatiga, formaDelDia, comparativa };
+  return { efectiva, sesionesEj, fuerzaIgualEsfuerzo, referencia, hoyFrenteAnterior, veredicto, veredictos, origenMejora, costeProgreso, caidaSeries,
+    resultadoPrueba, compararEtapas, zonasRIR, mapaIntensidad, prediccion, rirEsperado, modeloFatiga, formaDelDia, SESIONES_VEREDICTO, RIR_FIABLE_DESDE };
 }
 export { lunesDe, diasEntre, media };

@@ -5,9 +5,11 @@
 import { svgCuerpo, svgCalor, zonasRutina, zonasEjercicio, gruposRutina } from './cuerpo.js';
 import { crearAnalisis, fuerzaReal, diasEntre } from './analisis.js';
 import { leerCSV, emparejar, parecidos, GUIAS } from './importar.js';
+import { crearRemix } from './remix.js';
 import { Idiomorph } from './vendor/idiomorph.esm.js';
 import { crearMemoria, ventanaUnica } from './memoria.js';
 let A; // motor de análisis (se crea al cargar la configuración)
+let R; // pantallas del plan REMIX (remix.js)
 
 const CLAVE = 'rirmix-estado';
 const CLAVE_ENTRENO = 'rirmix-entreno-en-curso'; // el entreno sin terminar, aparte para escribirlo en cada toque
@@ -90,8 +92,21 @@ function acabarEntreno() {
 // ---------- Plan Gratis / Pro ----------
 // La app solo mira si la cuenta es Pro, venga de donde venga el pago.
 const limitesActivos = () => config.planes.limitesActivados && !estado.sinLimites;
-const plan = () => (estado.pro || !limitesActivos() ? config.planes.pro : config.planes.gratis);
-const esRemix = () => estado.pro || !limitesActivos();
+const esRemix = () => estado.pro || !limitesActivos() || pasado.diasPrueba() != null;
+const plan = () => (esRemix() ? config.planes.pro : config.planes.gratis);
+// Prueba gratuita de REMIX (estado.prueba): empieza cuando tú la activas, no pide tarjeta y se acaba sola.
+const diasDesdePrueba = () => (estado.prueba ? diasEntre(estado.prueba.inicio, hoy()) : null);
+const pasado = {
+  // Días que te quedan contando hoy, o null si no hay una prueba en marcha.
+  diasPrueba: () => { const d = diasDesdePrueba(); return !estado.pro && d != null && d >= 0 && d < config.planes.diasPrueba ? config.planes.diasPrueba - d : null; },
+  puedeProbar: () => !estado.pro && !estado.prueba,
+  terminada: () => estado.prueba != null && diasDesdePrueba() >= config.planes.diasPrueba,
+};
+// Al abrir la app con la prueba terminada sale la pantalla final, una sola vez y nunca en mitad de un entreno.
+function avisarFinPrueba() {
+  if (estado.pro || !limitesActivos() || entreno || algoAbierto() || !pasado.terminada() || estado.prueba.vista) return false;
+  abrirCapa(R.vistaFinPrueba()); return true;
+}
 // Cómo te habla la app: como un entrenador serio (por defecto) o como un amigo. Se elige al registrarse y en Editar perfil.
 const tono = () => (/amigo/i.test(estado.perfil?.tono || '') ? 'amigo' : 'serio');
 const T = (serio, amigo) => (tono() === 'amigo' ? amigo : serio);
@@ -295,7 +310,7 @@ const vigilarAtras = new MutationObserver(() => {
 vigilarAtras.observe(document.getElementById('capa'), { attributes: true, attributeFilter: ['hidden'] });
 vigilarAtras.observe(document.body, { childList: true });
 // Qué botón hace de «atrás» en cada pantalla.
-const BOTON_ATRAS = ['.cabecera-capa button[data-accion]', '.foco-cab button[data-accion]', '.inf-cab button[data-accion]', '[data-accion="cerrar-fin"]', '[data-accion="bienvenida-atras"]'].map((x) => `#capa ${x}`).join(', ');
+const BOTON_ATRAS = ['.cabecera-capa button[data-accion]', '.foco-cab button[data-accion]', '.inf-cab button[data-accion]', '[data-accion="cerrar-fin"]', '.fin-prueba [data-accion="cerrar-informe-prueba"]', '[data-accion="bienvenida-atras"]'].map((x) => `#capa ${x}`).join(', ');
 window.addEventListener('popstate', () => {
   // Este paso lo quitamos nosotros al cerrar. Si ya se ha abierto otra pantalla, no hay que cerrarla.
   if (atrasPropio) {
@@ -601,8 +616,9 @@ function vistaInicio() {
       <span class="vacio-mas">＋</span><span class="crece"><b>Empezar entrenamiento vacío</b><small>Sin rutina: añade los ejercicios que quieras sobre la marcha</small></span><span class="flecha">›</span></button>`}
     ${entrenosSinCopia() >= 10 ? `<button class="tarjeta fila tocable ancho" data-accion="ir-copia"><span class="crece"><b>Guarda una copia de tus entrenos</b><br><span class="tenue">Tienes ${entrenosSinCopia()} sin guardar fuera de este móvil</span></span><span>›</span></button>` : ''}
     ${semanaInicio()}
+    ${informeMesNuevo() ? `<button class="tarjeta fila tocable ancho informe-entrada" data-accion="abrir-informe-mes"><span class="crece"><b>Ya está tu informe de ${esc(nombreMes(mesAnterior()))}</b><br><span class="tenue">Qué sube, qué cuesta y qué probar</span></span><span>›</span></button>` : ''}
     ${tarjetaInformeSemana()}
-    <div class="tarjeta"><h3>Tu plan: ${estado.pro ? 'REMIX' : 'Gratis'}</h3>
+    <div class="tarjeta"><h3>Tu plan: ${nombrePlan()}</h3>
       <p class="tenue">${plural(estado.historial.length, 'entreno registrado', 'entrenos registrados')}.</p>
       <div class="fila"><button class="principal crece" data-accion="ir" data-tab="guiada">RIRMix</button>
       <button class="crece" data-accion="ir" data-tab="libre">Rutinas</button></div></div>
@@ -651,23 +667,34 @@ const entrenosSinCopia = () => estado.historial.length - (estado.copia?.entrenos
 async function descargarCopia() {
   const { copia, ...datos } = estado;
   const archivo = new File([JSON.stringify({ app: 'rirmix', formato: 1, fecha: hoy(), estado: datos })], `rirmix-copia-${hoy()}.json`, { type: 'application/json' });
+  if (!await bajarArchivo(archivo)) return;
+  estado.copia = { fecha: hoy(), entrenos: estado.historial.length }; guardar(); pintarConScroll();
+}
+// Todos tus entrenos en una tabla (CSV) para abrirla en Excel o en otra app. Es tuya con cualquier plan.
+function descargarCSV() {
+  const celda = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`, n = (v) => String(v).replace('.', ',');
+  const fila = (h, id, j, x, tipo) => [h.fecha, celda(h.nombre), celda(ejercicio(id)?.nombre || id), j, n(num(x.peso)), num(x.reps), vacio(x.rir) ? '' : n(num(x.rir)), tipo].join(';');
+  const filas = estado.historial.flatMap((h) => [...(h.cal || []).map((x, j) => fila(h, x.id, j + 1, x, 'Calentamiento')), ...h.ejercicios.flatMap((e) => e.series.map((x, j) => fila(h, e.id, j + 1, x, 'Trabajo')))]);
+  bajarArchivo(new File([`\ufeffFecha;Entreno;Ejercicio;Serie;Peso (kg);Repeticiones o segundos;RIR;Tipo\r\n${filas.join('\r\n')}\r\n`], `rirmix-entrenos-${hoy()}.csv`, { type: 'text/csv' }));
+}
+async function bajarArchivo(archivo) {
   // En el iPhone la descarga directa falla en la app instalada: se usa la hoja de compartir (Guardar en Archivos).
   if (/iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.canShare?.({ files: [archivo] })) {
-    try { await navigator.share({ files: [archivo] }); } catch { return; }
+    try { await navigator.share({ files: [archivo] }); } catch { return false; }
   } else {
     const a = document.createElement('a'); a.href = URL.createObjectURL(archivo); a.download = archivo.name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
-  estado.copia = { fecha: hoy(), entrenos: estado.historial.length }; guardar(); pintarConScroll();
+  return true;
 }
 // Lee una copia y se queda solo con lo que la app entiende, para que un archivo roto o cambiado no la estropee.
 function leerCopia(texto) {
   const c = JSON.parse(texto), e = c?.estado;
   if (c?.app !== 'rirmix' || !e || !Array.isArray(e.historial)) throw new Error('No es una copia de RIRMix');
-  const cero = (v) => Math.max(0, num(v)), idBien = (v) => (/^[\w-]{1,60}$/.test(v) ? v : uid());
+  const esFecha = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v), cero = (v) => Math.max(0, num(v)), idBien = (v) => (/^[\w-]{1,60}$/.test(v) ? v : uid());
   const historial = e.historial.filter((h) => /^\d{4}-\d{2}-\d{2}$/.test(h?.fecha) && Array.isArray(h.ejercicios)).map((h) => ({
     fecha: h.fecha, nombre: String(h.nombre || 'Entreno').slice(0, 60), duracionMin: cero(h.duracionMin), duracionSeg: cero(h.duracionSeg),
-    ...(h.valoracion ? { valoracion: String(h.valoracion) } : {}), ...(Array.isArray(h.combina) ? { combina: h.combina.map(String) } : {}),
+    ...(h.importado ? { importado: true } : {}), ...(h.valoracion ? { valoracion: String(h.valoracion) } : {}), ...(Array.isArray(h.combina) ? { combina: h.combina.map(String) } : {}),
     ...(Array.isArray(h.cal) ? { cal: h.cal.filter((x) => /^[\w-]{1,80}$/.test(x?.id)).map((x) => ({ id: x.id, peso: cero(x.peso), reps: cero(x.reps) })) } : {}),
     ejercicios: h.ejercicios.filter((x) => /^[\w-]{1,80}$/.test(x?.id) && Array.isArray(x.series)).map((x) => ({ id: x.id,
       series: x.series.map((s) => ({ peso: cero(s.peso), reps: cero(s.reps), rir: vacio(s.rir) ? null : cero(s.rir), ...(Number(s.t) ? { t: Number(s.t) } : {}), ...(s.aprox ? { aprox: true } : {}) })) })),
@@ -683,6 +710,9 @@ function leerCopia(texto) {
     notasEj: Object.fromEntries(Object.entries(e.notasEj || {}).filter(([id]) => conocido(id)).map(([id, v]) => [id, String(v).slice(0, 200)])),
     precisionRIR: (Array.isArray(e.precisionRIR) ? e.precisionRIR : []).map((x) => ({ fecha: String(x.fecha), id: String(x.id), dicho: num(x.dicho), real: num(x.real), peso: num(x.peso), ...(x.v === 2 ? { v: 2 } : {}) })),
     ...(e.planGuiado && rutinaGuiada(e.planGuiado.rutinaId) ? { planGuiado: e.planGuiado } : {}), informeVisto: String(e.informeVisto || ''),
+    ...(esFecha(e.prueba?.inicio) ? { prueba: { inicio: e.prueba.inicio, vista: !!e.prueba.vista } } : {}), ...(esFecha(e.sinAvisoRemix) ? { sinAvisoRemix: e.sinAvisoRemix } : {}),
+    pruebas4: (Array.isArray(e.pruebas4) ? e.pruebas4 : []).filter((p) => esFecha(p?.inicio) && esFecha(p.fin) && conocido(p.ej)).map((p) => ({ ej: p.ej, k: String(p.k).slice(0, 20), t: String(p.t).slice(0, 80), a: String(p.a).slice(0, 200), inicio: p.inicio, fin: p.fin,
+      base: { series: cero(p.base?.series), reps: cero(p.base?.reps) }, ...(esFecha(p.cerrada) ? { cerrada: p.cerrada, resultado: String(p.resultado || '').slice(0, 60) } : {}) })),
     mantener: (Array.isArray(e.mantener) ? e.mantener : []).filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(p?.desde) && /^\d{4}-\d{2}-\d{2}$/.test(p?.hasta)).map(({ desde, hasta }) => ({ desde, hasta })) };
 }
 let copiaLeida = null, importe = null; // importe: { entrenos, mapa: { nombre: id | '' }, cerca: { nombre: [ids] }, unidad }
@@ -750,6 +780,7 @@ function tarjetaCopia() {
     <p class="tenue">Tus entrenos solo están en este móvil. Guarda una copia de vez en cuando y, si cambias de móvil, recupérala aquí.</p>
     <p>${estado.copia ? `Última copia: <b>${fechaCorta(estado.copia.fecha)}</b>${n > 0 ? ` · ${plural(n, 'entreno nuevo', 'entrenos nuevos')} sin guardar` : ' · al día ✓'}` : 'Aún no has hecho ninguna copia.'}</p>
     <button class="ancho${n > 0 ? ' principal' : ''}" data-accion="descargar-copia">Guardar copia</button>
+    ${estado.historial.length ? '<button class="ancho" style="margin-top:10px" data-accion="descargar-csv">Descargar mis entrenos en una tabla (CSV)</button>' : ''}
     <label class="boton ancho" style="display:block;text-align:center;margin-top:10px;box-sizing:border-box">Recuperar una copia<input type="file" id="archivo-copia" accept=".json,application/json" hidden></label></div>
     <div class="tarjeta"><h3>¿Vienes de otra app?</h3><p class="tenue">Trae tu historial de Hevy, Strong, Jefit, Fitbod y otras. Te explicamos cómo sacarlo de cada una.</p>
       <button class="ancho" data-accion="guia-importar">Traer mi historial</button></div>`;
@@ -799,8 +830,8 @@ function vistaLibre() {
   if (!n) tarjetas.push(`<button class="rutina-card nueva" data-accion="nueva-libre"><span class="mas">＋</span><h3>Crea tu primera rutina</h3><p class="tenue">Elige ejercicios del catálogo y la app te marca los músculos que trabajas.</p></button>`);
   if (!puedeCrearRutinaLibre()) tarjetas.push(tarjetaPremium(textos.proDescripcion));
   return `<div class="cabeza-pestana"><h1>Rutinas</h1>
-      ${max != null ? `<span class="contador">${limitesActivos() && !estado.pro ? ico('candado') + ' ' : ''}${n}/${max} rutinas</span>` : ''}
-      ${estado.pro ? '' : '<button class="mini boton-plan" data-accion="ver-planes">Cámbiate al plan REMIX</button>'}</div>
+      ${max != null ? `<span class="contador">${!esRemix() ? ico('candado') + ' ' : ''}${n}/${max} rutinas</span>` : ''}
+      ${esRemix() ? '' : '<button class="mini boton-plan" data-accion="ver-planes">Cámbiate al plan REMIX</button>'}</div>
     ${carrusel(tarjetas)}
     <div class="fila botones-rutina">
       <button class="crece${puedeCrearRutinaLibre() ? ' principal' : ' candado'}" data-accion="nueva-libre">＋ Rutina</button>
@@ -1106,7 +1137,7 @@ function decidirPeso(e, series) {
   const peso = num(top.peso), reps = num(top.reps), conRIR = buenas.filter((x) => !vacio(x.rir));
   const dicho = conRIR.length ? conRIR.reduce((n, x) => n + num(x.rir), 0) / conRIR.length : null;
   // Si tus pruebas al fallo dicen que sueles equivocarte hacia un lado, se corrige.
-  const sesgo = conRIR.some((x) => x.aprox) ? 0 : sesgoRIR(), rirMedio = dicho == null ? null : Math.max(0, dicho + sesgo);
+  const sesgo = conRIR.some((x) => x.aprox) ? 0 : sesgoRIR(e.id), rirMedio = dicho == null ? null : Math.max(0, dicho + sesgo);
   const salto = peso <= cfg.pesoLigeroHasta ? cfg.subirKgLigero : cfg.subirKg;
   let subir = false, porque;
   if (reps >= hi && (rirMedio == null || rirMedio >= objetivo - 1)) { subir = true; porque = 'Llegaste arriba del rango: toca subir.'; }
@@ -1167,12 +1198,19 @@ function pesoDeRampa(e, peso, quedan) {
 // ---------- RIR verificado ----------
 // Tu error habitual al decir el RIR (positivo: te quedaban más de las que decías). Solo sale de pruebas al fallo:
 // comparar lo que dices con lo que dijiste otros días no puede descubrir un error que se repite siempre.
-const PRUEBAS_MIN = 3;
-function sesgoRIR() {
-  const p = pruebasRIR().slice(-10);
-  if (p.length < PRUEBAS_MIN) return 0;
-  const m = p.reduce((n, x) => n + (x.real - x.dicho), 0) / p.length;
-  return Math.abs(m) < 0.5 ? 0 : Math.max(-3, Math.min(3, m));
+// Los compuestos y los de aislamiento van por separado: el error no es el mismo. La corrección es del plan REMIX.
+const PRUEBAS_MIN = 5;
+const grupoRIR = (id) => (ejercicio(id)?.tipo === 'Compuesto' ? 'Compuestos' : 'Aislamiento');
+const errorMedio = (p) => p.reduce((n, x) => n + (x.real - x.dicho), 0) / Math.max(1, p.length);
+function sesgoGrupo(grupo) {
+  const p = pruebasRIR().filter((x) => grupoRIR(x.id) === grupo).slice(-10), m = errorMedio(p);
+  return { nombre: grupo, n: p.length, sesgo: p.length < PRUEBAS_MIN || Math.abs(m) < 0.5 ? 0 : Math.max(-3, Math.min(3, m)) };
+}
+const sesgoRIR = (id) => (esRemix() ? sesgoGrupo(grupoRIR(id)).sesgo : 0);
+function resumenRIR() {
+  const p = pruebasRIR(), m = errorMedio(p), err = p.reduce((n, x) => n + Math.abs(x.real - x.dicho), 0) / Math.max(1, p.length);
+  return { n: p.length, grupos: ['Compuestos', 'Aislamiento'].map(sesgoGrupo).filter((g) => g.n),
+    frase: `Fallas de media <b>±${kg(Math.round(err * 10) / 10)} repeticiones</b> en ${plural(p.length, 'prueba', 'pruebas')}.${p.length >= PRUEBAS_MIN && Math.abs(m) >= 0.5 ? ` Sueles tener ${m > 0 ? 'más' : 'menos'} de las que dices.` : ''}` };
 }
 // La app apuesta tu RIR antes de que lo digas (solo la primera serie efectiva: las demás llevan cansancio encima).
 function apuestaRIR(e, j) {
@@ -1329,6 +1367,7 @@ function vistaEntreno() {
 </div>` : ''}
         ${forma ? `<div class="sug forma ${forma.pct < 100 ? 'baja' : 'sube'}"><div class="crece"><b>${forma.pct < 100 ? 'Ajuste de hoy' : 'Vas fuerte'}</b><small>${esc(forma.texto)}</small></div>
 </div>` : ''}
+        ${esRemix() && R.pruebaActiva()?.ej === e.id ? `<p class="prueba-linea">${ico('diana')} <span><b>Tu prueba:</b> ${esc(R.pruebaActiva().a)}</span></p>` : ''}
         <div class="fila ej-extras">
           <button class="chip-descanso" data-accion="descanso-ej" data-i="${i}">${ico('reloj')} Descanso ${mmss(descansoDe(e))}</button>
           ${puedePrecio(e, i) ? `<button class="chip-descanso" data-accion="precio" data-i="${i}">${ico('diana')} ¿Hasta el fallo?</button>` : ''}
@@ -1561,7 +1600,7 @@ function vistaFinEntreno() {
     </div>
     ${tarjetaHuellaFin()}
     ${estado.rirPalabras && estado.historial.length >= 8 ? `<div class="tarjeta"><h3>¿Pasamos a números?</h3><p class="tenue">Ya llevas ${estado.historial.length} entrenos notando lo que te queda. Con números (0, 1, 2, 3…) la app afina mucho más.</p><button class="ancho" data-accion="pasar-numeros">Sí, probar con números</button></div>` : ''}
-    ${tarjetaProgresoInvisible(h)}
+    ${tarjetaHoyFrente(h)}
     <div class="fin-cuerpo">${svgCuerpo(d.zonas, 'Músculos trabajados')}</div>
     ${finEntreno.logros?.length ? `<h3 class="titulo-rojo">Logro desbloqueado</h3>${finEntreno.logros.map((l) => `<div class="fila logro nuevo">${ico('estrella')}<div class="crece"><b>${esc(l.nombre)}</b><p class="tenue">${esc(l.txt)}</p></div></div>`).join('')}` : ''}
     ${records.length ? `<h3 class="titulo-rojo">Récords de hoy</h3>
@@ -1572,19 +1611,20 @@ function vistaFinEntreno() {
   </div>`;
 }
 
-// Progreso invisible: mismo peso que otro día, pero con más reps o más reserva. La báscula no lo ve; tu fuerza sí.
-function tarjetaProgresoInvisible(h) {
-  const lista = A.progresoInvisible(estado.historial, h).slice(0, 3);
+// Hoy frente a la última vez. Solo describe el día: para saber si progresas hace falta la tendencia de varias semanas.
+function tarjetaHoyFrente(h) {
+  const lista = A.hoyFrenteAnterior(estado.historial, h).slice(0, 3);
   if (!lista.length) return '';
   const linea = (id, s) => `${serieTxt(id, s)} ${s.aprox ? '≈' : '@'}${esc(s.rir)}`;
   return `<div class="tarjeta invisible-fin">
-    <p class="fin-pre">Progreso invisible</p>
-    <p class="tenue">${T('Mismo peso, mejor rendimiento. Esto no sale en ninguna báscula.', 'Has movido el mismo peso, pero mejor. Eso es fuerza nueva aunque no lo parezca 👀')}</p>
+    <p class="fin-pre">Hoy frente a la última vez</p>
+    <p class="tenue">${T('En esto hoy has hecho más que la última vez.', '¡En esto hoy has hecho más que la última vez! 💪')}</p>
     ${lista.map((x) => `<div class="inv-fila">
-      <b>${esc(ejercicio(x.id)?.nombre || x.id)}</b>
+      <b>${esc(nombreEj(x.id))}</b>
       <div class="inv-comp"><span class="tenue">${fechaCorta(x.fecha)}</span><span>${linea(x.id, x.antes)}</span><span class="flecha">→</span><span class="hoy">${linea(x.id, x.ahora)}</span></div>
-      <p class="inv-txt">${x.tipo === 'rir' ? T(`Mismas reps con ${num(x.ahora.rir) - num(x.antes.rir)} más en reserva.`, `Te ${num(x.ahora.rir) - num(x.antes.rir) === 1 ? 'sobraba 1 rep' : `sobraban ${num(x.ahora.rir) - num(x.antes.rir)} reps`} más que la otra vez.`) : T(`${plural(num(x.ahora.reps) - num(x.antes.reps), 'rep', 'reps')} más con el mismo esfuerzo.`, `¡${plural(num(x.ahora.reps) - num(x.antes.reps), 'rep', 'reps')} más con el mismo esfuerzo!`)} ${x.ganancia ? `<b class="rojo">+${kg(x.ganancia)} % fuerza real</b>` : ''}</p>
-    </div>`).join('')}</div>`;
+      <p class="inv-txt">${x.tipo === 'peso' ? `${kg(x.dif)} kg ${modoReg(x.id) === 'asistido' ? 'menos de ayuda' : 'más'}, sin acercarte más al fallo.` : `Te daban para unas ${Math.round(x.dif)} repeticiones más por serie, con el mismo peso.`}</p>
+    </div>`).join('')}
+    <p class="tenue nota">Un día suelto puede ser un buen día. Si se repite, es que progresas.</p></div>`;
 }
 
 const volumenTrabajo = (h) => h.ejercicios.reduce((n, e) => n + volEjercicio(e), 0);
@@ -1594,7 +1634,6 @@ const volumenDe = (h) => volumenTrabajo(h) + (h.cal || []).reduce((n, x) => n + 
 function tarjetaHuellaFin() {
   const { h, anterior } = finEntreno;
   const series = h.ejercicios.flatMap((e) => e.series), conRIR = series.filter((x) => !vacio(x.rir));
-  const rirMedio = conRIR.length ? conRIR.reduce((n, x) => n + num(x.rir), 0) / conRIR.length : null;
   // Si el anterior no tiene guardado el calentamiento, se comparan solo las series de trabajo de los dos.
   const medir = anterior?.cal ? volumenDe : volumenTrabajo, va = anterior ? medir(anterior) : 0, vh = medir(h);
   const cambio = va ? Math.round(((vh - va) / va) * 100) : null;
@@ -1602,7 +1641,7 @@ function tarjetaHuellaFin() {
   return `<div class="tarjeta huella-fin">
     <div class="fila"><b class="crece">Huella del entreno</b>${cambio != null ? `<span class="${cambio >= 0 ? 'sube' : 'baja'}">${cambio >= 0 ? '+' : ''}${cambio} % volumen</span>` : ''}</div>
     ${huellaRIR(series, true)}
-    <p class="tenue">${conRIR.length ? `${nEfectivas(series)} de ${conRIR.length} series efectivas · RIR medio ${kg(rirMedio)}${conRIR.length < series.length ? ` · ${series.length - conRIR.length} sin RIR` : ''}` : 'Sin RIR apuntado: no sé lo cerca del fallo que has ido'}${anterior ? ` · frente al ${fechaCorta(anterior.fecha)}` : ''}</p>
+    <p class="tenue">${conRIR.length ? `${nEfectivas(series)} de ${conRIR.length} series efectivas · ${conRIR.filter((x) => num(x.rir) <= 0).length} al fallo${conRIR.length < series.length ? ` · ${series.length - conRIR.length} sin RIR` : ''}` : 'Sin RIR apuntado: no sé lo cerca del fallo que has ido'}${anterior ? ` · frente al ${fechaCorta(anterior.fecha)}` : ''}</p>
     <p class="valorar-txt">¿Qué tal la sesión?</p>
     <div class="fila valorar">${['Fácil', 'Bien', 'Dura'].map((v) => `<button class="crece${val === v ? ' principal' : ''}" data-accion="valorar" data-v="${v}">${v}</button>`).join('')}</div>
   </div>`;
@@ -1772,9 +1811,9 @@ function graficaPeso(veces, id) {
   const marcasX = idxX.map((i) => `<text x="${x(i)}" y="${H - 10}" text-anchor="${dias.length === 1 ? 'middle' : i === 0 ? 'start' : i === dias.length - 1 ? 'end' : 'middle'}" fill="#B4B2A9" font-size="11">${fechaCorta(dias[i])}</text>`).join('');
   // Datos para recorrer la gráfica con el dedo.
   const puntos = dias.map((d, i) => ({ x: +(x(i) / W * 100).toFixed(2), f: fechaCorta(d), p: porDia[d].peso, r: porDia[d].reps, rir: porDia[d].rir ?? '', fr: fr[d] ? Math.round(fr[d] * 2) / 2 : null }));
-  const cf = id ? A.cambioFuerza(estado.historial, id) : null;
-  const frase = cf && cf.sesiones >= 3 && Math.abs(cf.pct) >= 1 && (cf.pct = Math.round(cf.pct * 10) / 10, true)
-    ? `<p class="frase-fuerza ${cf.pct > 0 ? 'sube' : 'baja'}">${T(`Fuerza real ${cf.pct > 0 ? '+' : ''}${kg(cf.pct)} % en 8 semanas`, cf.pct > 0 ? `Tu fuerza real ha subido un ${kg(cf.pct)} % en 8 semanas 💪` : `Tu fuerza real ha bajado un ${kg(-cf.pct)} %. Toca recuperar.`)}</p>` : '';
+  const v = id && esRemix() ? A.veredicto(estado.historial, id) : null, ref = id ? A.referencia(estado.historial, id) : null;
+  const frase = v && v.estado !== 'faltan' ? `<button class="frase-veredicto" data-accion="ver-veredicto" data-id="${esc(id)}">${R.etiqueta(v.estado)}<span class="tenue">en ${plural(Math.max(1, Math.round(v.semanas)), 'semana', 'semanas')}</span><span class="flecha">›</span></button>`
+    : ref ? `<p class="frase-fuerza">Tu fuerza real ahora: <b>${kg(Math.round(ref * 2) / 2)} kg</b> a 10 repeticiones dejando 2</p>` : '';
   return `${frase}<div class="scrub" data-puntos='${JSON.stringify(puntos)}'><svg class="montana dibuja" viewBox="0 0 ${W} ${H}" role="img" aria-label="Peso levantado y fuerza real de cada día">
     <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D62828" stop-opacity=".45"/><stop offset="1" stop-color="#D62828" stop-opacity=".02"/></linearGradient></defs>
     ${marcasY}
@@ -1835,6 +1874,7 @@ function calendarioMes(veces) {
   return `<div class="tarjeta"><h3 class="capitalizar">${esc(mes)}</h3><div class="calendario">${celdas}</div></div>`;
 }
 
+const elegirDesdeLista = () => !!pantallaEj?.elegir; // al elegir un ejercicio no se enseña nada de REMIX
 function pestanaEjercicio(id) {
   const veces = vecesEjercicio(id);
   const { visibles, ocultas, limite } = filtrarPorPlan(veces);
@@ -1846,6 +1886,7 @@ function pestanaEjercicio(id) {
       ${paso.explicacion ? `<p class="tenue">${esc(paso.explicacion)}</p>` : ''}
       ${paso.porque ? `<p class="tenue"><b>${esc(textos.porqueTitulo)}:</b> ${esc(paso.porque)}</p>` : ''}</div>` : ''}
     <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Tu fuerza en este ejercicio</h3>${graficaPeso(visibles, id)}${avisoPlan(ocultas, limite, 'entrenos')}</div>
+    ${elegirDesdeLista() ? '' : R.avisoEjercicio(id)}
     <div class="tarjeta con-titulo"><h3 class="titulo-rojo">Récords</h3>${tablaRecords(veces, id)}</div>
     ${modoReg(id) === 'peso' ? escaleraReps(visibles) : ''}`;
 }
@@ -2233,6 +2274,13 @@ function tarjetaMapa() {
     <div class="mapa-musculos tocable-mapa">${svgCalor(mapaMusculos(7), 'Series efectivas de los últimos 7 días')}</div>
     <p class="tenue" style="text-align:center;margin:4px 0 0">${plural(total, 'serie efectiva', 'series efectivas')} esta semana · toca un músculo</p></div>`;
 }
+// Empuje (pecho, hombro, tríceps) y tirón (dorsal, trapecio, bíceps), lado a lado. No hay una proporción correcta.
+function empujeTiron(z) {
+  const suma = (ks) => ks.reduce((n, k) => n + (z[k]?.directas || 0), 0), e = suma(['pecho', 'hombro', 'triceps']), t = suma(['dorsal', 'trapecio', 'biceps']);
+  if (!e && !t) return '';
+  return `<div class="tarjeta eq"><div class="eq-txt"><span>Empuje <b>${fmtSeries(e)}</b></span><span><b>${fmtSeries(t)}</b> Tirón</span></div>
+    <div class="eq-barra"><i style="width:${(e / (e + t)) * 100}%"></i></div></div>`;
+}
 function vistaMusculos() {
   const rec = modoMusc === 'recuperacion';
   const z = seriesZonas(periodoMusc), semanas = Math.max(1, periodoMusc / 7);
@@ -2248,6 +2296,7 @@ function vistaMusculos() {
       <div class="mapa-musculos grande tocable-mapa">${svgCalor(calor, rec ? 'Cómo de recuperado está cada músculo' : `Series efectivas por músculo, ${periodoTxt}`)}</div>
       <div class="leyenda-calor">${rec ? '<span>Recuperado</span><i></i><span>Cansado</span>' : `<span>0</span><i></i><span>${SERIES_ZONA_LLENA}+ series por semana</span>`}</div>
       <p class="tenue" style="text-align:center;margin:6px 0 0">Toca un músculo para ver el detalle</p></div>
+    ${rec ? '' : empujeTiron(z)}
     <div class="tarjeta lista-musc">
       ${filas.map((f) => `<button class="fila-musc" data-accion="zona-musculo" data-zona="${f.k}">
         <span class="nm">${NOMBRE_ZONA[f.k]}</span>
@@ -2345,13 +2394,12 @@ function vistaMusculo() {
     <p class="tenue nota">Las series efectivas solo cuentan cuando este es el músculo principal del ejercicio. La activación indirecta se enseña aparte y no se suma.</p>`;
 }
 // Resumen del mes en curso, con imagen para compartir.
-function datosMes(mes = hoy().slice(0, 7)) {
-  const h = estado.historial.filter((x) => x.fecha.startsWith(mes));
-  const series = h.flatMap((x) => x.ejercicios.flatMap((e) => e.series));
-  const rirs = series.filter((x) => !vacio(x.rir)).map((x) => num(x.rir));
-  return { h, mes, entrenos: h.length, efectivas: nEfectivas(series), volumen: h.reduce((n, x) => n + volumenDe(x), 0),
-    minutos: h.reduce((n, x) => n + (x.duracionMin || 0), 0), rirMedio: rirs.length ? rirs.reduce((a, b) => a + b, 0) / rirs.length : null,
-    nombre: new Date(`${mes}-15T12:00`).toLocaleDateString('es-ES', { month: 'long' }) };
+const nombreMes = (mes) => new Date(`${mes}-15T12:00`).toLocaleDateString('es-ES', { month: 'long' });
+function datosMes(desde = `${hoy().slice(0, 7)}-01`, hasta = hoy()) {
+  const h = estado.historial.filter((x) => x.fecha >= desde && x.fecha <= hasta);
+  const series = h.flatMap((x) => x.ejercicios.flatMap((e) => e.series)), z = A.zonasRIR(series);
+  return { h, entrenos: h.length, efectivas: nEfectivas(series), volumen: h.reduce((n, x) => n + volumenDe(x), 0),
+    minutos: h.reduce((n, x) => n + (x.duracionMin || 0), 0), fallo: z.total ? Math.round((z.z0 / z.total) * 100) : null, nombre: nombreMes(desde.slice(0, 7)) };
 }
 function tarjetaMes() {
   const m = datosMes();
@@ -2360,7 +2408,7 @@ function tarjetaMes() {
     <div class="cifras-mes">
       <div><b>${m.entrenos}</b><span>Entrenos</span></div><div><b>${m.efectivas}</b><span>Series efectivas</span></div>
       <div><b>${m.volumen >= 1000 ? `${kg(m.volumen / 1000)} t` : `${kg(m.volumen)} kg`}</b><span>Volumen</span></div>
-      <div><b>${m.rirMedio == null ? '—' : kg(m.rirMedio)}</b><span>RIR medio</span></div></div>
+      <div><b>${m.fallo == null ? '—' : `${m.fallo} %`}</b><span>Series al fallo</span></div></div>
     <button class="ancho" data-accion="compartir-mes">${ico('compartir')} Compartir mi mes</button></div>`;
 }
 // Las pruebas sin «v: 2» se calcularon con una cuenta equivocada (hasta diciembre de 2026) y no valen.
@@ -2369,13 +2417,8 @@ function tarjetaPrecision() {
   const p = pruebasRIR();
   if (!p.length) return `<div class="tarjeta con-titulo"><h3 class="titulo-rojo">Precisión de tu RIR</h3>
     <p class="tenue">¿Calculas bien las repeticiones que te quedan? Dentro del entreno, en los 3 puntitos de un ejercicio, toca «Comprobar mi RIR» y lo sabrás.</p></div>`;
-  const err = p.reduce((n, x) => n + Math.abs(x.real - x.dicho), 0) / p.length;
-  const sesgo = p.reduce((n, x) => n + (x.real - x.dicho), 0) / p.length;
-  const pct = Math.max(0, Math.round(100 - err * 25));
-  return `<div class="tarjeta con-titulo"><h3 class="titulo-rojo">Precisión de tu RIR</h3>
-    <div class="precision"><div class="precision-num">${pct}<small>%</small></div>
-      <div class="crece"><p>Fallas de media <b>±${kg(err)} reps</b> en ${plural(p.length, 'prueba', 'pruebas')}.</p>
-      <p class="tenue">${p.length < PRUEBAS_MIN ? `Con ${plural(PRUEBAS_MIN - p.length, 'prueba', 'pruebas')} más empezaré a corregir tus sugerencias de peso.` : Math.abs(sesgo) < 0.75 ? 'Tu RIR es fiable: las sugerencias de peso aciertan más.' : sesgo > 0 ? 'Sueles guardarte más de lo que crees: puedes apretar un poco.' : 'Sueles ir más cerca del fallo de lo que crees.'}</p></div></div></div>`;
+  return `<div class="tarjeta con-titulo"><h3 class="titulo-rojo">Precisión de tu RIR</h3><p>${resumenRIR().frase}</p>
+    <p class="tenue" style="margin:0">${p.length < PRUEBAS_MIN ? `Con ${plural(PRUEBAS_MIN - p.length, 'prueba', 'pruebas')} más sabrás si te equivocas siempre hacia el mismo lado.` : esRemix() ? 'En Análisis REMIX ves cómo corrijo tus sugerencias de peso.' : Math.abs(errorMedio(p)) < 0.5 ? 'No te equivocas siempre hacia el mismo lado: buena señal.' : errorMedio(p) > 0 ? 'Puedes apretar un poco más en tus series.' : 'Vas más cerca del fallo de lo que crees.'}</p></div>`;
 }
 function tarjetaLogros() {
   const hechos = estado.logros || {};
@@ -2407,7 +2450,7 @@ async function imagenMes() {
   const cuerpo = await img(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
   if (cuerpo) g.drawImage(cuerpo, 80 + (940 - 900 * 0.94) / 2, 800, 900 * 0.94, 900);
   g.fillStyle = '#B4B2A9'; g.font = '36px system-ui, sans-serif';
-  g.fillText(`${Math.round(m.minutos / 60)} h entrenando${m.rirMedio == null ? '' : ` · RIR medio ${kg(m.rirMedio)}`}`, 80, 1790);
+  g.fillText(`${Math.round(m.minutos / 60)} h entrenando${m.fallo == null ? '' : ` · ${m.fallo} % de las series al fallo`}`, 80, 1790);
   g.fillStyle = '#D62828'; g.fillRect(80, 1830, 920, 4);
   return new Promise((ok) => c.toBlob(ok, 'image/png'));
 }
@@ -2421,67 +2464,35 @@ function barras(valores, etiquetas, objetivo) {
 }
 // ---------- Análisis: descubrimientos, informe semanal, tarjetas REMIX e informe mensual ----------
 const nombreEj = (id) => ejercicio(id)?.nombre || id;
-const pct1 = (v) => `${v > 0 ? '+' : ''}${kg(Math.round(v * 10) / 10)} %`;
-const SELLO_REMIX = `<span class="sello-remix">${ico('estrella')} REMIX</span>`;
-// Línea mínima (sparkline) para una serie de números.
-function chispa(valores, ancho = 90, alto = 26) {
-  if (valores.length < 2) return '';
-  const lo = Math.min(...valores), hi = Math.max(...valores), r = hi - lo || 1;
-  const pts = valores.map((v, i) => `${((i / (valores.length - 1)) * (ancho - 4) + 2).toFixed(1)},${(alto - 3 - ((v - lo) / r) * (alto - 6)).toFixed(1)}`).join(' ');
-  return `<svg class="chispa dibuja" viewBox="0 0 ${ancho} ${alto}" width="${ancho}" height="${alto}" aria-hidden="true"><polyline class="trazo" pathLength="1" points="${pts}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-}
 const sinDatos = (txt) => `<p class="tenue sin-datos">${esc(txt)}</p>`;
 
 // Descubrimientos: lo que la app ha visto en tus datos y tú quizá no. Ordenados por importancia.
 function descubrimientos(H = estado.historial) {
   const d = [];
   if (H.length < 2) return d;
-  const recientes = H.filter((h) => diasEntre(h.fecha, hoy()) <= 7);
-  // Progreso invisible de la semana.
-  const inv = recientes.flatMap((h) => A.progresoInvisible(H, h)).sort((a, b) => b.ganancia - a.ganancia)[0];
-  if (inv) d.push({ peso: 90, tipo: 'Progreso invisible', titulo: inv.ganancia ? `${nombreEj(inv.id)}: ${pct1(inv.ganancia)} de fuerza real` : `${nombreEj(inv.id)}: ${inv.tipo === 'rir' ? 'te cuesta menos' : 'más con el mismo esfuerzo'}`,
-    texto: modoReg(inv.id) !== 'peso' ? `${serieTxt(inv.id, inv.ahora)}, frente a ${serieTxt(inv.id, inv.antes)} el ${fechaCorta(inv.fecha)}.` : T(`Mismo peso (${kg(inv.peso)} kg) que el ${fechaCorta(inv.fecha)}, pero con ${inv.tipo === 'rir' ? 'más reserva' : 'más reps'}.`, `Has movido ${kg(inv.peso)} kg mejor que el ${fechaCorta(inv.fecha)}. La báscula no lo ve, tus músculos sí 🔥`) });
-  // El ejercicio que más ha subido.
-  const ids = [...new Set(H.flatMap((h) => h.ejercicios.map((e) => e.id)))];
-  const subidas = ids.map((id) => ({ id, c: A.cambioFuerza(H, id, 28) })).filter((x) => x.c && x.c.sesiones >= 3 && x.c.pct >= 2).sort((a, b) => b.c.pct - a.c.pct);
-  if (subidas[0]) d.push({ peso: 70 + subidas[0].c.pct, tipo: 'Fuerza real', titulo: `${nombreEj(subidas[0].id)} sube un ${kg(subidas[0].c.pct)} %`,
-    texto: T('Es tu ejercicio con más progreso real en 4 semanas, a igual esfuerzo.', 'Es el que mejor te está funcionando este mes. ¡Sigue así!') });
-  // Estancamientos (diagnóstico: REMIX).
-  const est = A.estancamientos(H, (z) => (seriesZonas(28)[z]?.directas || 0) / 4)[0];
-  if (est) d.push({ peso: 85, remix: true, tipo: 'Estancamiento', titulo: `${nombreEj(est.id)}: ${plural(est.semanas, 'semana', 'semanas')} sin subir`, texto: `${est.causa} ${est.accion}` });
-  // Curva de fatiga.
-  const cf = A.curvaFatiga(H);
-  if (cf?.caida) d.push({ peso: 60, remix: true, tipo: 'Fatiga', titulo: `A partir del ${cf.caida.pos}.º ejercicio rindes un ${kg(-Math.round(cf.caida.pct))} % menos`,
-    texto: T('Pon lo que más te importa antes de ese punto.', 'Lo importante, al principio, que luego vas fundido.') });
-  // Equilibrio.
-  const eq = A.equilibrio(seriesZonas(28)).find((p) => p.ratio && (p.ratio > 1.6 || p.ratio < 0.62));
-  if (eq) { const mas = eq.ratio > 1 ? eq.ta : eq.tb, menos = eq.ratio > 1 ? eq.tb : eq.ta, r = eq.ratio > 1 ? eq.ratio : 1 / eq.ratio;
-    d.push({ peso: 65, remix: true, tipo: 'Equilibrio', titulo: `${mas}: ${kg(Math.round(r * 10) / 10)} veces más series que ${menos.toLowerCase()}`, texto: T(`Añade series de ${menos.toLowerCase()} para compensar.`, `Dale un poco más de cariño a ${menos.toLowerCase()} 😉`) }); }
+  // Un veredicto como mucho: primero lo que baja (se puede arreglar) y luego lo que sube.
+  const vs = A.veredictos(H), v = vs.find((x) => x.estado === 'baja') || vs.filter((x) => x.estado === 'sube').sort((a, b) => b.pct - a.pct)[0];
+  if (v) d.push({ peso: 90, remix: true, id: v.id, tipo: '¿Progresas?', titulo: `${nombreEj(v.id)}: ${v.estado === 'sube' ? 'sube' : 'baja'} de verdad`, texto: R.fraseVeredicto(v) });
+  // Récord de peso de esta semana.
+  const rec = recordsEntre(desdeDias(7), hoy()).lista.at(-1);
+  if (rec) d.push({ peso: 70, tipo: 'Récord de peso', titulo: `${nombreEj(rec.id)}: ${kg(rec.a)} kg`, texto: `Tu mejor peso hasta ahora era ${kg(rec.de)} kg.` });
   // Músculo olvidado: entrenado el mes pasado, nada en 14 días.
   const z14 = seriesZonas(14), z45 = seriesZonas(45);
   const olvidado = Object.keys(z45).filter((k) => z45[k].directas >= 4 && !(z14[k]?.directas)).sort((a, b) => z45[b].directas - z45[a].directas)[0];
   if (olvidado) d.push({ peso: 55, tipo: 'Músculo olvidado', titulo: `${NOMBRE_ZONA[olvidado]}: 2 semanas sin series efectivas`, texto: T('Si no es a propósito, vuelve a meterlo esta semana.', '¿Se te ha olvidado? Mételo esta semana.') });
-  // Intensidad: esta semana frente a tu media.
-  const mi = A.mapaIntensidad(H, 5), ahora = mi.at(-1), previas = mi.slice(0, -1).filter((x) => x.rirMedio != null);
-  if (ahora?.rirMedio != null && previas.length >= 2) {
-    const ref = previas.reduce((n, x) => n + x.rirMedio, 0) / previas.length, dif = ahora.rirMedio - ref;
-    if (Math.abs(dif) >= 0.7) d.push({ peso: 50, tipo: 'Intensidad', titulo: dif > 0 ? `Esta semana te has guardado más (RIR ${kg(Math.round(ahora.rirMedio * 10) / 10)})` : `Esta semana has apretado más (RIR ${kg(Math.round(ahora.rirMedio * 10) / 10)})`,
-      texto: dif > 0 ? T('Si no es una semana de descarga, acércate más al fallo.', '¿Semana suave? Si no, aprieta un pelín más.') : T('Vigila la recuperación los próximos días.', 'Bien apretado. Descansa bien estos días.') });
-  }
+  // Esfuerzo de los últimos 7 días: demasiado al fallo o demasiada reserva.
+  const z = A.zonasRIR(H.filter((h) => h.fecha >= desdeDias(7)).flatMap((h) => h.ejercicios.flatMap((e) => e.series))), pct = (k) => Math.round((z[k] / z.total) * 100);
+  if (z.total >= 8 && pct('z0') >= 50) d.push({ peso: 60, tipo: 'Esfuerzo', titulo: `El ${pct('z0')} % de tus series han ido al fallo`, texto: T('Deja 1 o 2 repeticiones en las primeras series y llegarás mejor a las últimas.', 'Vas a tope. Guárdate 1 o 2 en las primeras y llegarás mejor a las últimas.') });
+  else if (z.total >= 8 && pct('z4') >= 50) d.push({ peso: 60, tipo: 'Esfuerzo', titulo: `En el ${pct('z4')} % de tus series te sobraban 4 o más`, texto: T('Si no es una semana de descarga, acércate a RIR 1-2.', '¿Semana suave? Si no, aprieta un poco más.') });
   // Constancia frente a tu objetivo.
   const obj = Number(estado.perfil?.diasSemana) || 0, sem = new Set(H.filter((h) => h.fecha >= lunesHoy()).map((h) => h.fecha)).size;
   if (obj) d.push({ peso: sem >= obj ? 40 : 45, tipo: 'Constancia', titulo: sem >= obj ? T(`Objetivo semanal cumplido: ${sem} de ${obj}`, `¡Semana cumplida! ${sem} de ${obj} 💪`) : `Llevas ${sem} de ${obj} entrenos esta semana`,
     texto: sem >= obj ? T('Constancia: la base de todo lo demás.', 'Así se hace.') : T(`Te ${obj - sem === 1 ? 'falta 1' : `faltan ${obj - sem}`} para tu objetivo.`, `Venga, que solo ${obj - sem === 1 ? 'falta 1' : `faltan ${obj - sem}`}.`) });
-  // Fiabilidad de tu RIR.
-  const fr = A.fiabilidadRIR(H, pruebasRIR());
-  if (fr && pruebasRIR().length >= PRUEBAS_MIN && Math.abs(fr.sesgo) >= 1) d.push({ peso: 52, remix: true, tipo: 'Tu RIR', titulo: fr.sesgo > 0 ? `Sueles dejarte ${kg(Math.round(fr.sesgo * 10) / 10)} reps más de las que dices` : `Vas ${kg(Math.round(-fr.sesgo * 10) / 10)} reps más cerca del fallo de lo que crees`,
-    texto: fr.sesgo > 0 ? 'Puedes apretar un poco más en las series efectivas.' : 'Cuidado con pasarte: deja la reserva que marcas.' });
   return d.sort((a, b) => b.peso - a.peso);
 }
 const lunesHoy = () => { const d = new Date(`${hoy()}T12:00`); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); };
-const filaDescubrimiento = (x, bloqueo) => (x.remix && bloqueo
-  ? `<div class="descub bloqueado-d"><span class="descub-tipo">${esc(x.tipo)} ${SELLO_REMIX}</span><b>${T('Hay un diagnóstico para ti', 'Tengo algo que contarte')}</b><p class="tenue">Disponible con el plan REMIX.</p></div>`
-  : `<div class="descub"><span class="descub-tipo">${esc(x.tipo)}${x.remix ? ` ${SELLO_REMIX}` : ''}</span><b>${esc(x.titulo)}</b><p class="tenue">${esc(x.texto)}</p></div>`);
+const filaDescubrimiento = (x) => `<div class="descub"${x.id ? ` data-accion="${esRemix() ? 'ver-veredicto' : 'ver-planes'}" data-id="${esc(x.id)}" role="button"` : ''}><span class="descub-tipo">${esc(x.tipo)}${x.remix ? ` ${R.SELLO}` : ''}</span><b>${esc(x.titulo)}</b>
+  <p class="tenue">${x.remix && !esRemix() ? 'REMIX te enseña cuánto, de dónde viene y qué probar ›' : esc(x.texto)}</p></div>`;
 
 // Inicio: el informe de la semana con lo más importante.
 function tarjetaInformeSemana() {
@@ -2489,47 +2500,32 @@ function tarjetaInformeSemana() {
   if (!d.length) return '';
   return `<div class="tarjeta con-titulo informe-semana tocable" data-accion="informe-semanal" role="button">
     <h3 class="titulo-rojo">${T('Tu informe de la semana', 'Lo que he visto esta semana')} <span class="ir">Ver ›</span></h3>
-    ${d.slice(0, 3).map((x) => filaDescubrimiento(x, !esRemix())).join('')}</div>`;
+    ${d.slice(0, 3).map((x) => filaDescubrimiento(x)).join('')}</div>`;
 }
 function vistaInformeSemanal() {
   const d = descubrimientos(), mi = A.mapaIntensidad(estado.historial, 1)[0];
   return `${cabecera(T('Informe de la semana', 'Tu semana'), 'cerrar', '‹')}
     <p class="tenue">${T('Lo que dicen tus datos de los últimos 7 días, ordenado por importancia.', 'Esto es lo que he visto en tus entrenos estos días.')}</p>
     ${mi?.total ? `<div class="tarjeta">${barraZonas(mi)}<p class="tenue nota">${plural(mi.total, 'serie con RIR', 'series con RIR')} esta semana, por zona de esfuerzo.</p></div>` : ''}
-    <div class="tarjeta">${d.map((x) => filaDescubrimiento(x, !esRemix())).join('') || sinDatos('Entrena un par de días más y aquí saldrán tus descubrimientos.')}</div>
-    ${!esRemix() && d.some((x) => x.remix) ? `<button class="principal ancho" data-accion="periodo-bloqueado">Cámbiate al plan REMIX</button>` : ''}`;
+    <div class="tarjeta">${d.map((x) => filaDescubrimiento(x)).join('') || sinDatos('Entrena un par de días más y aquí saldrán tus descubrimientos.')}</div>`;
 }
 const barraZonas = (w) => `<div class="barra-zonas">${['z0', 'z12', 'z3', 'z4'].map((k) => (w[k] ? `<i style="flex:${w[k]};background:var(--${k})"></i>` : '')).join('')}</div>
   <div class="leyenda-rir">${Object.entries({ z0: 'Fallo', z12: 'RIR 1-2', z3: 'RIR 3', z4: '4+' }).map(([k, t]) => `<span><i style="background:var(--${k})"></i>${t} ${w.total ? Math.round((w[k] / w.total) * 100) : 0} %</span>`).join('')}</div>`;
 
-// Mapa de intensidad (gratis): 12 semanas, cada barra repartida por zona de RIR.
+// Reparto del esfuerzo (gratis): 12 semanas, cada barra repartida por zona de RIR.
 function tarjetaIntensidad() {
   const mi = A.mapaIntensidad(estado.historial, 12);
   if (!mi.some((w) => w.total)) return '';
   const tope = Math.max(...mi.map((w) => w.total));
-  return `<div class="tarjeta con-titulo"><h3 class="titulo-rojo">Mapa de intensidad</h3>
+  return `<div class="tarjeta con-titulo"><h3 class="titulo-rojo">Reparto del esfuerzo</h3>
     <p class="tenue" style="margin-bottom:6px">Cada barra es una semana: cuántas series hiciste y lo cerca del fallo que fueron.</p>
     <div class="mapa-int">${mi.map((w) => `<div class="col-int" title="${fechaCorta(w.lunes)}: ${w.total} series"><div class="pila-int" style="height:${(w.total / tope) * 100}%">${['z4', 'z3', 'z12', 'z0'].map((k) => (w[k] ? `<i style="flex:${w[k]};background:var(--${k})"></i>` : '')).join('')}</div></div>`).join('')}</div>
     <div class="ejes-int"><span>${fechaCorta(mi[0].lunes)}</span><span>Esta semana</span></div>
     <div class="leyenda-rir">${Object.entries({ z0: 'Fallo', z12: 'RIR 1-2', z3: 'RIR 3', z4: 'RIR 4+' }).map(([k, t]) => `<span><i style="background:var(--${k})"></i>${t}</span>`).join('')}</div></div>`;
 }
 
-// ----- Tarjetas REMIX -----
-// ----- Estancamientos del último mes (REMIX): lista → series del ejercicio → causas y qué mejorar -----
-let estEj = null;
-// Ejercicios que has hecho al menos 3 veces en 30 días y cuya fuerza real casi no sube (menos de un 2 %).
-function pocoProgreso() {
-  const H = estado.historial, desde = desdeDias(30);
-  const ids = [...new Set(H.filter((h) => h.fecha >= desde).flatMap((h) => h.ejercicios.map((e) => e.id)))];
-  const parados = new Set(A.estancamientos(H).map((x) => x.id)); // los que salen en la tarjeta, para que las dos pantallas digan lo mismo
-  return ids.map((id) => {
-    const ses = A.sesionesEj(H, id).filter((s) => s.fecha >= desde);
-    if (ses.length < 3 || !ejercicio(id)) return null;
-    const f = ses.map((s) => Math.max(...s.series.map(fuerzaReal)));
-    const pct = ((Math.max(...f.slice(-2)) / Math.max(...f.slice(0, 2))) - 1) * 100;
-    return pct < 2 || parados.has(id) ? { id, pct: Math.round(pct * 10) / 10, sesiones: ses.length, serie: f } : null;
-  }).filter(Boolean).sort((a, b) => a.pct - b.pct);
-}
+// ----- Un ejercicio que se frena (REMIX): sus series → causas y qué probar -----
+let estEj = null, causasDesdeSeries = false;
 // Posibles causas a partir de tus series del último mes, de la más a la menos probable.
 function causasEstancamiento(id) {
   const ses = A.sesionesEj(estado.historial, id).filter((s) => s.fecha >= desdeDias(30));
@@ -2538,39 +2534,48 @@ function causasEstancamiento(id) {
   const c = [];
   const pct = (n, t) => Math.round((n / Math.max(1, t)) * 100);
   const r0 = conRir.filter((s) => num(s.rir) <= 0).length;
-  if (conRir.length && r0 / conRir.length >= 0.5) c.push({ t: 'Vas demasiado al fallo', d: `El ${pct(r0, conRir.length)} % de tus series fueron a RIR 0. El fallo en todas las series cansa mucho y tarda más en recuperarse, así que la sesión siguiente rindes menos.`, a: 'Deja 1-2 reps en reserva en las primeras series y, como mucho, lleva al fallo solo la última.' });
+  if (conRir.length && r0 / conRir.length >= 0.5) c.push({ k: 'fallo', t: 'Vas demasiado al fallo', d: `El ${pct(r0, conRir.length)} % de tus series fueron a RIR 0. El fallo en todas las series cansa mucho y tarda más en recuperarse, así que la sesión siguiente rindes menos.`, a: 'Deja 1-2 reps en reserva en las primeras series y, como mucho, lleva al fallo solo la última.' });
   const rirM = conRir.length ? conRir.reduce((n, s) => n + num(s.rir), 0) / conRir.length : null;
-  if (rirM != null && rirM >= 3) c.push({ t: 'Te guardas demasiado', d: `Tu RIR medio es ${kg(Math.round(rirM * 10) / 10)}: te sobran muchas reps y el músculo no recibe suficiente estímulo.`, a: 'Aprieta hasta RIR 1-2 en las series efectivas.' });
+  if (rirM != null && rirM >= 3) c.push({ k: 'reserva', t: 'Te guardas demasiado', d: `Tu RIR medio es ${kg(Math.round(rirM * 10) / 10)}: te sobran muchas reps y el músculo no recibe suficiente estímulo.`, a: 'Aprieta hasta RIR 1-2 en las series efectivas.' });
   const caidas = ses.filter((s) => s.series.length >= 2).map((s) => num(s.series[0].reps) - num(s.series.at(-1).reps));
   const caida = caidas.length ? caidas.reduce((a, b) => a + b, 0) / caidas.length : 0;
-  if (caida >= 3) c.push({ t: 'Pierdes muchas reps entre series', d: `De la primera a la última serie bajas una media de ${kg(Math.round(caida * 10) / 10)} reps. Puede ser poco descanso o empezar demasiado fuerte.`, a: 'Descansa 2-3 minutos entre series o baja un poco el peso de la primera.' });
+  if (caida >= 3) c.push({ k: 'caida', t: 'Pierdes muchas reps entre series', d: `De la primera a la última serie bajas una media de ${kg(Math.round(caida * 10) / 10)} reps. Puede ser poco descanso o empezar demasiado fuerte.`, a: 'Descansa 2-3 minutos entre series o baja un poco el peso de la primera.' });
   const descansos = ses.flatMap((s) => s.series.slice(1).map((x, j) => (x.t && s.series[j].t ? (x.t - s.series[j].t) / 1000 : null))).filter((x) => x && x < 900);
   const desc = descansos.length >= 3 ? descansos.reduce((a, b) => a + b, 0) / descansos.length : null;
-  if (desc != null && desc < (ej.tipo === 'Compuesto' ? 120 : 75)) c.push({ t: 'Descansas poco', d: `Entre series descansas de media ${mmss(Math.round(desc))}. En ${ej.tipo === 'Compuesto' ? 'un compuesto' : 'este ejercicio'} conviene más para rendir en todas.`, a: `Sube el descanso a ${ej.tipo === 'Compuesto' ? '2-3 minutos' : '90 segundos'}.` });
+  if (desc != null && desc < (ej.tipo === 'Compuesto' ? 120 : 75)) c.push({ k: 'descanso', t: 'Descansas poco', d: `Entre series descansas de media ${mmss(Math.round(desc))}. En ${ej.tipo === 'Compuesto' ? 'un compuesto' : 'este ejercicio'} conviene más para rendir en todas.`, a: `Sube el descanso a ${ej.tipo === 'Compuesto' ? '2-3 minutos' : '90 segundos'}.` });
   const pos = ses.length ? ses.reduce((n, s) => n + s.pos, 0) / ses.length : 0;
-  if (pos >= 4) c.push({ t: 'Lo haces muy al final', d: `Suele ir en el puesto ${Math.round(pos)}.º de la sesión y llegas con el músculo ya cansado.`, a: 'Ponlo entre los dos primeros ejercicios de la rutina.' });
-  if (ses.length < 4) c.push({ t: 'Lo haces poco', d: `Solo ${plural(ses.length, 'sesión', 'sesiones')} en el último mes.`, a: 'Hazlo al menos una vez por semana.' });
+  if (pos >= 4) c.push({ k: 'final', t: 'Lo haces muy al final', d: `Suele ir en el puesto ${Math.round(pos)}.º de la sesión y llegas con el músculo ya cansado.`, a: 'Ponlo entre los dos primeros ejercicios de la rutina.' });
+  if (ses.length < 4) c.push({ k: 'poco', t: 'Lo haces poco', d: `Solo ${plural(ses.length, 'sesión', 'sesiones')} en el último mes.`, a: 'Hazlo al menos una vez por semana.' });
   const vol = zona ? (seriesZonas(28)[zona]?.directas || 0) / 4 : 0;
-  if (zona && vol > 20) c.push({ t: `Mucho volumen de ${NOMBRE_ZONA[zona].toLowerCase()}`, d: `Le das ${kg(Math.round(vol))} series efectivas por semana: más de lo que se suele recuperar bien.`, a: 'Quita 1-2 series por sesión de ese músculo durante unas semanas.' });
-  else if (zona && vol < 6) c.push({ t: `Poco volumen de ${NOMBRE_ZONA[zona].toLowerCase()}`, d: `Solo ${kg(Math.round(vol * 10) / 10)} series efectivas por semana para ese músculo.`, a: 'Sube a 8-12 series efectivas por semana, repartidas en dos días.' });
+  if (zona && vol > 20) c.push({ k: 'mucho', t: `Mucho volumen de ${NOMBRE_ZONA[zona].toLowerCase()}`, d: `Le das ${kg(Math.round(vol))} series efectivas por semana: más de lo que se suele recuperar bien.`, a: 'Quita 1-2 series por sesión de ese músculo durante unas semanas.' });
+  else if (zona && vol < 6) c.push({ k: 'volumen', t: `Poco volumen de ${NOMBRE_ZONA[zona].toLowerCase()}`, d: `Solo ${kg(Math.round(vol * 10) / 10)} series efectivas por semana para ese músculo.`, a: 'Sube a 8-12 series efectivas por semana, repartidas en dos días.' });
   const mismos = ses.slice(-4), igual = mismos.length >= 3 && mismos.every((s) => num(s.series[0].peso) === num(mismos[0].series[0].peso) && Math.abs(num(s.series[0].reps) - num(mismos[0].series[0].reps)) <= 1);
-  if (igual) c.push({ t: 'Siempre lo mismo', d: `Las últimas ${mismos.length} veces hiciste prácticamente lo mismo: ${kg(num(mismos[0].series[0].peso))} kg × ${mismos[0].series[0].reps}.`, a: 'Usa la doble progresión: suma 1 rep por sesión y, al llegar al tope del rango, sube el peso.' });
-  if (!c.length) c.push({ t: 'Llevas tiempo con el mismo estímulo', d: 'No vemos un fallo claro en tus series: el cuerpo se ha acostumbrado.', a: 'Cambia el rango de reps (por ejemplo, de 8-10 a 12-15) o prueba una variante del ejercicio durante un mes.' });
+  if (igual) c.push({ k: 'igual', t: 'Siempre lo mismo', d: `Las últimas ${mismos.length} veces hiciste prácticamente lo mismo: ${kg(num(mismos[0].series[0].peso))} kg × ${mismos[0].series[0].reps}.`, a: 'Usa la doble progresión: suma 1 rep por sesión y, al llegar al tope del rango, sube el peso.' });
+  if (!c.length) c.push({ k: 'estimulo', t: 'Llevas tiempo con el mismo estímulo', d: 'No vemos un fallo claro en tus series: el cuerpo se ha acostumbrado.', a: 'Cambia el rango de reps (por ejemplo, de 8-10 a 12-15) o prueba una variante del ejercicio durante un mes.' });
   return { causas: c, ses };
 }
-function vistaEstancamientos() {
-  const lista = pocoProgreso();
-  return `${cabecera('Estancamientos', 'abrir-analisis', '‹')}
-    <p class="tenue">Ejercicios que has hecho al menos 3 veces en el último mes y en los que tu fuerza real casi no ha subido o llevas semanas sin superar tu mejor día.</p>
-    ${lista.length ? lista.map((x) => `<div class="tarjeta fila est-ej" data-accion="ver-estancado" data-id="${x.id}" role="button">${anim(x.id)}
-      <div class="crece"><b>${esc(nombreEj(x.id))}</b><p class="tenue">${plural(x.sesiones, 'sesión', 'sesiones')} · fuerza real ${pct1(x.pct)}</p></div>
-      <span class="rojo">${chispa(x.serie, 70, 24)}</span><span>›</span></div>`).join('')
-      : `<div class="vacio">${T('Ningún ejercicio estancado este mes.', '¡Nada estancado este mes! Todo sube 💪')}</div>`}`;
+// ¿Hiciste el cambio en esa sesión? Sí, no, o null si con tus series no se puede saber.
+function cumpleCausa(p, s, r) {
+  const rir = s.series.filter((x) => !vacio(x.rir)).map((x) => num(x.rir)), med = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const desc = s.series.slice(1).map((x, j) => (x.t && s.series[j].t ? (x.t - s.series[j].t) / 1000 : 0)).filter((x) => x > 0 && x < 900);
+  const base = p.base || {}, i = r.durante.indexOf(s);
+  switch (p.k) {
+    case 'fallo': return rir.length ? rir.filter((x) => x <= 0).length / rir.length <= 1 / 3 : null;
+    case 'reserva': return rir.length ? med(rir) <= 2 : null;
+    case 'caida': return desc.length ? med(desc) >= 120 : null;
+    case 'descanso': return desc.length ? med(desc) >= (ejercicio(p.ej)?.tipo === 'Compuesto' ? 120 : 90) : null;
+    case 'final': return s.pos <= 2;
+    case 'poco': return diasEntre(i ? r.durante[i - 1].fecha : p.inicio, s.fecha) <= 8;
+    case 'mucho': return base.series ? s.series.length <= base.series - 0.5 : null;
+    case 'volumen': return base.series ? s.series.length >= base.series + 0.5 : null;
+    case 'estimulo': return base.reps ? Math.abs(med(s.series.map((x) => num(x.reps))) - base.reps) >= 3 : null;
+    default: return null;
+  }
 }
 function vistaEstancado() {
   const id = estEj, ses = A.sesionesEj(estado.historial, id).filter((s) => s.fecha >= desdeDias(30)).reverse();
   const ej = ejercicio(id);
-  return `${cabecera('Tus series', 'abrir-estancamientos', '‹')}
+  return `${cabecera('Tus series', 'volver-veredicto', '‹')}
     <div class="tarjeta fila est-cabeza">${anim(id)}<div class="crece"><b>${esc(nombreEj(id))}</b>
       ${ej ? `<div class="chips">${musculos(ej)}</div>` : ''}</div></div>
     <p class="tenue">Tus series del último mes, de la más reciente a la más antigua. Desliza hacia abajo para ver todas.</p>
@@ -2578,118 +2583,24 @@ function vistaEstancado() {
         <span class="tenue">${s.pos}.º ejercicio · fuerza real ${kg(Math.round(Math.max(...s.series.map(fuerzaReal)) * 2) / 2)} kg</span></div>
       ${s.series.map((x, j) => { const z = zonaRIR(x.rir)?.clase || 'z12';
         return `<div class="rec-serie est-serie"><span class="tenue">${j + 1}</span><span>${kg(num(x.peso))} kg × ${esc(x.reps)}</span><span class="rir-chip" style="background:var(--${z})">${vacio(x.rir) ? 'RIR ?' : `RIR ${esc(x.rir)}`}</span></div>`; }).join('')}</div>`).join('')}
-    <div class="boton-fijo"><button class="principal ancho" data-accion="causas-estancado">${ico('diana')} Ver causas y qué mejorar</button></div>`;
+    <div class="boton-fijo"><button class="principal ancho" data-accion="causas-estancado">${ico('diana')} Ver causas y qué probar</button></div>`;
 }
 function vistaCausas() {
-  const { causas, ses } = causasEstancamiento(estEj);
-  const ult = ses.at(-1)?.series[0];
-  const mes = new Date(); mes.setMonth(mes.getMonth() + 1);
-  return `${cabecera('Causas y qué mejorar', 'ver-estancado-volver', '‹')}
-    <p class="tenue">${esc(nombreEj(estEj))} · según tus series del último mes</p>
-    <h2>Posibles causas</h2>
-    ${causas.map((c, i) => `<div class="tarjeta causa"><span class="causa-num">${i + 1}</span><div><b>${esc(c.t)}</b><p class="tenue">${esc(c.d)}</p></div></div>`).join('')}
-    <div class="tarjeta con-titulo plan-mes"><h3 class="titulo-rojo">Tu plan para ${esc(mes.toLocaleDateString('es-ES', { month: 'long' }))}</h3>
-      ${causas.slice(0, 3).map((c) => `<p class="accion-txt">→ ${esc(c.a)}</p>`).join('')}
-      ${ult ? `<p class="tenue" style="margin-top:10px">Objetivo: superar ${kg(num(ult.peso))} kg × ${esc(ult.reps)} manteniendo RIR 1-2.</p>` : ''}</div>
+  const { causas } = causasEstancamiento(estEj), activa = R.pruebaActiva();
+  return `${cabecera('Causas y qué probar', causasDesdeSeries ? 'ver-estancado-volver' : 'volver-veredicto', '‹')}
+    <div class="tarjeta fila est-cabeza">${anim(estEj)}<div class="crece"><b>${esc(nombreEj(estEj))}</b><p class="tenue" style="margin:0">Según tus series del último mes</p></div></div>
+    <p class="tenue">${activa ? `Ya tienes una prueba en marcha con ${esc(nombreEj(activa.ej))}. Acábala o déjala antes de empezar otra.` : 'Elige un solo cambio y pruébalo 4 semanas. Si cambias varias cosas a la vez, no sabrás cuál ha funcionado.'}</p>
+    ${causas.map((c, i) => `<div class="tarjeta causa"><span class="causa-num">${i + 1}</span><div class="crece"><b>${esc(c.t)}</b><p class="tenue">${esc(c.d)}</p><p class="accion-txt">→ ${esc(c.a)}</p>
+      ${activa ? '' : `<button class="${i ? '' : 'principal '}ancho" style="margin-top:12px" data-accion="probar-causa" data-k="${c.k}">Probarlo 4 semanas</button>`}</div></div>`).join('')}
     <p class="tenue nota">Son posibles causas sacadas de tus datos, no un diagnóstico. Si algo te molesta o duele, consulta con un profesional.</p>`;
 }
-function tarjetaEstancamientos() {
-  const lista = A.estancamientos(estado.historial, (z) => (seriesZonas(28)[z]?.directas || 0) / 4).slice(0, 4);
-  const poco = new Set([...pocoProgreso(), ...lista].map((x) => x.id)).size;
-  return `<div class="tarjeta con-titulo remix-card tocable" data-accion="abrir-estancamientos" role="button"><h3 class="titulo-rojo">Estancamientos ${SELLO_REMIX} <span class="ir">Ver ›</span></h3>
-    <p class="tenue">${poco ? `${plural(poco, 'ejercicio progresa', 'ejercicios progresan')} poco este último mes. Toca para ver tus series, las causas y qué mejorar.` : 'Este mes todos tus ejercicios progresan.'}</p>
-    ${lista.length ? lista.map((x) => `<div class="est-fila"><div class="fila"><b class="crece">${esc(nombreEj(x.id))}</b><span class="rojo">${chispa(x.serie)}</span></div>
-      <p class="tenue">${plural(x.semanas, 'semana', 'semanas')} sin batir tu fuerza real · ${esc(x.causa)}</p>
-      <p class="accion-txt">→ ${esc(x.accion)}</p></div>`).join('')
-      : sinDatos(T('Ningún ejercicio estancado. Todo lo que entrenas sigue subiendo o es demasiado pronto para saberlo.', 'Nada estancado. ¡Todo va para arriba!'))}</div>`;
-}
-function tarjetaComparativa(dias = 91) {
-  const c = A.comparativa(estado.historial, dias);
-  const titulo = `Tú hace ${dias >= 90 ? '3 meses' : `${dias} días`} contra tú hoy`;
-  if (!c) return `<div class="tarjeta con-titulo remix-card"><h3 class="titulo-rojo">${titulo} ${SELLO_REMIX}</h3>${sinDatos(`Cuando lleves ${dias >= 90 ? '3 meses' : `${dias} días`} entrenando, aquí verás cuánto has cambiado.`)}</div>`;
-  const fila = (t, a, b, mejorSiSube = true, dec = 1) => {
-    const f = (v) => (v == null ? '—' : kg(Math.round(v * 10 ** dec) / 10 ** dec));
-    const cl = a == null || b == null || a === b ? '' : (b > a) === mejorSiSube ? 'mejor' : 'peor';
-    return `<div class="comp-fila"><span>${t}</span><b>${f(a)}</b><span class="flecha">→</span><b class="${cl}">${f(b)}</b></div>`;
-  };
-  return `<div class="tarjeta con-titulo remix-card"><h3 class="titulo-rojo">${titulo} ${SELLO_REMIX}</h3>
-    <div class="comp">${fila('Entrenos por semana', c.antes.entrenosSemana, c.ahora.entrenosSemana)}
-      ${fila('Series efectivas por semana', c.antes.efectivasSemana, c.ahora.efectivasSemana)}
-      ${fila('RIR medio', c.antes.rirMedio, c.ahora.rirMedio, false)}</div>
-    ${c.ejercicios.length ? `<p class="tenue" style="margin:10px 0 4px">Fuerza real (kg para 10 reps con RIR 2)</p>${c.ejercicios.map((x) => `<div class="comp-fila"><span>${esc(nombreEj(x.id))}</span><b>${kg(Math.round(x.antes * 2) / 2)}</b><span class="flecha">→</span><b class="${x.ahora > x.antes ? 'mejor' : 'peor'}">${kg(Math.round(x.ahora * 2) / 2)}</b><em>${pct1((x.ahora / x.antes - 1) * 100)}</em></div>`).join('')}` : ''}</div>`;
-}
-function tarjetaFatiga() {
-  const cf = A.curvaFatiga(estado.historial);
-  const cab = `<h3 class="titulo-rojo">Curva de fatiga ${SELLO_REMIX}</h3>`;
-  if (!cf) return `<div class="tarjeta con-titulo remix-card">${cab}${sinDatos('Necesito unas cuantas sesiones más para saber en qué momento del entreno bajas el ritmo.')}</div>`;
-  if (cf.puntos.every((x) => Math.abs(x.pct) < 1)) return `<div class="tarjeta con-titulo remix-card">${cab}${sinDatos('Rindes igual al principio y al final de la sesión. Si cambias de vez en cuando el orden de los ejercicios, la curva será más precisa.')}</div>`;
-  const tope = Math.max(5, ...cf.puntos.map((x) => Math.abs(x.pct)));
-  return `<div class="tarjeta con-titulo remix-card">${cab}
-    <p class="tenue">Cuánto rindes según la posición del ejercicio en la sesión, frente a tu media.</p>
-    <div class="fatiga">${cf.puntos.map((x) => `<div class="col-fat"><div class="fat-pista"><i class="${x.pct < 0 ? 'neg' : 'pos'}" style="height:${(Math.abs(x.pct) / tope) * 50}%"></i></div><span>${x.pos}.º</span><em>${pct1(Math.round(x.pct))}</em></div>`).join('')}</div>
-    <p class="accion-txt">${cf.caida ? `→ A partir del ${cf.caida.pos}.º ejercicio pierdes un ${kg(-Math.round(cf.caida.pct))} %. ${T('Lo que más te importe, antes.', 'Lo importante, al principio.')}` : '→ Aguantas bien hasta el final de la sesión.'}</p></div>`;
-}
-function tarjetaRetorno() {
-  const r = A.retornoPorEjercicio(estado.historial).slice(0, 4);
-  const cab = `<h3 class="titulo-rojo">Qué ejercicio te funciona ${SELLO_REMIX}</h3>`;
-  if (!r.length) return `<div class="tarjeta con-titulo remix-card">${cab}${sinDatos('Cuando repitas ejercicios unas semanas, aquí verás cuáles te hacen progresar más por cada serie.')}</div>`;
-  return `<div class="tarjeta con-titulo remix-card">${cab}<p class="tenue">Fuerza real ganada por cada serie efectiva, en 8 semanas.</p>
-    ${r.map((g) => `<p class="grupo-ret">${esc(g.grupo)}</p>${g.ejercicios.slice(0, 3).map((x, i) => `<div class="ret-fila${i === 0 ? ' top' : ''}"><span class="crece">${esc(nombreEj(x.id))}</span><em>${plural(x.series, 'serie', 'series')}</em><b>${pct1(Math.round(x.porSerie * 100) / 100)}</b></div>`).join('')}`).join('')}</div>`;
-}
-function tarjetaEquilibrio() {
-  const eq = A.equilibrio(seriesZonas(28));
-  const cab = `<h3 class="titulo-rojo">Equilibrio del cuerpo ${SELLO_REMIX}</h3>`;
-  if (!eq.length) return `<div class="tarjeta con-titulo remix-card">${cab}${sinDatos('Aún no hay series efectivas en las últimas 4 semanas.')}</div>`;
-  return `<div class="tarjeta con-titulo remix-card">${cab}<p class="tenue">Series efectivas de las últimas 4 semanas. Lo ideal es estar cerca del centro.</p>
-    ${eq.map((p) => { const t = p.va + p.vb, a = (p.va / t) * 100; const ok = p.ratio && p.ratio <= 1.6 && p.ratio >= 0.62;
-      return `<div class="eq"><div class="eq-txt"><span>${esc(p.ta)} ${p.va}</span><b class="${ok ? 'ok' : 'rojo'}">${ok ? 'Equilibrado' : 'Desequilibrado'}</b><span>${p.vb} ${esc(p.tb)}</span></div>
-        <div class="eq-barra"><i style="width:${a}%"></i><span class="eq-centro"></span></div></div>`; }).join('')}</div>`;
-}
-function tarjetaDescanso() {
-  const d = A.descansoIdeal(estado.historial).slice(0, 5);
-  const cab = `<h3 class="titulo-rojo">Tu descanso ideal ${SELLO_REMIX}</h3>`;
-  if (!d.length) return `<div class="tarjeta con-titulo remix-card">${cab}${sinDatos('Con más semanas de datos sabré cuántos días necesita cada músculo para rendir al máximo.')}</div>`;
-  return `<div class="tarjeta con-titulo remix-card">${cab}<p class="tenue">Días entre sesiones del mismo músculo con los que mejor rindes.</p>
-    ${d.map((x) => `<div class="ret-fila"><span class="crece">${esc(NOMBRE_ZONA[x.zona] || x.zona)}</span><b>${x.mejor.dias === 4 ? '4 o más días' : plural(x.mejor.dias, 'día', 'días')}</b><em>${pct1(Math.round(x.mejor.pct))}</em></div>`).join('')}</div>`;
-}
-function tarjetaFiabilidad() {
-  const f = A.fiabilidadRIR(estado.historial, pruebasRIR());
-  const cab = `<h3 class="titulo-rojo">Fiabilidad de tu RIR ${SELLO_REMIX}</h3>`;
-  if (!f) return `<div class="tarjeta con-titulo remix-card">${cab}${sinDatos('Calculo lo bien que estimas tu RIR comparando lo que dices con lo que tu fuerza dice. Necesito unas sesiones más.')}</div>`;
-  return `<div class="tarjeta con-titulo remix-card">${cab}<div class="precision"><div class="precision-num">${f.puntos}<small>%</small></div>
-    <div class="crece"><p>Te desvías de media <b>±${kg(Math.round(f.error * 10) / 10)} reps</b> (${f.n} series analizadas).</p>
-    <p class="tenue">${pruebasRIR().length < PRUEBAS_MIN ? `Esto dice que eres constante, no que aciertes: si siempre te equivocas igual, no se nota. Para saberlo, haz ${plural(PRUEBAS_MIN - pruebasRIR().length, 'prueba', 'pruebas')} con «Comprobar mi RIR».` : Math.abs(f.sesgo) < 0.75 ? 'Tu RIR es fiable: las sugerencias de peso aciertan más.' : f.sesgo > 0 ? 'Te guardas más de lo que crees.' : 'Vas más cerca del fallo de lo que crees.'}</p></div></div></div>`;
-}
-const TARJETAS_REMIX = [['Estancamientos con diagnóstico', tarjetaEstancamientos], ['Tú hace 3 meses contra tú hoy', tarjetaComparativa], ['Curva de fatiga', tarjetaFatiga],
-  ['Qué ejercicio te funciona', tarjetaRetorno], ['Equilibrio del cuerpo', tarjetaEquilibrio], ['Tu descanso ideal', tarjetaDescanso], ['Fiabilidad de tu RIR', tarjetaFiabilidad]];
-function bloqueoRemix(texto) {
-  return `<div class="bloqueado"><div class="candado-grande">${CANDADO}</div><p>${esc(texto)}</p>
-    <ul class="lista-remix">${TARJETAS_REMIX.map(([t]) => `<li>${ico('estrella')} ${esc(t)}</li>`).join('')}<li>${ico('estrella')} Informe mensual con todas tus estadísticas</li><li>${ico('estrella')} Diagnóstico de cada rutina</li></ul>
-    <button class="principal" data-accion="periodo-bloqueado">Cámbiate al plan REMIX</button></div>`;
-}
-function vistaAnalisisRemix() {
-  return `${cabecera('Análisis REMIX', 'cerrar', '‹')}
-    ${esRemix() ? `<p class="tenue">${T('Diagnósticos calculados con tu fuerza real y tu RIR. Se actualizan con cada entreno.', 'Todo lo que he descubierto de tus entrenos. Se actualiza cada vez que entrenas.')}</p>
-      ${TARJETAS_REMIX.map(([, f]) => f()).join('')}
-      <button class="ancho" data-accion="abrir-informe-mes">Ver tu informe mensual</button>`
-      : bloqueoRemix('Tu entrenador de bolsillo: la app analiza tus datos y te dice qué cambiar.')}`;
-}
-// Perfil: la entrada al análisis REMIX (sustituye a la antigua tarjeta de series por grupo).
-function tarjetaRemixPerfil() {
-  const d = descubrimientos().filter((x) => x.remix).length;
-  return `<div class="tarjeta con-titulo remix-entrada tocable" data-accion="abrir-analisis" role="button">
-    <h3 class="titulo-rojo">Análisis ${SELLO_REMIX} <span class="ir">${esRemix() ? 'Ver ›' : CANDADO}</span></h3>
-    <p class="tenue">${esRemix() ? (d ? `${plural(d, 'diagnóstico nuevo', 'diagnósticos nuevos')} para ti.` : 'Estancamientos, fatiga, equilibrio, tu descanso ideal y más.') : 'Estancamientos con diagnóstico, tú hace 3 meses contra tú hoy, curva de fatiga y más.'}</p>
-    <div class="chips-remix">${TARJETAS_REMIX.slice(0, 4).map(([t]) => `<span>${esc(t)}</span>`).join('')}<span>+3</span></div></div>
-    ${esRemix() ? `<button class="tarjeta fila tocable ancho informe-entrada" data-accion="abrir-informe-mes"><span class="crece"><b>Informe mensual</b><br><span class="tenue">Todas tus estadísticas del mes en una sola historia</span></span><span>›</span></button>` : ''}`;
-}
 
-// ----- Diagnóstico de rutina (REMIX) -----
+// ----- Revisión de rutina (REMIX) -----
 function diagnosticoRutina(ids) {
   if (!ids.length) return '';
-  const cab = `<h3 class="titulo-rojo">Diagnóstico de la rutina ${SELLO_REMIX}</h3>`;
-  if (!esRemix()) return `<div class="tarjeta con-titulo remix-card bloqueo-mini">${cab}<p class="tenue">${CANDADO} Músculos que se quedan sin trabajar, orden de los ejercicios, equilibrio y ejercicios estancados. Con el plan REMIX.</p>
-    <button class="mini principal" data-accion="periodo-bloqueado">Cámbiate al plan REMIX</button></div>`;
+  const cab = `<h3 class="titulo-rojo">Revisión de la rutina ${R.SELLO}</h3>`;
+  if (!esRemix()) return `<div class="tarjeta con-titulo remix-card bloqueo-mini">${cab}<p class="tenue">${CANDADO} Músculos que se quedan sin trabajar, orden de los ejercicios, series por semana y ejercicios que no suben. Con el plan REMIX.</p>
+    <button class="mini principal" data-accion="ver-planes">Cámbiate al plan REMIX</button></div>`;
   const ejs = ids.map(ejercicio).filter(Boolean), items = [];
   const cuenta = {};
   for (const e of ejs) for (const z of zonasEjercicio(e).principales) cuenta[z] = (cuenta[z] || 0) + 1;
@@ -2703,69 +2614,57 @@ function diagnosticoRutina(ids) {
   items.push(malOrden >= 0 ? { ok: false, t: `${ejs[malOrden].nombre} (aislamiento) va antes de un compuesto del mismo músculo.`, a: 'Haz primero los compuestos, que mueven más peso y necesitan que estés fresco.' } : { ok: true, t: 'Buen orden: compuestos antes que aislamientos.' });
   const emp = ['pecho', 'hombro', 'triceps'].reduce((n, z) => n + (cuenta[z] || 0), 0), tir = ['dorsal', 'trapecio', 'biceps'].reduce((n, z) => n + (cuenta[z] || 0), 0);
   if (emp + tir >= 3 && emp && tir && (emp / tir > 2 || tir / emp > 2)) items.push({ ok: false, t: `Desequilibrio: ${emp} de empuje y ${tir} de tirón.`, a: 'Si no lo compensas en otra rutina, iguala empuje y tirón para cuidar los hombros.' });
-  const est = new Set(A.estancamientos(estado.historial).map((x) => x.id));
-  const parados = ids.filter((id) => est.has(id));
-  if (parados.length) items.push({ ok: false, t: `Estancado: ${parados.map(nombreEj).join(', ')}.`, a: 'Mira el porqué en Perfil › Análisis REMIX › Estancamientos.' });
-  const nota = Math.max(0, 100 - items.filter((x) => !x.ok && !x.neutro).length * 18);
+  // Tus series reales de las últimas 4 semanas, si ya hay 4 semanas que mirar.
+  if (estado.historial.some((h) => h.fecha <= desdeDias(28))) {
+    const z = seriesZonas(28), sem = (k) => (z[k]?.directas || 0) / 4, ks = Object.keys(cuenta).filter((k) => grandes.includes(k));
+    const altos = ks.filter((k) => sem(k) > 20), bajos = ks.filter((k) => sem(k) > 0 && sem(k) < 6), txt = (l) => l.map((k) => `${NOMBRE_ZONA[k]} (${fmtSeries(sem(k))})`).join(', ');
+    if (altos.length) items.push({ ok: false, t: `Más de 20 series por semana: ${txt(altos)}.`, a: 'Es lo que has hecho de media en 4 semanas. Si no te recuperas bien, quita alguna.' });
+    if (bajos.length) items.push({ ok: false, neutro: true, t: `Menos de 6 series por semana: ${txt(bajos)}.`, a: 'Sirve para mantener. Si quieres que crezca, añade alguna.' });
+  }
+  const parados = A.veredictos(estado.historial).filter((v) => ids.includes(v.id) && v.estado === 'baja');
+  if (parados.length) items.push({ ok: false, t: `Va hacia abajo: ${parados.map((v) => nombreEj(v.id)).join(', ')}.`, a: 'Mira las causas en Perfil › Análisis REMIX.' });
   return `<div class="tarjeta con-titulo remix-card">${cab}
-    <div class="diag-nota"><b>${nota}</b><span>/100</span></div>
     ${items.map((x) => `<div class="diag-item ${x.ok ? 'ok' : x.neutro ? 'neutro' : 'mal'}"><i>${x.ok ? '✓' : x.neutro ? 'i' : '!'}</i><div><p>${esc(x.t)}</p>${x.a ? `<p class="tenue">${esc(x.a)}</p>` : ''}</div></div>`).join('')}</div>`;
 }
 
-// ----- Informe mensual (REMIX): todas las estadísticas del mes, página a página -----
+// ----- Informes (REMIX): el del mes y el del final de la prueba. La pantalla está en remix.js -----
 const mesAnterior = () => { const d = new Date(`${hoy().slice(0, 7)}-15T12:00`); d.setMonth(d.getMonth() - 1); return iso(d).slice(0, 7); };
-function recordsDelMes(mes) {
-  const mejor = {}; let n = 0; const lista = [];
+const informeMesNuevo = () => esRemix() && estado.informeVisto !== mesAnterior() && estado.historial.some((h) => h.fecha.startsWith(mesAnterior()));
+function recordsEntre(desde, hasta) {
+  const mejor = {}, lista = {}; let n = 0;
   for (const h of estado.historial) for (const e of h.ejercicios) {
+    if (!['peso', 'corporal'].includes(modoReg(e.id))) continue;
     const m = Math.max(0, ...e.series.map((s) => num(s.peso)));
-    if (mejor[e.id] != null && m > mejor[e.id] && h.fecha.startsWith(mes)) { n += 1; lista.push({ id: e.id, de: mejor[e.id], a: m }); }
+    if (mejor[e.id] != null && m > mejor[e.id] && h.fecha >= desde && h.fecha <= hasta) { n += 1; lista[e.id] = { id: e.id, de: lista[e.id]?.de ?? mejor[e.id], a: m }; }
     mejor[e.id] = Math.max(mejor[e.id] || 0, m);
   }
-  return { n, lista: lista.slice(-3) };
+  return { n, lista: Object.values(lista).slice(-3) };
 }
-function vistaInformeMensual(mes = mesAnterior()) {
-  const m = datosMes(mes), prev = (() => { const d = new Date(`${mes}-15T12:00`); d.setMonth(d.getMonth() - 1); return datosMes(iso(d).slice(0, 7)); })();
-  const H = estado.historial.filter((h) => h.fecha.slice(0, 7) <= mes);
-  const delta = (a, b) => { if (!b) return ''; const v = Math.round(((a - b) / b) * 100); return v ? `<em class="${v > 0 ? 'mejor' : 'peor'}">${v > 0 ? '▲' : '▼'} ${Math.abs(v)} %</em>` : '<em class="peor">= que el mes anterior</em>'; };
-  const ids = [...new Set(m.h.flatMap((h) => h.ejercicios.map((e) => e.id)))];
-  const fuerza = ids.map((id) => ({ id, c: A.cambioFuerza(H, id, 35), f: A.fuerzaIgualEsfuerzo(H, id).map((x) => x.valor) })).filter((x) => x.c && x.c.sesiones >= 2).sort((a, b) => b.c.pct - a.c.pct).slice(0, 4);
-  const zonas = seriesZonas(31, m.h);
-  const topZ = Object.entries(zonas).sort((a, b) => b[1].directas - a[1].directas);
-  const calor = Object.fromEntries(topZ.map(([k, r]) => [k, r.directas / 4.3 / SERIES_ZONA_LLENA]));
-  const inv = m.h.flatMap((h) => A.progresoInvisible(H, h));
-  const rec = recordsDelMes(mes);
-  const semanas = A.mapaIntensidad(H, 6).filter((w) => w.total);
-  const nombre = m.nombre;
-  const pagina = (html, clase = '') => `<section class="inf-pag ${clase}">${html}</section>`;
-  return `<div class="informe-mes">
-    <div class="inf-cab"><button class="icono-btn" data-accion="cerrar-informe" aria-label="Cerrar">✕</button><span>${SELLO_REMIX}</span></div>
-    ${pagina(`<p class="fin-pre">Informe mensual</p><h1 class="titulo-aura inf-titulo capitalizar">Tu ${esc(nombre)}</h1>
-      <div class="inf-cifras"><div><b>${m.entrenos}</b><span>Entrenos</span>${delta(m.entrenos, prev.entrenos)}</div>
-        <div><b>${m.efectivas}</b><span>Series efectivas</span>${delta(m.efectivas, prev.efectivas)}</div>
-        <div><b>${m.volumen >= 1000 ? `${kg(Math.round(m.volumen / 100) / 10)}<small>t</small>` : `${kg(m.volumen)}<small>kg</small>`}</b><span>Volumen</span>${delta(m.volumen, prev.volumen)}</div>
-        <div><b>${m.minutos ? `${Math.floor(m.minutos / 60)}<small>h</small> ${m.minutos % 60}<small>m</small>` : '—'}</b><span>Entrenando</span></div>
-        <div><b>${m.rirMedio == null ? '—' : kg(Math.round(m.rirMedio * 10) / 10)}</b><span>RIR medio</span></div>
-        <div><b>${rec.n}</b><span>Récords de peso</span></div></div>
-      <p class="tenue inf-desliza">Desliza ↓</p>`, 'portada')}
-    ${pagina(`<p class="fin-pre">Fuerza real</p><h2>${fuerza[0] ? `${esc(nombreEj(fuerza[0].id))} ${pct1(fuerza[0].c.pct)}` : 'Sin datos suficientes'}</h2>
-      <p class="tenue">El peso que moverías a 10 reps con RIR 2. Sube aunque no subas el peso de la barra.</p>
-      ${fuerza.map((x) => `<div class="inf-fila"><span class="crece">${esc(nombreEj(x.id))}</span><span class="rojo">${chispa(x.f.slice(-8))}</span><b class="${x.c.pct >= 0 ? 'mejor' : 'peor'}">${pct1(x.c.pct)}</b></div>`).join('') || sinDatos('Repite ejercicios varias veces en el mes para ver cómo sube tu fuerza real.')}`)}
-    ${pagina(`<p class="fin-pre">Tus músculos</p><h2>${topZ[0] ? `${esc(NOMBRE_ZONA[topZ[0][0]])}, el que más` : 'Sin series efectivas'}</h2>
-      <div class="mapa-musculos">${svgCalor(calor, `Series efectivas de ${nombre}`)}</div>
-      ${topZ.slice(0, 5).map(([k, r]) => `<div class="inf-fila"><span class="crece">${esc(NOMBRE_ZONA[k])}</span>${r.indirectas ? `<em>+${fmtSeries(r.indirectas)} indirectas</em>` : ''}<b>${fmtSeries(r.directas)}</b></div>`).join('')}`)}
-    ${pagina(`<p class="fin-pre">Intensidad</p><h2>${m.rirMedio == null ? 'Sin RIR anotado' : m.rirMedio <= 2.2 ? 'Mes de apretar' : m.rirMedio <= 3 ? 'Mes sólido' : 'Mes con reserva'}</h2>
-      ${semanas.map((w) => `<p class="tenue" style="margin:10px 0 4px">Semana del ${fechaCorta(w.lunes)} · ${w.total} series</p>${barraZonas(w)}`).join('') || sinDatos('Anota el RIR de tus series para ver tu intensidad.')}`)}
-    ${pagina(`<p class="fin-pre">Progreso invisible</p><h2>${inv.length ? `${plural(inv.length, 'mejora', 'mejoras')} que la báscula no ve` : 'Nada nuevo este mes'}</h2>
-      ${inv.slice(0, 4).map((x) => `<div class="inf-fila"><span class="crece">${esc(nombreEj(x.id))}${modoReg(x.id) === 'peso' ? ` · ${kg(x.peso)} kg` : ''}</span><em>${x.tipo === 'rir' ? 'más reserva' : 'más reps'}</em><b class="mejor">${pct1(x.ganancia)}</b></div>`).join('')}
-      ${rec.lista.length ? `<p class="fin-pre" style="margin-top:18px">Récords de peso</p>${rec.lista.map((x) => `<div class="inf-fila">${MEDALLA}<span class="crece">${esc(nombreEj(x.id))}</span><b>${kg(x.de)} → ${kg(x.a)} kg</b></div>`).join('')}` : ''}`)}
-    ${pagina(`<p class="fin-pre">Diagnóstico</p><h2>${T('Lo que conviene cambiar', 'Lo que yo cambiaría')}</h2>${tarjetaEstancamientos()}${tarjetaFatiga()}`)}
-    ${pagina(`<p class="fin-pre">Tu cuerpo y tu cabeza</p>${tarjetaEquilibrio()}${tarjetaDescanso()}${tarjetaFiabilidad()}${tarjetaRetorno()}`)}
-    ${pagina(`<p class="fin-pre">Evolución</p>${tarjetaComparativa()}${tarjetaIntensidad()}`)}
-    ${pagina(`<p class="fin-pre">Para el próximo mes</p><h2>${T('Tu objetivo', 'A por ello')}</h2>
-      ${descubrimientos().slice(0, 3).map((x) => filaDescubrimiento(x, false)).join('') || sinDatos('Sigue entrenando: el mes que viene tendré más que contarte.')}
-      <button class="principal ancho" data-accion="cerrar-informe">${T('Entendido', '¡Vamos!')}</button>`, 'cierre')}
-  </div>`;
+const vistaInformeMensual = (mes = mesAnterior()) => {
+  const fin = new Date(`${mes}-01T12:00`); fin.setMonth(fin.getMonth() + 1); fin.setDate(0);
+  return R.vistaInforme({ desde: `${mes}-01`, hasta: iso(fin), titulo: `Tu ${nombreMes(mes)}`, pre: 'Informe mensual', cerrar: 'cerrar-informe' });
+};
+// Las 2 semanas de la prueba. Sin prueba terminada (vista previa en Ajustes), las 2 últimas.
+function vistaInformePrueba() {
+  const mas = (f, n) => { const d = new Date(`${f}T12:00`); d.setDate(d.getDate() + n); return iso(d); }, dias = config.planes.diasPrueba;
+  const desde = pasado.terminada() ? estado.prueba.inicio : mas(hoy(), 1 - dias);
+  return R.vistaInforme({ desde, hasta: mas(desde, dias - 1), titulo: 'Tus 2 semanas', pre: 'Informe REMIX', cerrar: 'cerrar-informe-prueba', venta: !estado.pro });
 }
+// La pantalla del plan se abre encima de lo que estuvieras haciendo y, al cerrarla, lo deja como estaba.
+let debajoDelPlan = null;
+function abrirPlan() {
+  const c = $('#capa');
+  if (c.querySelector('.venta-remix')) return;
+  debajoDelPlan = c.hidden ? null : { nodos: [...c.childNodes], y: c.scrollTop, remix: esRemix() };
+  if (debajoDelPlan) c.replaceChildren();
+  abrirCapa(R.vistaPlan());
+}
+function cerrarPlan() {
+  const antes = debajoDelPlan, c = $('#capa'); debajoDelPlan = null;
+  if (!antes) return cerrarCapa();
+  c.replaceChildren(...antes.nodos); c.scrollTop = antes.y; if (entreno) pintarDescanso();
+}
+const nombrePlan = () => (estado.pro ? 'REMIX' : pasado.diasPrueba() != null ? 'REMIX (prueba)' : 'Gratis');
 
 function vistaPerfil() {
   const p = estado.perfil || {};
@@ -2783,7 +2682,7 @@ function vistaPerfil() {
     </div>
     <div class="perfil-cifras">
       <div><b>${st.entrenos}</b><span>Entrenos</span></div>
-      <div class="${objetivo && st.estaSemana >= objetivo ? 'cumplido' : ''}"><b>${st.estaSemana}${objetivo ? `<small> de ${objetivo}</small>` : ''}</b><span>Esta semana</span></div>
+      <div><b>${rachaSemanas()}</b><span>Semanas de racha</span></div>
       <button data-accion="cambiar-objetivo"><b>${objetivo ? `${objetivo}×` : '—'}</b><span>Objetivo semanal ✎</span></button>
     </div>
 
@@ -2796,22 +2695,16 @@ function vistaPerfil() {
     ${tarjetaLogros()}
 
     <div class="tarjeta con-titulo tocable" data-accion="abrir-estadisticas" role="button"><h3 class="titulo-rojo">Estadísticas <span class="ir">Ver más ›</span></h3>
-      <p class="tenue" style="margin-bottom:4px">Entrenos por semana${objetivo ? ` · la línea es tu objetivo (${objetivo})` : ''}</p>
-      ${barras(st.porSemana.slice(-5), st.semanas.slice(-5).map(etiquetaSemana), objetivo)}</div>
+      <p class="tenue" style="margin:0">Entrenos por semana, reparto del esfuerzo y la gráfica de cualquier ejercicio.</p></div>
 
-    ${tarjetaRemixPerfil()}
+    ${R.tarjetaPerfil()}
 
-    <h2 id="planes">Planes</h2>
-    <div class="tarjeta"><table class="series">
-      <tr><th></th><th>Gratis</th><th>REMIX</th></tr>
-      <tr><td>Rutinas libres</td><td>${config.planes.gratis.rutinasLibresMax}</td><td>Ilimitadas</td></tr>
-      <tr><td>Rutinas guiadas</td><td>${config.planes.gratis.diasGuiadaPermitidos.join(', ')} días</td><td>${config.planes.pro.diasGuiadaPermitidos.join(', ')} días</td></tr>
-      <tr><td>Progresión</td><td>${config.planes.gratis.diasProgresion} días</td><td>Todo</td></tr></table>
-      <p style="margin-top:10px">Tu plan: <b>${estado.pro ? `REMIX ${ico('estrella', 'rojo')}` : 'Gratis'}</b></p>
-      ${estado.pro ? '<button class="mini" data-accion="quitar-pro">Volver a Gratis</button>'
-        : `<p class="tenue">El pago se conectará más adelante.</p>
-           <div class="fila"><input id="codigo-pro" placeholder="Código de amigo"><button class="mini principal" data-accion="canjear">Canjear</button></div>
-           <p id="msg-codigo" class="tenue"></p>`}</div>
+    <h2 id="planes">Tu plan</h2>
+    <div class="tarjeta"><p><b>${nombrePlan()}</b>${pasado.diasPrueba() ? ` · ${pasado.diasPrueba() === 1 ? 'hoy es el último día' : `te quedan ${pasado.diasPrueba()} días`}` : ''}</p>
+      <button class="ancho${estado.pro ? '' : ' principal'}" data-accion="ver-planes">${estado.pro ? 'Ver qué incluye REMIX' : 'Ver el plan REMIX'}</button>
+      ${estado.pro ? '<button class="mini" style="margin-top:12px" data-accion="quitar-pro">Volver a Gratis</button>'
+        : `<div class="fila" style="margin-top:12px"><input id="codigo-pro" placeholder="Código de amigo" aria-label="Código de amigo"><button class="mini" data-accion="canjear">Canjear</button></div>
+           <p id="msg-codigo" class="tenue" style="margin:6px 0 0"></p>`}</div>
     <h2>Mis datos</h2>
     <div class="tarjeta">${config.preguntasBienvenida.filter((q) => q.tipo === 'opciones').map((q) => `<div class="fila" style="justify-content:space-between"><span class="tenue">${esc(q.texto)}</span><span>${esc(p[q.id] ?? '—')} ${q.unidad && p[q.id] ? esc(q.unidad) : ''}</span></div>`).join('')}
       ${p.correo ? `<div class="fila" style="justify-content:space-between"><span class="tenue">Correo</span><span>${esc(p.correo)}</span></div>` : ''}
@@ -2829,6 +2722,7 @@ function vistaPerfil() {
     <h2>Pruebas</h2>
     <div class="tarjeta interruptor"><span>Desactivar límites del plan gratis</span>
       <input type="checkbox" id="sin-limites" ${estado.sinLimites ? 'checked' : ''}></div>
+    <button class="ancho" style="margin-bottom:12px" data-accion="ver-fin-prueba">Ver la pantalla del final de la prueba</button>
     <p class="tenue aviso">${esc(textos.avisoDatosLocales)}</p>
     <button class="ancho" style="margin-top:16px;color:var(--ambar);background:transparent" data-accion="borrar-todo">Borrar todos mis datos</button>
     <p class="tenue" style="text-align:center">RIRMix ${esc(config.version)}</p>`;
@@ -2910,11 +2804,42 @@ document.addEventListener('click', (ev) => {
     ir: () => transicion(() => { pestanaActual = d.tab; pintar(); }),
     cerrar: cerrarCapa,
     'informe-semanal': () => abrirCapa(vistaInformeSemanal()),
-    'abrir-analisis': () => abrirCapa(vistaAnalisisRemix()),
-    'abrir-estancamientos': () => { if (!esRemix()) return abrirCapa(vistaAnalisisRemix()); abrirCapa(vistaEstancamientos()); },
+    'abrir-analisis': () => (esRemix() ? abrirCapa(R.vistaAnalisis()) : abrirPlan()),
+    'ver-veredicto': () => { if (!esRemix()) return abrirPlan(); estEj = d.id; abrirCapa(R.vistaVeredicto(estEj)); },
+    'volver-veredicto': () => abrirCapa(R.vistaVeredicto(estEj)),
+    etapas: () => abrirCapa(R.vistaEtapas()),
+    'ver-causas': () => { estEj = d.id; causasDesdeSeries = false; abrirCapa(vistaCausas()); },
+    'probar-causa': () => {
+      const c = causasEstancamiento(estEj).causas.find((x) => x.k === d.k);
+      if (!c || R.pruebaActiva()) return;
+      R.empezarPrueba(estEj, c); guardar(); abrirCapa(R.vistaAnalisis()); destello('Prueba empezada. Te la recuerdo en el entreno.');
+    },
+    'cerrar-prueba4': () => { R.cerrarPrueba(true); guardar(); abrirCapa(R.vistaAnalisis()); },
+    'dejar-prueba4': () => { if (!confirm('¿Dejar la prueba? No se guardará ningún resultado.')) return; R.cerrarPrueba(false); guardar(); abrirCapa(R.vistaAnalisis()); },
+    'cerrar-remix': cerrarPlan,
+    'elegir-precio': () => {
+      R.elegirPrecio(d.p);
+      document.querySelectorAll('.precios').forEach((x) => { x.outerHTML = R.selectorPrecio(); });
+      document.querySelectorAll('.boton-pagar').forEach((x) => { x.outerHTML = R.botonPagar(); });
+    },
+    // Aquí se conectará el pago de la tienda. Hasta entonces no se cobra ni se activa nada.
+    pagar: () => abrirHoja(`<p class="rueda-titulo">El pago aún no está disponible</p><p class="tenue" style="text-align:center">Estamos preparándolo. No se te ha cobrado nada.</p>
+      ${pasado.puedeProbar() ? `<button class="principal ancho" data-accion="empezar-prueba">Probar ${config.planes.diasPrueba} días gratis</button>` : ''}<button class="ancho" data-accion="cerrar-hoja">Vale</button>`),
+    'empezar-prueba': () => {
+      if (!pasado.puedeProbar()) return;
+      cerrarHoja(); estado.prueba = { inicio: hoy(), vista: false }; guardar();
+      // Si estabas entrenando vuelves al entreno; si no, vas directo al análisis.
+      if (entreno && debajoDelPlan) cerrarPlan(); else { debajoDelPlan = null; pintar(); $('#capa').hidden = true; abrirCapa(R.vistaAnalisis()); }
+      destello(`REMIX activado ${config.planes.diasPrueba} días`);
+    },
+    'ver-fin-prueba': () => abrirCapa(R.vistaFinPrueba()),
+    'informe-prueba': () => { if (pasado.terminada()) { estado.prueba.vista = true; guardar(); } debajoDelPlan = null; abrirCapa(vistaInformePrueba()); },
+    'cerrar-informe-prueba': () => { if (pasado.terminada()) { estado.prueba.vista = true; guardar(); } cerrarCapa(); },
+    'cerrar-aviso-remix': () => { estado.sinAvisoRemix = hoy(); guardar(); b.closest('.aviso-remix')?.remove(); },
+    'descargar-csv': descargarCSV,
     'ver-estancado': () => { estEj = d.id; abrirCapa(vistaEstancado()); },
     'ver-estancado-volver': () => abrirCapa(vistaEstancado()),
-    'causas-estancado': () => abrirCapa(vistaCausas()),
+    'causas-estancado': () => { causasDesdeSeries = true; abrirCapa(vistaCausas()); },
     'abrir-informe-mes': () => abrirCapa(vistaInformeMensual()),
     'cerrar-informe': () => { estado.informeVisto = mesAnterior(); guardar(); cerrarCapa(); },
     'rueda-listo': () => { const inp = ruedaInput, ex = ruedaExtra, n = ruedaValor(); cerrarRueda(); if (n == null) return; if (ex) ex.listo(n); else if (inp) ponerReps(inp, n); },
@@ -2942,7 +2867,7 @@ document.addEventListener('click', (ev) => {
       if (c.error) { $('#error').textContent = c.error; return; }
       estado.perfil = { ...(estado.perfil || {}), ...c, bio: $('#c-bio').value.trim().slice(0, 150), diasSemana: $('#c-dias').value, tono: $('#c-tono').value }; guardar(); cerrarCapa();
     },
-    'ver-planes': () => { pestanaActual = 'perfil'; pintar(); $('#planes')?.scrollIntoView({ behavior: 'smooth' }); },
+    'ver-planes': abrirPlan,
     'bienvenida-cuenta': () => {
       const c = leerCuenta();
       if (c.error) { $('#error').textContent = c.error; return; }
@@ -3146,7 +3071,7 @@ document.addEventListener('click', (ev) => {
     'volver-musculo': () => abrirCapa(vistaMusculo()),
     'modo-musc': () => { modoMusc = d.m; abrirCapa(vistaMusculos()); },
     'periodo-musc': () => { periodoMusc = Number(d.d); const y = $('#capa').scrollTop; abrirCapa(zonaMusc ? vistaMusculo() : vistaMusculos()); $('#capa').scrollTop = y; },
-    'periodo-bloqueado': () => { zonaMusc = null; cerrarCapa(); pestanaActual = 'perfil'; pintar(); $('#planes')?.scrollIntoView({ behavior: 'smooth' }); },
+    'periodo-bloqueado': abrirPlan,
     valorar: () => { finEntreno.h.valoracion = d.v; guardar(); const y = $('#capa').scrollTop; abrirCapa(vistaFinEntreno()); $('#capa').scrollTop = y; },
     // «Me he equivocado»: quita el entreno del historial y vuelve a abrirlo tal como estaba.
     'reabrir-entreno': () => {
@@ -3156,7 +3081,7 @@ document.addEventListener('click', (ev) => {
       entreno = copia.entreno; finEntreno = null; guardarEntreno(); abrirEntreno();
     },
     'pasar-numeros': () => { estado.rirPalabras = false; guardar(); const y = $('#capa').scrollTop; abrirCapa(vistaFinEntreno()); $('#capa').scrollTop = y; destello('Hecho. Se cambia en Perfil › Ajustes.'); },
-    'cerrar-fin': () => { finEntreno = null; cerrarCapa(); pintar(); },
+    'cerrar-fin': () => { finEntreno = null; cerrarCapa(); pintar(); avisarFinPrueba(); },
     'abrir-ej-entreno': () => abrirEjercicio(d.id, { volver: refrescarEntreno }),
     'descanso-ej': () => {
       const i = Number(d.i), e = entreno.ejercicios[i], actual = descansoDe(e);
@@ -3370,8 +3295,13 @@ document.addEventListener('click', (ev) => {
     'ir-copia': () => { pestanaActual = 'perfil'; pintar(); $('#copia')?.scrollIntoView({ block: 'start' }); },
     importar,
     'guia-importar': () => abrirCapa(vistaGuiaImportar()),
-    'ver-tras-importar': () => { cerrarHoja(); abrirCapa(esRemix() ? vistaAnalisisRemix() : vistaInformeSemanal()); },
-    'restaurar-copia': () => { cerrarHoja(); if (!copiaLeida) return; Object.keys(estado).forEach((k) => delete estado[k]); Object.assign(estado, copiaLeida, { copia: { fecha: hoy(), entrenos: copiaLeida.historial.length } }); copiaLeida = null; ponerMisEjercicios(); guardar(); pestanaActual = 'inicio'; cerrarCapa(); destello('Copia recuperada'); },
+    'ver-tras-importar': () => { cerrarHoja(); 
+      if (esRemix()) { abrirCapa(R.vistaAnalisis()); return; }
+      // El primer veredicto de tu historial va de regalo.
+      const v = A.veredictos(estado.historial).filter((x) => x.estado !== 'faltan').sort((a, b2) => (b2.estado === 'sube') - (a.estado === 'sube') || b2.n - a.n)[0];
+      abrirCapa(v ? R.vistaVeredicto(v.id, true) : vistaInformeSemanal());
+    },
+    'restaurar-copia': () => { cerrarHoja(); if (!copiaLeida) return; const { prueba } = estado; Object.keys(estado).forEach((k) => delete estado[k]); Object.assign(estado, prueba ? { prueba } : {}, copiaLeida, { copia: { fecha: hoy(), entrenos: copiaLeida.historial.length } }); copiaLeida = null; ponerMisEjercicios(); guardar(); pestanaActual = 'inicio'; cerrarCapa(); destello('Copia recuperada'); },
 
     progresion: () => {
       // «Atrás» vuelve a la pantalla desde la que se abrió el ejercicio y al mismo sitio de la lista.
@@ -3476,6 +3406,7 @@ document.addEventListener('change', async (ev) => {
     } catch { alert('Ese archivo no es una copia de RIRMix.'); }
     ev.target.value = '';
   }
+  if (ev.target.dataset.etapa && ev.target.value) { R.ponerEtapa(ev.target.dataset.etapa, ev.target.value); const y = $('#capa').scrollTop; abrirCapa(R.vistaEtapas()); $('#capa').scrollTop = y; }
   if (ev.target.id === 'sin-limites') { estado.sinLimites = ev.target.checked; guardar(); }
   if (ev.target.id === 'foto-mi-ej' && ev.target.files[0]) {
     const b = borrador;
@@ -3502,6 +3433,9 @@ async function arrancar() {
   catalogo.enEspera = catalogo.ejercicios.filter(espera);
   catalogo.ejercicios = catalogo.ejercicios.filter((e) => !espera(e));
   A = crearAnalisis({ ejercicio, zonasEjercicio, modoReg, rirEfectiva: config.seriesEfectivasRIRMax, rirObjetivo: config.sugerencia.rirObjetivo });
+  R = crearRemix({ get estado() { return estado; }, get A() { return A; }, get config() { return config; },
+    esc, kg, num, vacio, plural, T, ico, cabecera, fechaCorta, hoy, iso, diasEntre, ejercicio, nombreEj, anim, seriesZonas, barraZonas, svgCalor,
+    NOMBRE_ZONA, SERIES_ZONA_LLENA, MEDALLA, datosMes, recordsEntre, causasEstancamiento, cumpleCausa, resumenRIR, esRemix, pasado, PRUEBAS_MIN });
   // Con la app abierta en dos ventanas, solo guarda la última: si no, una borraría lo que apunta la otra.
   ventanaUnica(CLAVE, () => {
     memoria.parar(); clearInterval(temporizador.id);
@@ -3518,13 +3452,13 @@ async function arrancar() {
   pintar();
   if (!estado.perfil) { pasoBienvenida = 0; respuestas = {}; abrirCapa(vistaBienvenida()); }
   else if (habiaEntreno) abrirEntreno(); // vuelves justo donde lo dejaste
-  // Plan REMIX: el primer día que abres la app en un mes nuevo, sale el informe del mes anterior.
-  else if (esRemix() && estado.informeVisto !== mesAnterior() && estado.historial.some((h) => h.fecha.startsWith(mesAnterior()))) abrirCapa(vistaInformeMensual());
+  else avisarFinPrueba();
   // Por si el móvil cierra la app en segundo plano sin avisar.
   addEventListener('pagehide', guardarEntreno);
   document.addEventListener('visibilitychange', () => { if (document.hidden) guardarEntreno(); else {
     if (entreno) { pantallaEncendida(true); pintarDescanso(); }
     if (diaPintado !== hoy()) pintarConScroll(); // la app se quedó abierta de un día para otro
+    avisarFinPrueba();
   } });
   navigator.storage?.persist?.().catch(() => {}); // pide al móvil que no borre los datos si le falta espacio
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

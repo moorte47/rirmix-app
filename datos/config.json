@@ -85,8 +85,13 @@
   ],
   "planes": {
     "limitesActivados": true,
+    "diasPrueba": 14,
+    "precios": {
+      "mes": 3.99,
+      "anio": 34.99
+    },
     "gratis": {
-      "rutinasLibresMax": 3,
+      "rutinasLibresMax": 4,
       "diasGuiadaPermitidos": [
         3
       ],
