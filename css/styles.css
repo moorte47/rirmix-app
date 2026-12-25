@@ -1068,3 +1068,7 @@ details.tarjeta summary { cursor: pointer; min-height: 30px; }
 .guia-app ol { margin: 10px 0 0; padding-left: 20px; }
 .guia-app li { margin-bottom: 8px; line-height: 1.45; }
 .guia-app a.boton { display: block; box-sizing: border-box; text-align: center; text-decoration: none; margin-top: 12px; }
+
+/* Aviso cuando la app se ha abierto en otra ventana */
+.otra-ventana { position: fixed; inset: 0; z-index: 1000; background: var(--fondo); display: grid; place-items: center; padding: 24px; text-align: center; }
+.otra-ventana > div { max-width: 360px; }
