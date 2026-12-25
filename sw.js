@@ -1,18 +1,18 @@
 // Guarda los archivos para que la app abra sin conexión.
 // Sube el número de versión cuando cambies archivos para que los móviles se actualicen.
-const CACHE = 'rirmix-v75';
-// Las animaciones van aparte y no se borran al actualizar la app: se bajan la primera vez que
-// abres un ejercicio y luego funcionan sin conexión. Así no van dentro del paquete de la tienda.
+const CACHE = 'rirmix-v76';
+// Las animaciones van aparte y no se borran al actualizar la app: se bajan al ver un ejercicio o
+// poco a poco con la app abierta (guardarAnimaciones en app.js) y luego funcionan sin conexión. Así no van dentro del paquete de la tienda.
 const CACHE_ANIM = 'rirmix-animaciones';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/styles.css', 'js/app.js', 'js/cuerpo.js', 'js/analisis.js', 'js/importar.js', 'js/memoria.js', 'js/vendor/idiomorph.esm.js',
-  'datos/config.json', 'datos/catalogo.json', 'datos/rutinas.json', 'datos/textos.json', 'datos/alias.json',
+  'datos/config.json', 'datos/catalogo.json', 'datos/rutinas.json', 'datos/textos.json', 'datos/alias.json', 'animaciones/versiones.json',
   'iconos/logo.svg', 'fuentes/bebas-neue.woff2', 'iconos/icon-192.png', 'iconos/icon-512.png'
 ];
 
 // Solo se guardan en el móvil los archivos públicos de la app. Las respuestas del servidor (entrenos, perfil) no
 // pasan por aquí: se quedarían guardadas al cerrar sesión.
-const PUBLICOS = new Set([...ARCHIVOS, 'animaciones/versiones.json'].map((a) => new URL(a, self.registration.scope).href));
+const PUBLICOS = new Set(ARCHIVOS.map((a) => new URL(a, self.registration.scope).href));
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
@@ -41,14 +41,21 @@ async function datosVideo(url) {
       const cache = await caches.open(CACHE_ANIM);
       let resp = await cache.match(url);
       if (!resp) {
-        const red = await fetch(url);
-        if (red.status !== 200) return { error: red };
-        await cache.put(url, red.clone());
-        resp = red;
-        // Borra las versiones viejas del mismo vídeo (misma ruta, otro ?v=).
         const ruta = new URL(url).pathname;
-        for (const k of await cache.keys()) if (k.url !== url && new URL(k.url).pathname === ruta) cache.delete(k);
-        for (const k of memoria.keys()) if (k !== url && new URL(k).pathname === ruta) memoria.delete(k);
+        const bajar = fetch(url).then(async (red) => {
+          if (red.status !== 200) return { error: red };
+          await cache.put(url, red.clone());
+          // Borra las versiones viejas del mismo vídeo (misma ruta, otro ?v=).
+          for (const k of await cache.keys()) if (k.url !== url && new URL(k.url).pathname === ruta) cache.delete(k);
+          for (const k of memoria.keys()) if (k !== url && new URL(k).pathname === ruta) memoria.delete(k);
+          return { red };
+        });
+        // Si hay una versión anterior guardada, se usa cuando no hay conexión o la red se queda colgada.
+        const vieja = await cache.match(url, { ignoreSearch: true });
+        const nueva = await (vieja ? Promise.race([bajar.catch(() => null), new Promise((ok) => setTimeout(ok, ESPERA_RED))]) : bajar);
+        if (nueva?.error && !vieja) return nueva;
+        if (!nueva?.red) return { buf: await vieja.arrayBuffer(), tipo: vieja.headers.get('Content-Type') || 'video/mp4' };
+        resp = nueva.red;
       }
       const d = { buf: await resp.arrayBuffer(), tipo: resp.headers.get('Content-Type') || 'video/mp4' };
       memoria.set(url, d);

@@ -1081,3 +1081,5 @@ details.tarjeta summary { cursor: pointer; min-height: 30px; }
 .acciones-propio { margin-top: 12px; }
 .chips-ejercicios .chip[aria-pressed] { min-height: 40px; }
 .chip.coral.suave { background: #7E2A2B; }
+.menu-mi-ej { flex: 0 0 auto; align-self: flex-start; min-width: 44px; min-height: 44px; margin: -6px -8px 0 0; }
+.origen-cat { margin: 8px 0; }
