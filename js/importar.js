@@ -159,7 +159,8 @@ export function emparejar(nombre, ejercicios, alias) {
     || ejercicios.find((e) => clave(e.nombre) === k || clave(`${e.nombre} ${e.material}`) === k)?.id || null;
 }
 // Nombres que antes se emparejaban con otro ejercicio. Al volver a abrir el mismo archivo no se traen dos veces.
-export const ANTES_ERA = { 'press-militar-sentado-barra': 'press-militar-barra', 'remo-sentado-polea-ancho': 'remo-sentado-polea' };
+export const ANTES_ERA = { 'press-militar-sentado-barra': 'press-militar-barra', 'remo-sentado-polea-ancho': 'remo-sentado-polea',
+  'remo-isolateral-maquina': 'remo-pecho-apoyado-maquina', 'pullover-cuerda-polea': 'pullover-polea', 'curl-inverso-barra': 'curl-inverso-barra-z' };
 // Los que más se parecen, para elegir a mano. No se ponen solos.
 export function parecidos(nombre, ejercicios, alias, cuantos = 3) {
   const p = palabras(nombre);

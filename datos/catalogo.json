@@ -318,7 +318,8 @@
       "unilateral": false,
       "variantes": [
         "cruce-poleas",
-        "aperturas-mancuernas"
+        "aperturas-mancuernas",
+        "aperturas-unilateral-peck-deck"
       ],
       "comoSeHace": "Ajusta el asiento para que las asas queden a la altura del pecho.\nCon los codos ligeramente flexionados, junta las asas delante del pecho apretando.\nAbre despacio hasta notar estiramiento, sin llevar los brazos más atrás del cuerpo.",
       "anatomia": "Pecho aislado, con tensión en todo el recorrido.",
@@ -343,7 +344,8 @@
       "unilateral": false,
       "variantes": [
         "aperturas-peck-deck",
-        "cruce-poleas-bajas"
+        "cruce-poleas-bajas",
+        "cruce-unilateral-poleas-altas"
       ],
       "comoSeHace": "Poleas altas, da un paso adelante con el torso algo inclinado.\nCon los codos ligeramente flexionados, baja las manos en arco hasta juntarlas delante de la cadera.\nVuelve despacio hasta notar estiramiento.",
       "anatomia": "Parte media y baja del pecho, con tensión constante.",
@@ -368,7 +370,8 @@
       "unilateral": false,
       "variantes": [
         "cruce-poleas",
-        "press-inclinado-mancuernas"
+        "press-inclinado-mancuernas",
+        "cruce-unilateral-poleas-bajas"
       ],
       "comoSeHace": "Poleas bajas, un paso adelante.\nCon los codos ligeramente flexionados, sube las manos en arco desde las caderas hasta juntarlas a la altura de la barbilla.\nBaja controlando.",
       "anatomia": "Parte alta del pecho: tiras en la dirección de esas fibras.",
@@ -585,8 +588,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "flexiones-inclinadas-peso-corporal",
@@ -612,8 +614,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "flexiones-declinadas-peso-corporal",
@@ -639,8 +640,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "cruce-poleas-medias",
@@ -666,8 +666,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "press-pecho-polea",
@@ -693,8 +692,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "press-suelo-mancuernas",
@@ -720,8 +718,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "press-hexagonal-mancuernas",
@@ -743,6 +740,83 @@
       ],
       "comoSeHace": "Túmbate en el banco con las mancuernas pegadas entre sí encima del pecho y las palmas enfrentadas.\nBaja hacia el pecho sin dejar de apretar una mancuerna contra la otra.\nEmpuja hacia arriba manteniendo la presión.",
       "anatomia": "El pecho empuja y aprieta a la vez, con mucho trabajo del tríceps.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
+    },
+    {
+      "id": "aperturas-unilateral-peck-deck",
+      "nombre": "Aperturas en peck deck a una mano",
+      "material": "Máquina",
+      "musculo": "Pecho",
+      "principal": "Pectoral (estiramiento)",
+      "musculoPrincipal": "Pectoral mayor",
+      "secundarios": [
+        "Deltoides anterior"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": true,
+      "variantes": [
+        "aperturas-peck-deck",
+        "cruce-unilateral-poleas-altas"
+      ],
+      "comoSeHace": "Ajusta el asiento para que el asa quede a la altura del pecho y agárrala con una mano.\nApoya la otra mano en el pectoral que trabaja para notar cómo se contrae.\nLleva el asa hasta delante del pecho sin girar el tronco y vuelve despacio. Al acabar, cambia de lado.",
+      "anatomia": "Un pectoral cada vez, con tensión en todo el recorrido.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "cruce-unilateral-poleas-altas",
+      "nombre": "Cruce de polea alta a una mano",
+      "material": "Polea",
+      "musculo": "Pecho",
+      "principal": "Pectoral medio e inferior",
+      "musculoPrincipal": "Pectoral mayor (porción esternal)",
+      "secundarios": [
+        "Deltoides anterior"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": true,
+      "variantes": [
+        "cruce-poleas",
+        "cruce-unilateral-poleas-bajas"
+      ],
+      "comoSeHace": "Polea alta, un paso adelante y el torso algo inclinado. Agarra el asa con una mano.\nApoya la otra mano en el pectoral que trabaja.\nCon el codo algo flexionado, baja la mano en arco hasta delante de la cadera.\nVuelve despacio hasta notar estiramiento y cambia de lado al acabar.",
+      "anatomia": "Parte media y baja de un pectoral cada vez.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "cruce-unilateral-poleas-bajas",
+      "nombre": "Cruce de polea baja a una mano",
+      "material": "Polea",
+      "musculo": "Pecho",
+      "principal": "Pectoral superior",
+      "musculoPrincipal": "Pectoral mayor (porción clavicular)",
+      "secundarios": [
+        "Deltoides anterior"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": true,
+      "variantes": [
+        "cruce-poleas-bajas",
+        "cruce-unilateral-poleas-altas"
+      ],
+      "comoSeHace": "Polea baja, un paso adelante. Agarra el asa con una mano, con el brazo abajo.\nApoya la otra mano en el pectoral que trabaja.\nCon el codo algo flexionado, sube la mano en arco hasta la altura del pecho alto.\nBaja controlando y cambia de lado al acabar.",
+      "anatomia": "Parte alta de un pectoral cada vez.",
       "genero": [
         "hombre",
         "mujer"
@@ -984,7 +1058,9 @@
       "unilateral": false,
       "variantes": [
         "jalon-unilateral-polea",
-        "pullover-mancuerna"
+        "pullover-mancuerna",
+        "pullover-cuerda-polea",
+        "pullover-maquina"
       ],
       "comoSeHace": "De pie frente a la polea alta con una barra o cuerda, torso algo inclinado y brazos casi rectos.\nLleva la barra en arco desde arriba hasta los muslos sin doblar los codos.\nSube controlando hasta notar estiramiento en el dorsal.",
       "anatomia": "Dorsal aislado, casi sin bíceps.",
@@ -1086,7 +1162,8 @@
       "unilateral": false,
       "variantes": [
         "remo-sentado-polea",
-        "remo-t-barra"
+        "remo-t-barra",
+        "remo-isolateral-maquina"
       ],
       "comoSeHace": "Apoya el pecho en el soporte y agarra las asas con los brazos estirados.\nTira llevando los codos hacia atrás hasta juntar las escápulas, sin despegar el pecho.\nVuelve despacio hasta estirar.",
       "anatomia": "Dorsal y centro de la espalda, sin cargar la zona lumbar.",
@@ -1377,8 +1454,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "remo-landmine-barra",
@@ -1404,8 +1480,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "remo-invertido-barra",
@@ -1431,8 +1506,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "remo-supino-barra",
@@ -1458,8 +1532,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "remo-sentado-polea-ancho",
@@ -1485,8 +1558,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "rack-pull-barra",
@@ -1513,8 +1585,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "encogimientos-polea",
@@ -1539,8 +1610,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "encogimientos-multipower",
@@ -1565,8 +1635,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "superman-peso-corporal",
@@ -1588,6 +1657,138 @@
       ],
       "comoSeHace": "Túmbate boca abajo con los brazos estirados por delante de la cabeza.\nSube a la vez brazos, pecho y piernas unos centímetros.\nAguanta un segundo y baja con control.",
       "anatomia": "Los músculos de la espalda baja y el glúteo arquean el cuerpo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
+    },
+    {
+      "id": "pullover-cuerda-polea",
+      "nombre": "Pullover en polea con cuerda",
+      "material": "Polea",
+      "musculo": "Espalda",
+      "principal": "Dorsal (aislamiento)",
+      "musculoPrincipal": "Dorsal ancho",
+      "secundarios": [
+        "Redondo mayor",
+        "Tríceps (cabeza larga)"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "pullover-polea",
+        "pullover-maquina"
+      ],
+      "comoSeHace": "De pie frente a la polea alta, coge la cuerda con las palmas enfrentadas, el torso algo inclinado y los brazos casi rectos.\nLleva la cuerda en arco hasta los lados de los muslos, separando las manos al final.\nSube controlando hasta notar estiramiento en el dorsal.",
+      "anatomia": "Dorsal aislado. La cuerda deja llevar las manos un poco más atrás que la barra.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "pullover-maquina",
+      "nombre": "Pullover en máquina",
+      "material": "Máquina",
+      "musculo": "Espalda",
+      "principal": "Dorsal (aislamiento)",
+      "musculoPrincipal": "Dorsal ancho",
+      "secundarios": [
+        "Redondo mayor",
+        "Pectoral mayor (porción esternal)",
+        "Tríceps (cabeza larga)"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "pullover-polea",
+        "pullover-mancuerna"
+      ],
+      "comoSeHace": "Siéntate con la espalda apoyada y los hombros a la altura del eje de la máquina.\nApoya los codos en las almohadillas y sujeta la barra sin apretar.\nEmpuja con los codos hacia abajo hasta tenerlos junto al cuerpo.\nVuelve despacio hasta notar estiramiento en el dorsal.",
+      "anatomia": "Dorsal aislado: empujas con los codos y el bíceps casi no ayuda.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "remo-isolateral-maquina",
+      "nombre": "Remo isolateral",
+      "material": "Máquina",
+      "musculo": "Espalda",
+      "principal": "Zona media (tirón horizontal)",
+      "musculoPrincipal": "Dorsal ancho, trapecio medio, romboides",
+      "secundarios": [
+        "Bíceps"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "remo-pecho-apoyado-maquina",
+        "remo-alto-isolateral-maquina"
+      ],
+      "comoSeHace": "Siéntate con el pecho apoyado y agarra las asas con los brazos estirados.\nTira de las asas en línea recta, llevando los codos hacia atrás sin despegar el pecho.\nVuelve despacio hasta estirar. Cada brazo va por su lado, así que también puedes hacerlo de uno en uno.",
+      "anatomia": "Centro de la espalda y dorsal. Cada lado mueve su propio peso.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "remo-alto-isolateral-maquina",
+      "nombre": "Remo alto isolateral",
+      "material": "Máquina",
+      "musculo": "Espalda",
+      "principal": "Dorsal (tirón desde arriba)",
+      "musculoPrincipal": "Dorsal ancho, trapecio medio, romboides",
+      "secundarios": [
+        "Bíceps"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "remo-isolateral-maquina",
+        "jalon-neutro-polea"
+      ],
+      "comoSeHace": "Siéntate con los muslos bajo las almohadillas y el pecho apoyado. Agarra las asas arriba, con los brazos estirados.\nTira hacia abajo y hacia atrás, llevando los codos hacia las costillas.\nVuelve despacio hasta estirar el dorsal. También puedes hacerlo de un brazo en uno.",
+      "anatomia": "Dorsal sobre todo, porque tiras desde arriba. Cada lado mueve su propio peso.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "remo-bajo-isolateral-maquina",
+      "nombre": "Remo bajo isolateral",
+      "material": "Máquina",
+      "musculo": "Espalda",
+      "principal": "Dorsal bajo y zona media",
+      "musculoPrincipal": "Dorsal ancho, trapecio medio, romboides",
+      "secundarios": [
+        "Bíceps"
+      ],
+      "tipo": "Compuesto",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "remo-isolateral-maquina",
+        "remo-sentado-polea"
+      ],
+      "comoSeHace": "Siéntate con el pecho apoyado y agarra las asas de abajo con los brazos estirados.\nTira hacia la cintura con los codos pegados al cuerpo.\nVuelve despacio hasta estirar, sin despegar el pecho.",
+      "anatomia": "Dorsal y centro de la espalda, con los codos pegados. Cada lado mueve su propio peso.",
       "genero": [
         "hombre",
         "mujer"
@@ -1701,7 +1902,7 @@
     },
     {
       "id": "elevaciones-laterales-polea",
-      "nombre": "Elevación lateral en polea",
+      "nombre": "Elevación lateral en polea unilateral",
       "material": "Polea",
       "musculo": "Hombro",
       "principal": "Deltoides lateral",
@@ -1715,7 +1916,8 @@
       "unilateral": true,
       "variantes": [
         "elevaciones-laterales-mancuernas",
-        "elevaciones-laterales-maquina"
+        "elevaciones-laterales-maquina",
+        "elevaciones-laterales-doble-polea"
       ],
       "comoSeHace": "Polea baja, colócate de lado y agarra el asa con la mano más lejana.\nSube el brazo hacia el lado hasta la altura del hombro con el codo ligeramente flexionado.\nBaja despacio hasta cruzar un poco por delante del cuerpo.",
       "anatomia": "Hombro lateral con tensión desde el principio. Crece igual que con mancuernas.",
@@ -2113,12 +2315,11 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "elevacion-frontal-polea",
-      "nombre": "Elevación frontal en polea",
+      "nombre": "Elevación frontal en polea unilateral",
       "material": "Polea",
       "musculo": "Hombro",
       "principal": "Deltoides anterior",
@@ -2132,7 +2333,8 @@
       "unilateral": true,
       "variantes": [
         "elevaciones-frontales-mancuernas",
-        "elevacion-frontal-disco"
+        "elevacion-frontal-disco",
+        "elevacion-frontal-cuerda-polea"
       ],
       "comoSeHace": "De espaldas a la polea baja, coge el asa con el brazo estirado junto al muslo.\nSube el brazo al frente hasta la altura del hombro.\nBaja despacio sin balancear el cuerpo.",
       "anatomia": "La parte delantera del hombro sube el brazo con tensión constante.",
@@ -2140,8 +2342,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "elevacion-frontal-disco",
@@ -2167,8 +2368,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "remo-al-menton-mancuernas",
@@ -2193,8 +2393,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "remo-al-menton-polea",
@@ -2219,8 +2418,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "rotacion-externa-polea",
@@ -2246,8 +2444,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "rotacion-interna-polea",
@@ -2273,8 +2470,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "press-landmine-barra",
@@ -2300,8 +2496,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "push-press-barra",
@@ -2327,8 +2522,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "flexiones-pica-peso-corporal",
@@ -2350,6 +2544,59 @@
       ],
       "comoSeHace": "Con manos y pies en el suelo, sube la cadera hasta formar una V invertida.\nDobla los codos y baja la cabeza hacia el suelo, por delante de las manos.\nEmpuja hasta estirar los brazos con la cadera alta.",
       "anatomia": "Hombro y tríceps empujan el cuerpo casi en vertical.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
+    },
+    {
+      "id": "elevaciones-laterales-doble-polea",
+      "nombre": "Elevación lateral en polea doble",
+      "material": "Polea",
+      "musculo": "Hombro",
+      "principal": "Deltoides lateral",
+      "musculoPrincipal": "Deltoides lateral",
+      "secundarios": [
+        "Trapecio superior",
+        "Supraespinoso"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "elevaciones-laterales-polea",
+        "elevaciones-laterales-mancuernas"
+      ],
+      "comoSeHace": "Ponte entre dos poleas bajas y coge cada asa con la mano contraria, con los cables cruzados por delante.\nSube los dos brazos a la vez hacia los lados hasta la altura del hombro, con los codos algo flexionados.\nBaja despacio hasta que las manos se crucen un poco por delante.",
+      "anatomia": "Los dos hombros a la vez, con tensión desde el principio.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false,
+      "esperaVideo": true
+    },
+    {
+      "id": "elevacion-frontal-cuerda-polea",
+      "nombre": "Elevación frontal en polea con cuerda",
+      "material": "Polea",
+      "musculo": "Hombro",
+      "principal": "Deltoides anterior",
+      "musculoPrincipal": "Deltoides anterior",
+      "secundarios": [
+        "Deltoides lateral",
+        "Pectoral mayor (porción clavicular)"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "elevacion-frontal-polea",
+        "elevacion-frontal-disco"
+      ],
+      "comoSeHace": "De espaldas a la polea baja, con la cuerda entre las piernas, coge un extremo con cada mano.\nSube los brazos casi rectos al frente hasta la altura de los hombros.\nBaja despacio sin balancear el cuerpo.",
+      "anatomia": "La parte delantera de los dos hombros, con tensión constante.",
       "genero": [
         "hombre",
         "mujer"
@@ -2666,31 +2913,6 @@
       "revisado": false
     },
     {
-      "id": "curl-inverso-barra-z",
-      "nombre": "Curl inverso",
-      "material": "Barra Z",
-      "musculo": "Bíceps",
-      "principal": "Braquiorradial y antebrazo",
-      "musculoPrincipal": "Braquiorradial, braquial",
-      "secundarios": [
-        "Bíceps braquial",
-        "Extensores de muñeca"
-      ],
-      "tipo": "Aislamiento",
-      "nivel": "Principiante",
-      "unilateral": false,
-      "variantes": [
-        "curl-martillo-mancuernas"
-      ],
-      "comoSeHace": "Agarra la barra con las palmas hacia abajo, al ancho de los hombros.\nSube doblando los codos sin mover los brazos ni doblar las muñecas.\nBaja despacio.",
-      "anatomia": "Antebrazo y braquial, con menos bíceps.",
-      "genero": [
-        "hombre",
-        "mujer"
-      ],
-      "revisado": false
-    },
-    {
       "id": "curl-predicador-mancuerna",
       "nombre": "Curl predicador a una mano con mancuerna",
       "material": "Mancuernas",
@@ -2707,7 +2929,8 @@
       "variantes": [
         "curl-predicador-barra-z",
         "curl-predicador-maquina",
-        "curl-concentrado-mancuerna"
+        "curl-concentrado-mancuerna",
+        "curl-predicador-doble-mancuernas"
       ],
       "comoSeHace": "Apoya todo el brazo en el banco, con hombro, codo y muñeca en línea.\nSube la mancuerna sin girar el brazo ni tirar del hombro.\nBaja despacio hasta casi estirar el codo.",
       "anatomia": "Bíceps sin trampas: el apoyo no te deja balancearte.",
@@ -2818,8 +3041,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "curl-arana-mancuernas",
@@ -2844,8 +3066,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "curl-zottman-mancuernas",
@@ -2871,8 +3092,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "curl-polea-alta",
@@ -2897,35 +3117,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
-    },
-    {
-      "id": "curl-inverso-polea",
-      "nombre": "Curl inverso en polea",
-      "material": "Polea",
-      "musculo": "Bíceps",
-      "principal": "Braquiorradial",
-      "musculoPrincipal": "Braquiorradial, braquial",
-      "secundarios": [
-        "Extensores de muñeca",
-        "Bíceps"
-      ],
-      "tipo": "Aislamiento",
-      "nivel": "Principiante",
-      "unilateral": false,
-      "variantes": [
-        "curl-inverso-barra-z",
-        "curl-polea"
-      ],
-      "comoSeHace": "De pie frente a la polea baja, coge la barra con las palmas hacia abajo.\nSube sin mover los codos y con las muñecas rectas.\nBaja despacio hasta estirar los brazos.",
-      "anatomia": "El braquiorradial dobla el codo con la palma hacia abajo.",
-      "genero": [
-        "hombre",
-        "mujer"
-      ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "curl-unilateral-polea",
@@ -2950,8 +3142,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "curl-martillo-predicador-mancuerna",
@@ -2972,6 +3163,32 @@
       ],
       "comoSeHace": "Apoya la parte de atrás del brazo en el banco predicador con el pulgar hacia arriba.\nSube la mancuerna sin girar la muñeca.\nBaja despacio hasta casi estirar el codo.",
       "anatomia": "Braquial y braquiorradial doblan el codo con el brazo apoyado.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
+    },
+    {
+      "id": "curl-predicador-doble-mancuernas",
+      "nombre": "Curl predicador con dos mancuernas",
+      "material": "Mancuernas",
+      "musculo": "Bíceps",
+      "principal": "Bíceps (cabeza corta)",
+      "musculoPrincipal": "Bíceps braquial (cabeza corta)",
+      "secundarios": [
+        "Braquial",
+        "Braquiorradial"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Intermedio",
+      "unilateral": false,
+      "variantes": [
+        "curl-predicador-mancuerna",
+        "curl-predicador-barra-z"
+      ],
+      "comoSeHace": "Siéntate en el banco predicador con los dos brazos apoyados en la almohadilla y una mancuerna en cada mano.\nSube las dos a la vez sin despegar los brazos.\nBaja despacio hasta casi estirar los codos.",
+      "anatomia": "Bíceps aislado: con el brazo apoyado no puedes balancearte.",
       "genero": [
         "hombre",
         "mujer"
@@ -3378,8 +3595,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "patada-triceps-mancuerna",
@@ -3404,8 +3620,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "extension-sobre-cabeza-barra-z",
@@ -3430,8 +3645,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "extension-sobre-cabeza-unilateral-mancuerna",
@@ -3456,8 +3670,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "extension-triceps-maquina",
@@ -3482,8 +3695,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "press-cerrado-multipower",
@@ -3509,8 +3721,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "extension-triceps-cruzada-polea",
@@ -3535,8 +3746,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "extension-triceps-supina-polea",
@@ -3561,8 +3771,33 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
+    },
+    {
+      "id": "curl-inverso-barra-z",
+      "nombre": "Curl invertido con barra Z",
+      "material": "Barra Z",
+      "musculo": "Antebrazo",
+      "principal": "Braquiorradial",
+      "musculoPrincipal": "Braquiorradial, extensores de muñeca",
+      "secundarios": [
+        "Bíceps",
+        "Braquial"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "curl-martillo-mancuernas",
+        "curl-inverso-barra"
+      ],
+      "comoSeHace": "Agarra la barra con las palmas hacia abajo, al ancho de los hombros.\nSube doblando los codos sin mover los brazos ni doblar las muñecas.\nBaja despacio.",
+      "anatomia": "Antebrazo y braquial, con menos bíceps.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
     },
     {
       "id": "curl-muneca-barra",
@@ -3640,6 +3875,32 @@
       "revisado": false
     },
     {
+      "id": "curl-inverso-polea",
+      "nombre": "Curl invertido en polea",
+      "material": "Polea",
+      "musculo": "Antebrazo",
+      "principal": "Braquiorradial",
+      "musculoPrincipal": "Braquiorradial, extensores de muñeca",
+      "secundarios": [
+        "Bíceps",
+        "Braquial"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "curl-inverso-barra-z",
+        "curl-polea"
+      ],
+      "comoSeHace": "De pie frente a la polea baja, coge la barra con las palmas hacia abajo.\nSube sin mover los codos y con las muñecas rectas.\nBaja despacio hasta estirar los brazos.",
+      "anatomia": "El braquiorradial dobla el codo con la palma hacia abajo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
+    },
+    {
       "id": "curl-muneca-mancuernas",
       "nombre": "Curl de muñeca con mancuernas",
       "material": "Mancuernas",
@@ -3662,8 +3923,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "curl-muneca-inverso-mancuernas",
@@ -3688,8 +3948,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "curl-muneca-espalda-barra",
@@ -3713,12 +3972,11 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "curl-inverso-mancuernas",
-      "nombre": "Curl inverso con mancuernas",
+      "nombre": "Curl invertido con mancuernas",
       "material": "Mancuernas",
       "musculo": "Antebrazo",
       "principal": "Braquiorradial",
@@ -3740,8 +3998,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "paseo-maleta-mancuerna",
@@ -3768,8 +4025,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "colgarse-barra-fija",
@@ -3790,6 +4046,33 @@
       ],
       "comoSeHace": "Cuélgate de la barra con las manos al ancho de los hombros y los brazos estirados.\nMantén el cuerpo quieto y respira con calma.\nAguanta el tiempo indicado y baja sin soltarte de golpe.",
       "anatomia": "Los dedos y el antebrazo sostienen todo el peso del cuerpo.",
+      "genero": [
+        "hombre",
+        "mujer"
+      ],
+      "revisado": false
+    },
+    {
+      "id": "curl-inverso-barra",
+      "nombre": "Curl invertido con barra",
+      "material": "Barra",
+      "musculo": "Antebrazo",
+      "principal": "Braquiorradial",
+      "musculoPrincipal": "Braquiorradial, extensores de muñeca",
+      "secundarios": [
+        "Bíceps",
+        "Braquial"
+      ],
+      "tipo": "Aislamiento",
+      "nivel": "Principiante",
+      "unilateral": false,
+      "variantes": [
+        "curl-inverso-barra-z",
+        "curl-inverso-polea",
+        "curl-inverso-mancuernas"
+      ],
+      "comoSeHace": "De pie, coge la barra con las palmas hacia abajo, a la anchura de los hombros.\nSube la barra sin mover los codos ni doblar las muñecas.\nBaja despacio hasta estirar los brazos.",
+      "anatomia": "Parte de arriba del antebrazo, con ayuda del braquial.",
       "genero": [
         "hombre",
         "mujer"
@@ -4495,8 +4778,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "sentadilla-mancuernas",
@@ -4521,8 +4803,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "sentadilla-sumo-kettlebell",
@@ -4547,8 +4828,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "zancada-lateral-peso-corporal",
@@ -4573,8 +4853,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "peso-muerto-rumano-unilateral-mancuerna",
@@ -4599,8 +4878,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "buenos-dias-barra",
@@ -4625,8 +4903,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "sentadilla-pared-peso-corporal",
@@ -4650,8 +4927,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "sentadilla-bulgara-barra",
@@ -4676,8 +4952,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "prensa-unilateral-maquina",
@@ -4702,8 +4977,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "extension-cuadriceps-unilateral-maquina",
@@ -4725,8 +4999,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "aduccion-cadera-polea",
@@ -4751,8 +5024,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "hip-thrust-barra",
@@ -4927,8 +5199,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "pull-through-polea",
@@ -4954,8 +5225,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "puente-gluteo-unilateral-peso-corporal",
@@ -4980,8 +5250,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "puente-gluteo-barra",
@@ -5006,8 +5275,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "patada-gluteo-suelo-peso-corporal",
@@ -5032,8 +5300,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "abduccion-cadera-cuadrupedia-peso-corporal",
@@ -5058,8 +5325,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "abduccion-cadera-polea",
@@ -5084,8 +5350,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "abduccion-cadera-tumbado-peso-corporal",
@@ -5108,8 +5373,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "almeja-peso-corporal",
@@ -5133,8 +5397,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "elevacion-talones-de-pie-maquina",
@@ -5257,8 +5520,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "elevacion-talones-peso-corporal",
@@ -5283,8 +5545,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "elevacion-talones-unilateral-mancuerna",
@@ -5308,8 +5569,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "crunch-polea",
@@ -5614,8 +5874,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "crunch-bicicleta-peso-corporal",
@@ -5640,8 +5899,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "elevacion-piernas-tumbado-peso-corporal",
@@ -5667,8 +5925,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "abdominales-completos-peso-corporal",
@@ -5694,8 +5951,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "bicho-muerto-peso-corporal",
@@ -5721,8 +5977,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "hollow-hold-peso-corporal",
@@ -5748,8 +6003,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "navaja-peso-corporal",
@@ -5775,8 +6029,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "bird-dog-peso-corporal",
@@ -5803,8 +6056,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "toques-talon-peso-corporal",
@@ -5829,8 +6081,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "escaladores-peso-corporal",
@@ -5856,8 +6107,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "flexion-lateral-mancuerna",
@@ -5883,8 +6133,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "elevacion-rodillas-barra-fija",
@@ -5937,8 +6186,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "crunch-declinado-banco",
@@ -5964,8 +6212,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "lenador-bajo-polea",
@@ -5991,8 +6238,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "rotacion-tronco-polea",
@@ -6018,8 +6264,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     }
   ],
   "retirados": [

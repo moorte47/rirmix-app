@@ -962,14 +962,14 @@ const normal = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').t
 // Palabras de lo que se escribe, en singular y sin «de», «en», «con»...: «laterales» encuentra «Elevación lateral».
 // Cada una vale por su principio («pres» encuentra «Press»), pero no por el medio: «lateral» no es «unilateral».
 const SOBRAN = new Set(['a', 'al', 'con', 'de', 'del', 'el', 'en', 'la', 'las', 'los', 'para', 'por', 'y']);
-const palabrasBusqueda = (t) => normal(t).split(/[^a-z0-9]+/).filter((x) => x && !SOBRAN.has(x))
+const palabrasBusqueda = (t) => normal(t).replace(/iso[ -]lateral/g, 'isolateral').split(/[^a-z0-9]+/).filter((x) => x && !SOBRAN.has(x))
   .map((x) => (/[^aeiou]es$/.test(x) && x.length > 5 ? x.slice(0, -2) : /[aeiou]s$/.test(x) && x.length > 3 ? x.slice(0, -1) : x));
 // Dónde se busca: la ficha y, además, cada uno de sus otros nombres (datos/alias.json).
 const textosDe = new WeakMap();
 function textosBusqueda(e) {
   if (textosDe.has(e) && !esPropio(e.id)) return textosDe.get(e);
   const lado = !e.unilateral ? '' : ['Pierna', 'Glúteo', 'Gemelo'].includes(e.musculo) ? 'unilateral una pierna' : e.musculo === 'Abdomen' ? 'unilateral' : 'unilateral una mano';
-  const limpio = (t) => ` ${normal(t).replace(/iso-lateral/g, 'isolateral').replace(/[^a-z0-9]+/g, ' ')}`;
+  const limpio = (t) => ` ${normal(t).replace(/iso[ -]lateral/g, 'isolateral').replace(/[^a-z0-9]+/g, ' ')}`;
   const ficha = limpio(`${e.nombre} ${e.musculo} ${e.principal} ${e.material} ${lado}`);
   const r = [ficha, ...(Array.isArray(alias[e.id]) ? alias[e.id] : []).map((n) => ficha + limpio(n))];
   textosDe.set(e, r); return r;
