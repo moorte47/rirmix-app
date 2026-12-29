@@ -769,8 +769,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "cruce-unilateral-poleas-altas",
@@ -795,8 +794,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "cruce-unilateral-poleas-bajas",
@@ -821,8 +819,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "dominadas-barra-fija",
@@ -1687,8 +1684,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "pullover-maquina",
@@ -1698,9 +1694,7 @@
       "principal": "Dorsal (aislamiento)",
       "musculoPrincipal": "Dorsal ancho",
       "secundarios": [
-        "Redondo mayor",
-        "Pectoral mayor (porción esternal)",
-        "Tríceps (cabeza larga)"
+        "Redondo mayor"
       ],
       "tipo": "Aislamiento",
       "nivel": "Principiante",
@@ -1715,8 +1709,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "remo-isolateral-maquina",
@@ -1741,8 +1734,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "remo-alto-isolateral-maquina",
@@ -1767,8 +1759,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "remo-bajo-isolateral-maquina",
@@ -1793,8 +1784,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "press-militar-barra",
@@ -2574,8 +2564,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "elevacion-frontal-cuerda-polea",
@@ -2601,8 +2590,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "curl-barra",
@@ -3193,8 +3181,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "extension-triceps-polea",
@@ -4077,8 +4064,7 @@
         "hombre",
         "mujer"
       ],
-      "revisado": false,
-      "esperaVideo": true
+      "revisado": false
     },
     {
       "id": "sentadilla-barra",
