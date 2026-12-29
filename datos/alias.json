@@ -166,7 +166,6 @@
  ],
  "pullover-polea": [
   "Straight Arm Lat Pulldown (Cable)",
-  "Rope Straight Arm Pulldown",
   "Straight Arm Pulldown",
   "Straight Arm Cable Pushdown",
   "Cable Pullover",
@@ -196,10 +195,8 @@
  ],
  "remo-pecho-apoyado-maquina": [
   "Seated Row (Machine)",
-  "Iso-Lateral Row (Machine)",
   "Chest Supported Row (Machine)",
   "Machine Row",
-  "Hammerstrength Iso Row",
   "Remo Sentado (Máquina)"
  ],
  "remo-t-barra": [
@@ -293,7 +290,8 @@
   "Elevación Lateral (Polea)",
   "One Arm Lateral Raise (Cable)",
   "Laterales en polea baja",
-  "Laterales a una mano en polea desde abajo"
+  "Laterales a una mano en polea desde abajo",
+  "Elevación lateral en polea"
  ],
  "elevaciones-laterales-maquina": [
   "Lateral Raise (Machine)",
@@ -433,9 +431,10 @@
   "Curl de Bíceps (Polea)"
  ],
  "curl-inverso-barra-z": [
-  "Reverse Curl (Barbell)",
   "Reverse Curl (EZ Bar)",
-  "Reverse Curl"
+  "Reverse Curl",
+  "Curl inverso",
+  "Curl inverso con barra Z"
  ],
  "curl-predicador-mancuerna": [
   "Preacher Curl (Dumbbell)",
@@ -854,7 +853,8 @@
   "Standing Shoulder Press (Dumbbell)"
  ],
  "elevacion-frontal-polea": [
-  "Front Raise (Cable)"
+  "Front Raise (Cable)",
+  "Elevación frontal en polea"
  ],
  "elevacion-frontal-disco": [
   "Plate Front Raise"
@@ -893,7 +893,8 @@
   "Overhead Curl (Cable)"
  ],
  "curl-inverso-polea": [
-  "Reverse Curl (Cable)"
+  "Reverse Curl (Cable)",
+  "Curl inverso en polea"
  ],
  "curl-unilateral-polea": [
   "Single Arm Curl (Cable)"
@@ -932,7 +933,8 @@
   "Behind the Back Wrist Curl (Barbell)"
  ],
  "curl-inverso-mancuernas": [
-  "Reverse Curl (Dumbbell)"
+  "Reverse Curl (Dumbbell)",
+  "Curl inverso con mancuernas"
  ],
  "paseo-maleta-mancuerna": [
   "Suitcase Carry"
@@ -1054,5 +1056,28 @@
  ],
  "rotacion-tronco-polea": [
   "Cable Twist"
+ ],
+ "remo-isolateral-maquina": [
+  "Iso-Lateral Row (Machine)",
+  "Iso-Lateral Row",
+  "Hammerstrength Iso Row"
+ ],
+ "remo-alto-isolateral-maquina": [
+  "Iso-Lateral High Row (Machine)",
+  "Iso-Lateral High Row"
+ ],
+ "remo-bajo-isolateral-maquina": [
+  "Iso-Lateral Low Row (Machine)",
+  "Iso-Lateral Low Row"
+ ],
+ "pullover-maquina": [
+  "Pullover (Machine)"
+ ],
+ "pullover-cuerda-polea": [
+  "Rope Straight Arm Pulldown"
+ ],
+ "curl-inverso-barra": [
+  "Reverse Curl (Barbell)",
+  "Curl inverso con barra"
  ]
 }
