@@ -8,8 +8,10 @@ import { leerCSV, emparejar, parecidos, ANTES_ERA, GUIAS } from './importar.js';
 import { crearRemix } from './remix.js';
 import { Idiomorph } from './vendor/idiomorph.esm.js';
 import { HIERRO, marcas, ICONOS_HIERRO, flecha, discos, barraCargada, hoyYUltima, imagenEntrenoHierro, imagenMesHierro } from './hierro.js';
+import { crearSocial } from './social.js';
 import { crearMemoria, ventanaUnica } from './memoria.js';
 let A; // motor de análisis (se crea al cargar la configuración)
+let S; // Amigos y las páginas de ajustes (social.js)
 let R; // pantallas del plan REMIX (remix.js)
 
 const CLAVE = 'rirmix-estado';
@@ -64,7 +66,7 @@ async function cargarEstado() {
 // Devuelve una promesa: true si ha quedado guardado en algún sitio.
 function guardar() {
   return memoria.guardar(estado).then((bien) => {
-    if (!bien && !memoria.parada()) destello('No queda espacio en el móvil: no he podido guardar. Libera espacio o guarda una copia en Perfil.');
+    if (!bien && !memoria.parada()) destello('No queda espacio en el móvil: no he podido guardar. Libera espacio o guarda una copia en Perfil › Ajustes.');
     return bien;
   });
 }
@@ -368,6 +370,7 @@ function morfar(raiz, html) {
 
 // ---------- Iconos de la barra ----------
 const ICONOS = {
+  ajustes: '<circle cx="12" cy="12" r="3.3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/><circle cx="12" cy="12" r="6.6"/>',
   casa: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   lista: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
   brujula: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
@@ -426,7 +429,7 @@ function abrirCapa(html) {
   else morfar(c, `<div>${html}</div>`);
   c.hidden = false; c.scrollTop = 0;
 }
-function cerrarCapa() { $('#capa').hidden = true; $('#capa').innerHTML = ''; pintar(); }
+function cerrarCapa() { S?.cerrada(); $('#capa').hidden = true; $('#capa').innerHTML = ''; pintar(); }
 // Transición suave entre pantallas donde el navegador lo permite (si no, cambia sin más).
 function transicion(fn) {
   // Con movimiento reducido también: el CSS la deja en un fundido corto, sin desplazamientos.
@@ -611,7 +614,8 @@ function semanaInicio() {
 function vistaInicio() {
   const ultimos = estado.historial.map((h, i) => [h, i]).reverse().slice(0, 5);
   const ejerciciosHechos = [...new Set(estado.historial.flatMap((h) => h.ejercicios.map((e) => e.id)))];
-  return `<h1>Hola${estado.perfil?.nombre ? `, ${esc(estado.perfil.nombre.split(' ')[0])}` : ''}</h1>
+  if (S.enAmigos()) return `${S.selector()}${S.vista()}`;
+  return `${S.selector()}<h1>Hola${estado.perfil?.nombre ? `, ${esc(estado.perfil.nombre.split(' ')[0])}` : ''}</h1>
     ${avisoVuelta()}
     ${hoyToca()}
     ${entreno ? '' : `<button class="tarjeta entreno-vacio" data-accion="entreno-vacio">
@@ -661,7 +665,7 @@ function vistaDetalle() {
           ? `<tr><td>${j + 1}</td>${['peso', 'reps', 'rir'].map((c) => `<td><input inputmode="decimal" data-det="${c}" data-k="${k}" data-j="${j}" value="${vacio(x[c]) ? '' : esc(String(x[c]).replace('.', ','))}" aria-label="${{ peso: 'Peso', reps: 'Repeticiones', rir: 'RIR' }[c]}"></td>`).join('')}<td><button class="icono-btn" data-accion="det-quitar" data-k="${k}" data-j="${j}" aria-label="Quitar serie">✕</button></td></tr>`
           : `<tr><td>${j + 1}</td><td>${kg(num(x.peso))}</td><td>${num(x.reps)}</td><td class="${zonaRIR(x.rir) ? `rir-celda ${zonaRIR(x.rir).clase}` : ''}">${rirTxt(x)}</td></tr>`)).join('')}</table></div>`; }).join('')}
     ${ed ? `<p id="error" class="tenue" style="color:var(--ambar)"></p><button class="principal ancho" data-accion="guardar-edicion">Guardar cambios</button>`
-      : `<button class="ancho" data-accion="editar-entreno">Corregir este entreno</button><button class="ancho peligro" style="margin-top:10px" data-accion="borrar-entreno">Borrar entreno</button>`}`;
+      : `${S.activo() ? `<button class="ancho principal" style="margin-bottom:10px" data-accion="publicar-entreno">Publicar en Amigos</button>` : ''}<button class="ancho" data-accion="editar-entreno">Corregir este entreno</button><button class="ancho peligro" style="margin-top:10px" data-accion="borrar-entreno">Borrar entreno</button>`}`;
 }
 
 // ---------- Copia de seguridad ----------
@@ -670,7 +674,7 @@ async function descargarCopia() {
   const { copia, ...datos } = estado;
   const archivo = new File([JSON.stringify({ app: 'rirmix', formato: 1, fecha: hoy(), estado: datos })], `rirmix-copia-${hoy()}.json`, { type: 'application/json' });
   if (!await bajarArchivo(archivo)) return;
-  estado.copia = { fecha: hoy(), entrenos: estado.historial.length }; guardar(); pintarConScroll();
+  estado.copia = { fecha: hoy(), entrenos: estado.historial.length }; guardar(); pintarConScroll(); S.refrescar();
 }
 // Todos tus entrenos en una tabla (CSV) para abrirla en Excel o en otra app. Es tuya con cualquier plan.
 function descargarCSV() {
@@ -695,7 +699,7 @@ function leerCopia(texto) {
   if (c?.app !== 'rirmix' || !e || !Array.isArray(e.historial)) throw new Error('No es una copia de RIRMix');
   const esFecha = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v), cero = (v) => Math.max(0, num(v)), idBien = (v) => (/^[\w-]{1,60}$/.test(v) ? v : uid());
   const historial = e.historial.filter((h) => /^\d{4}-\d{2}-\d{2}$/.test(h?.fecha) && Array.isArray(h.ejercicios)).map((h) => ({
-    fecha: h.fecha, nombre: String(h.nombre || 'Entreno').slice(0, 60), duracionMin: cero(h.duracionMin), duracionSeg: cero(h.duracionSeg),
+    ...(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(h.id) ? { id: h.id } : {}), fecha: h.fecha, nombre: String(h.nombre || 'Entreno').slice(0, 60), duracionMin: cero(h.duracionMin), duracionSeg: cero(h.duracionSeg),
     ...(h.importado ? { importado: true } : {}), ...(h.valoracion ? { valoracion: String(h.valoracion) } : {}), ...(Array.isArray(h.combina) ? { combina: h.combina.map(String) } : {}),
     ...(Array.isArray(h.cal) ? { cal: h.cal.filter((x) => /^[\w-]{1,80}$/.test(x?.id)).map((x) => ({ id: x.id, peso: cero(x.peso), reps: cero(x.reps) })) } : {}),
     ejercicios: h.ejercicios.filter((x) => /^[\w-]{1,80}$/.test(x?.id) && Array.isArray(x.series)).map((x) => ({ id: x.id,
@@ -705,7 +709,8 @@ function leerCopia(texto) {
   const conocido = (id) => (esPropio(id) ? misEjercicios.some((x) => x.id === id) : ejercicio(id));
   const perfil = e.perfil && typeof e.perfil === 'object' ? { ...e.perfil } : null;
   if (perfil?.foto && !/^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(perfil.foto)) delete perfil.foto;
-  return { perfil, pro: !!e.pro, sinLimites: !!e.sinLimites, sinSonido: !!e.sinSonido, rirPalabras: !!e.rirPalabras, sinApuesta: !!e.sinApuesta, huboRecord: !!e.huboRecord, historial, misEjercicios,
+  const ajustesSocial = Object.fromEntries(Object.entries(e.social?.ajustes || {}).filter(([k, v]) => /^[a-z_]{3,20}$/.test(k) && typeof v === 'boolean'));
+  return { perfil, social: { ajustes: ajustesSocial, ...(e.social?.alTerminar === 'yo' ? { alTerminar: 'yo' } : {}) }, pro: !!e.pro, sinLimites: !!e.sinLimites, sinSonido: !!e.sinSonido, rirPalabras: !!e.rirPalabras, sinApuesta: !!e.sinApuesta, huboRecord: !!e.huboRecord, historial, misEjercicios,
     rutinasLibres: (Array.isArray(e.rutinasLibres) ? e.rutinasLibres : []).map((r) => ({ id: idBien(r.id), nombre: String(r.nombre || 'Rutina').slice(0, 60), ejercicios: (r.ejercicios || []).filter(conocido) })),
     logros: Object.fromEntries(Object.entries(e.logros || {}).filter(([k]) => LOGROS.some((l) => l.id === k))),
     descansos: Object.fromEntries(Object.entries(e.descansos || {}).filter(([id]) => conocido(id)).map(([id, v]) => [id, cero(v)])),
@@ -779,7 +784,7 @@ async function importar() {
 }
 function tarjetaCopia() {
   const n = entrenosSinCopia();
-  return `<h2 id="copia">Copia de seguridad</h2><div class="tarjeta">
+  return `<div class="tarjeta">
     <p class="tenue">Tus entrenos solo están en este móvil. Guarda una copia de vez en cuando y, si cambias de móvil, recupérala aquí.</p>
     <p>${estado.copia ? `Última copia: <b>${fechaCorta(estado.copia.fecha)}</b>${n > 0 ? ` · ${plural(n, 'entreno nuevo', 'entrenos nuevos')} sin guardar` : ' · al día ✓'}` : 'Aún no has hecho ninguna copia.'}</p>
     <button class="ancho${n > 0 ? ' principal' : ''}" data-accion="descargar-copia">Guardar copia</button>
@@ -1603,11 +1608,12 @@ function recordsDelEntreno(ejercicios) {
 
 // ---------- Fin de entreno ----------
 let finEntreno = null;
+const duracionTxt = (seg) => (seg >= 3600 ? `${Math.floor(seg / 3600)} h ${Math.floor((seg % 3600) / 60)} min` : `${Math.max(1, Math.round(seg / 60))} min`);
 function datosFin(h) {
   const series = h.ejercicios.reduce((n, e) => n + e.series.length, 0);
   const volumen = volumenDe(h);
   const seg = h.duracionSeg ?? (h.duracionMin || 0) * 60;
-  const dur = seg >= 3600 ? `${Math.floor(seg / 3600)} h ${Math.floor((seg % 3600) / 60)} min` : `${Math.max(1, Math.round(seg / 60))} min`;
+  const dur = duracionTxt(seg);
   return { series, volumen: `${miles(volumen)} kg`, dur, zonas: zonasRutina(h.ejercicios.map((e) => ejercicio(e.id)).filter(Boolean)) };
 }
 const miles = (v) => kg(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -1615,7 +1621,7 @@ const miles = (v) => kg(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const mediasRIR = (h) => h.ejercicios.map((e) => { const l = e.series.filter((x) => !vacio(x.rir)); return l.length ? l.reduce((n, x) => n + num(x.rir), 0) / l.length : null; });
 function finHierro() {
   const { h, records, logros } = finEntreno, d = datosFin(h), series = h.ejercicios.flatMap((e) => e.series), conRIR = series.filter((x) => !vacio(x.rir)), al0 = conRIR.filter((x) => num(x.rir) <= 0).length;
-  const { cambio, anterior } = cambioVolumen();
+  const { cambio, anterior } = cambioVolumen(), social = S.fin();
   return `<div class="fin-entreno fin-hierro">
     <p class="fin-pre">Entreno completado</p><h1 class="titulo-aura fin-titulo">${esc(h.nombre)}</h1>
     <p class="tenue">${fechaCorta(h.fecha)} · ${plural(h.ejercicios.length, 'ejercicio', 'ejercicios')}</p>
@@ -1630,8 +1636,9 @@ function finHierro() {
     <div class="fin-cuerpo">${svgCuerpo(d.zonas, 'Músculos trabajados')}</div>
     ${logros?.length ? `<h2>Logro desbloqueado</h2>${logros.map((l) => `<div class="fila fin-fila">${ico('estrella')}<div class="crece"><b>${esc(l.nombre)}</b><p class="tenue">${esc(l.txt)}</p></div></div>`).join('')}` : ''}
     ${records.length ? `<h2>Récords de hoy</h2>${records.map((r) => `<div class="fila fin-fila">${MEDALLA}<div class="crece"><b>${esc(r.nombre)}</b><p class="tenue">${esc(r.tipo)}</p></div><div class="fin-valor"><b>${esc(r.valor)}</b>${r.antes ? `<small>antes ${esc(r.antes)}</small>` : ''}</div></div>`).join('')}` : ''}
-    <button class="principal ancho" data-accion="compartir-entreno">${ico('compartir')} Compartir en Instagram</button>
-    <button class="ancho" style="margin-top:10px" data-accion="cerrar-fin">Volver al inicio</button>
+    ${social?.panel || ''}${social?.boton || ''}
+    <button class="${social?.boton ? '' : 'principal '}ancho" style="margin-top:10px" data-accion="compartir-entreno">${ico('compartir')} Compartir en Instagram</button>
+    <button class="ancho" style="margin-top:10px" data-accion="cerrar-fin">${social?.volver || 'Volver al inicio'}</button>
     <button class="ancho enlace" data-accion="reabrir-entreno">Aún no había terminado</button></div>`;
 }
 const tarjetaPasarNumeros = () => (estado.rirPalabras && estado.historial.length >= 8 ? `<div class="tarjeta"><h3>¿Pasamos a números?</h3><p class="tenue">Ya llevas ${estado.historial.length} entrenos notando lo que te queda. Con números (0, 1, 2, 3…) la app afina mucho más.</p><button class="ancho" data-accion="pasar-numeros">Sí, probar con números</button></div>` : '');
@@ -1642,7 +1649,7 @@ function cambioVolumen() {
 }
 function vistaFinEntreno() {
   if (HIERRO) return finHierro();
-  const { h, records } = finEntreno, d = datosFin(h);
+  const { h, records } = finEntreno, d = datosFin(h), social = S.fin();
   return `<div class="fin-entreno">
     <p class="fin-pre">Entreno completado</p>
     <h1 class="titulo-aura fin-titulo">${esc(h.nombre)}</h1>
@@ -1659,8 +1666,9 @@ function vistaFinEntreno() {
     ${finEntreno.logros?.length ? `<h3 class="titulo-rojo">Logro desbloqueado</h3>${finEntreno.logros.map((l) => `<div class="fila logro nuevo">${ico('estrella')}<div class="crece"><b>${esc(l.nombre)}</b><p class="tenue">${esc(l.txt)}</p></div></div>`).join('')}` : ''}
     ${records.length ? `<h3 class="titulo-rojo">Récords de hoy</h3>
       ${records.map((r) => `<div class="fila fin-record">${MEDALLA}<div class="crece"><b>${esc(r.nombre)}</b><p class="tenue">${esc(r.tipo)}: ${esc(r.valor)}</p></div></div>`).join('')}` : ''}
-    <button class="principal ancho" data-accion="compartir-entreno">${ico('compartir')} Compartir en Instagram</button>
-    <button class="ancho" style="margin-top:10px" data-accion="cerrar-fin">Volver al inicio</button>
+    ${social?.panel || ''}${social?.boton || ''}
+    <button class="${social?.boton ? '' : 'principal '}ancho" style="margin-top:10px" data-accion="compartir-entreno">${ico('compartir')} Compartir en Instagram</button>
+    <button class="ancho" style="margin-top:10px" data-accion="cerrar-fin">${social?.volver || 'Volver al inicio'}</button>
     <button class="ancho enlace" data-accion="reabrir-entreno">Aún no había terminado</button>
   </div>`;
 }
@@ -2737,8 +2745,9 @@ function vistaPerfil() {
         ${p.usuario ? `<p class="tenue">@${esc(p.usuario)}</p>` : ''}
         ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ''}
         <button class="mini" data-accion="editar-perfil">Editar perfil</button></div>
-      <button class="candado-plan${estado.pro ? ' activo' : ''}" data-accion="ver-planes" aria-label="${estado.pro ? 'Tienes el plan REMIX' : 'Cámbiate al plan REMIX'}">${estado.pro ? ico('estrella') : CANDADO}</button>
+      <div class="perfil-botones"><button class="icono-btn rueda-ajustes" data-accion="am-abrir" data-v="ajustes" aria-label="Ajustes">${ico('ajustes')}</button><button class="candado-plan${estado.pro ? ' activo' : ''}" data-accion="ver-planes" aria-label="${estado.pro ? 'Tienes el plan REMIX' : 'Cámbiate al plan REMIX'}">${estado.pro ? ico('estrella') : CANDADO}</button></div>
     </div>
+    ${S.perfil()}
     <div class="perfil-cifras">
       <div><b>${st.entrenos}</b><span>Entrenos</span></div>
       <div><b>${rachaSemanas()}</b><span>Semanas de racha</span></div>
@@ -2756,36 +2765,31 @@ function vistaPerfil() {
     <div class="tarjeta con-titulo tocable" data-accion="abrir-estadisticas" role="button"><h3 class="titulo-rojo">Estadísticas <span class="ir">Ver más ›</span></h3>
       <p class="tenue" style="margin:0">Entrenos por semana, reparto del esfuerzo y la gráfica de cualquier ejercicio.</p></div>
 
-    ${R.tarjetaPerfil()}
-
-    <h2 id="planes">Tu plan</h2>
-    <div class="tarjeta"><p><b>${nombrePlan()}</b>${pasado.diasPrueba() ? ` · ${pasado.diasPrueba() === 1 ? 'hoy es el último día' : `te quedan ${pasado.diasPrueba()} días`}` : ''}</p>
+    ${R.tarjetaPerfil()}`;
+}
+// Páginas de Ajustes (la rueda del Perfil). El menú está en social.js.
+const PAGINAS_AJUSTES = {
+  plan: { titulo: 'Tu plan', pinta: () => `<div class="tarjeta"><p><b>${nombrePlan()}</b>${pasado.diasPrueba() ? ` · ${pasado.diasPrueba() === 1 ? 'hoy es el último día' : `te quedan ${pasado.diasPrueba()} días`}` : ''}</p>
       <button class="ancho${estado.pro ? '' : ' principal'}" data-accion="ver-planes">${estado.pro ? 'Ver qué incluye REMIX' : 'Ver el plan REMIX'}</button>
       ${estado.pro ? '<button class="mini" style="margin-top:12px" data-accion="quitar-pro">Volver a Gratis</button>'
         : `<div class="fila" style="margin-top:12px"><input id="codigo-pro" placeholder="Código de amigo" aria-label="Código de amigo"><button class="mini" data-accion="canjear">Canjear</button></div>
-           <p id="msg-codigo" class="tenue" style="margin:6px 0 0"></p>`}</div>
-    <h2>Mis datos</h2>
-    <div class="tarjeta">${config.preguntasBienvenida.filter((q) => q.tipo === 'opciones').map((q) => `<div class="fila" style="justify-content:space-between"><span class="tenue">${esc(q.texto)}</span><span>${esc(p[q.id] ?? '—')} ${q.unidad && p[q.id] ? esc(q.unidad) : ''}</span></div>`).join('')}
-      ${p.correo ? `<div class="fila" style="justify-content:space-between"><span class="tenue">Correo</span><span>${esc(p.correo)}</span></div>` : ''}
-      <button class="mini" style="margin-top:10px" data-accion="rehacer-bienvenida">Cambiar mis datos</button></div>
-    ${tarjetaCopia()}
-    <h2>Ajustes</h2>
-    <div class="tarjeta"><h3>Animaciones sin conexión</h3><p class="tenue" id="anim-guardadas" style="margin-bottom:0">${textoAnimGuardadas()}</p>
-      <button class="ancho" id="boton-anim" style="margin-top:12px" data-accion="guardar-anim" ${guardandoAnim || animGuardadas >= animDelCatalogo().length ? 'hidden' : ''}>Guardar todas (unos ${Math.ceil(animDelCatalogo().length * 0.14 / 5) * 5} MB)</button></div>
-    <label class="tarjeta interruptor"><span>Sonido al acabar el descanso</span>
+           <p id="msg-codigo" class="tenue" style="margin:6px 0 0"></p>`}</div>` },
+  datos: { titulo: 'Mis datos', pinta: () => { const p = estado.perfil || {}; return `<div class="tarjeta">${config.preguntasBienvenida.filter((q) => q.tipo === 'opciones').map((q) => `<div class="fila dato"><span class="tenue">${esc(q.texto)}</span><span>${esc(p[q.id] ?? '—')} ${q.unidad && p[q.id] ? esc(q.unidad) : ''}</span></div>`).join('')}
+      ${p.correo ? `<div class="fila dato"><span class="tenue">Correo</span><span>${esc(p.correo)}</span></div>` : ''}
+      <button class="ancho" style="margin-top:14px" data-accion="rehacer-bienvenida">Cambiar mis datos</button></div><p class="tenue aviso">${esc(textos.avisoDatosLocales)}</p>`; } },
+  copia: { titulo: 'Copia de seguridad', pinta: () => tarjetaCopia() },
+  animaciones: { titulo: 'Animaciones sin conexión', pinta: () => `<div class="tarjeta"><p class="tenue" id="anim-guardadas" style="margin-bottom:0">${textoAnimGuardadas()}</p>
+      <button class="ancho" id="boton-anim" style="margin-top:12px" data-accion="guardar-anim" ${guardandoAnim || animGuardadas >= animDelCatalogo().length ? 'hidden' : ''}>Guardar todas (unos ${Math.ceil(animDelCatalogo().length * 0.14 / 5) * 5} MB)</button></div>` },
+  ajEntreno: { titulo: 'Entreno', pinta: () => `<label class="tarjeta interruptor"><span>Sonido al acabar el descanso</span>
       <input type="checkbox" id="con-sonido" ${estado.sinSonido ? '' : 'checked'}></label>
     <label class="tarjeta interruptor"><span>Responder el RIR con palabras<br><small class="tenue">«Ninguna», «Una o dos», «Muchas»</small></span>
       <input type="checkbox" id="rir-palabras" ${estado.rirPalabras ? 'checked' : ''}></label>
     <label class="tarjeta interruptor"><span>Apuesta de la app sobre tu RIR<br><small class="tenue">Compara lo que dices con lo que ella esperaba</small></span>
-      <input type="checkbox" id="con-apuesta" ${estado.sinApuesta ? '' : 'checked'}></label>
-    <h2>Pruebas</h2>
-    <div class="tarjeta interruptor"><span>Desactivar límites del plan gratis</span>
-      <input type="checkbox" id="sin-limites" ${estado.sinLimites ? 'checked' : ''}></div>
-    <button class="ancho" style="margin-bottom:12px" data-accion="ver-fin-prueba">Ver la pantalla del final de la prueba</button>
-    <p class="tenue aviso">${esc(textos.avisoDatosLocales)}</p>
-    <button class="ancho" style="margin-top:16px;color:var(--ambar);background:transparent" data-accion="borrar-todo">Borrar todos mis datos</button>
-    <p class="tenue" style="text-align:center">RIRMix ${esc(config.version)}</p>`;
-}
+      <input type="checkbox" id="con-apuesta" ${estado.sinApuesta ? '' : 'checked'}></label>` },
+  pruebas: { titulo: 'Pruebas', pinta: () => `<label class="tarjeta interruptor"><span>Desactivar límites del plan gratis</span>
+      <input type="checkbox" id="sin-limites" ${estado.sinLimites ? 'checked' : ''}></label>
+    <button class="ancho" data-accion="ver-fin-prueba">Ver la pantalla del final de la prueba</button>` },
+};
 // Pantalla de Estadísticas: entrenos por semana (12 semanas) y gráfica de cualquier ejercicio.
 let ejercicioStats = null;
 // Si el ejercicio se eligió en «Buscar ejercicio», la flecha ‹ vuelve a esa lista (con lo buscado).
@@ -2839,9 +2843,12 @@ function vistaObjetivo() {
   return `${cabecera('Objetivo semanal')}<h1>¿Cuántos días por semana quieres entrenar?</h1>
     ${['2', '3', '4', '5', '6'].map((d) => `<button class="ancho" style="margin-bottom:8px;${actual === d ? 'background:var(--coral)' : ''}" data-accion="elegir-objetivo" data-d="${d}">${d} días</button>`).join('')}`;
 }
+// Si se abrió desde Ajustes, al cerrar se vuelve allí.
+let tapaPerfil = false;
+const cerrarEditarPerfil = () => { if (tapaPerfil) { pintar(); S.volverAqui(); } else cerrarCapa(); };
 function vistaEditarPerfil() {
   const p = estado.perfil || {};
-  return `${cabecera('Editar perfil')}
+  return `${cabecera('Editar perfil', 'cerrar-perfil')}
     ${camposCuenta(p)}
     <label class="campo">Biografía <span class="contador-bio" id="c-bio-n">${(p.bio || '').length}/150</span>
       <textarea id="c-bio" maxlength="150" rows="3" placeholder="Cuéntale a la gente cómo entrenas">${esc(p.bio || '')}</textarea></label>
@@ -2859,6 +2866,7 @@ document.addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-accion]');
   if (!b) return;
   const d = b.dataset;
+  if (S?.accion(d.accion, d, b)) return;
   const acciones = {
     ir: () => transicion(() => { pestanaActual = d.tab; pintar(); }),
     cerrar: cerrarCapa,
@@ -2913,7 +2921,9 @@ document.addEventListener('click', (ev) => {
       if (!v || v < p.min || v > p.max) { $('#error').textContent = `Escribe un número entre ${p.min} y ${p.max}.`; return; }
       respuestas[p.id] = v; avanzarBienvenida();
     },
-    'editar-perfil': () => abrirCapa(vistaEditarPerfil()),
+    'editar-perfil': () => { tapaPerfil = S.abierta(); abrirCapa(vistaEditarPerfil()); },
+    'cerrar-perfil': cerrarEditarPerfil,
+    'publicar-entreno': () => { const h = estado.historial[detalle.i]; S.abrir('publicar', { h, fuera: () => abrirCapa(vistaDetalle()) }); },
     'cambiar-objetivo': () => abrirCapa(vistaObjetivo()),
     'elegir-objetivo': () => { estado.perfil = { ...(estado.perfil || {}), diasSemana: d.d }; guardar(); cerrarCapa(); },
     'abrir-estadisticas': abrirEstadisticas,
@@ -2924,7 +2934,7 @@ document.addEventListener('click', (ev) => {
     'guardar-perfil': () => {
       const c = leerCuenta();
       if (c.error) { $('#error').textContent = c.error; return; }
-      estado.perfil = { ...(estado.perfil || {}), ...c, bio: $('#c-bio').value.trim().slice(0, 150), diasSemana: $('#c-dias').value, tono: $('#c-tono').value }; guardar(); cerrarCapa();
+      estado.perfil = { ...(estado.perfil || {}), ...c, bio: $('#c-bio').value.trim().slice(0, 150), diasSemana: $('#c-dias').value, tono: $('#c-tono').value }; guardar(); cerrarEditarPerfil();
     },
     'ver-planes': abrirPlan,
     'bienvenida-cuenta': () => {
@@ -3314,7 +3324,7 @@ document.addEventListener('click', (ev) => {
       const bien = guardar(); $('#capa').inert = true;
       if (!await bien) { estado.historial = estado.historial.filter((x) => x !== h); estado.huboRecord = copia.huboRecord; $('#capa').inert = false; return; }
       $('#capa').inert = false; acabarEntreno(); pestanaActual = 'inicio';
-      finEntreno = { h, records, anterior, logros: logrosNuevos(), copia };
+      S.olvidarPub(); finEntreno = { h, records, anterior, logros: logrosNuevos(), copia };
       abrirCapa(vistaFinEntreno());
     },
 
@@ -3352,7 +3362,7 @@ document.addEventListener('click', (ev) => {
     'borrar-entreno': () => { borrado = { i: detalle.i, h: estado.historial.splice(detalle.i, 1)[0] }; detalle = null; guardar(); abrirCapa(vistaHistorial()); },
     'deshacer-borrado': () => { estado.historial.splice(borrado.i, 0, borrado.h); borrado = null; guardar(); abrirCapa(vistaHistorial()); },
     'descargar-copia': descargarCopia,
-    'ir-copia': () => { pestanaActual = 'perfil'; pintar(); $('#copia')?.scrollIntoView({ block: 'start' }); },
+    'ir-copia': () => S.abrir('copia'),
     importar,
     'guia-importar': () => abrirCapa(vistaGuiaImportar()),
     'ver-tras-importar': () => { cerrarHoja(); 
@@ -3374,10 +3384,10 @@ document.addEventListener('click', (ev) => {
 
     canjear: () => {
       const c = $('#codigo-pro').value.trim().toUpperCase();
-      if (config.codigosProAmigos.includes(c)) { estado.pro = true; guardar(); pintar(); }
+      if (config.codigosProAmigos.includes(c)) { estado.pro = true; guardar(); pintar(); S.refrescar(); }
       else $('#msg-codigo').textContent = 'Código no válido.';
     },
-    'quitar-pro': () => { estado.pro = false; guardar(); pintar(); },
+    'quitar-pro': () => { estado.pro = false; guardar(); pintar(); S.refrescar(); },
     'borrar-todo': () => {
       if (!confirm('Se borrarán tu perfil, rutinas e historial de este móvil. ¿Seguro?')) return;
       localStorage.removeItem(CLAVE_ENTRENO); entreno = null; memoria.borrar().then(() => location.reload());
@@ -3496,6 +3506,24 @@ async function arrancar() {
   R = crearRemix({ get estado() { return estado; }, get A() { return A; }, get config() { return config; },
     esc, kg, num, vacio, plural, T, ico, cabecera, fechaCorta, hoy, iso, diasEntre, ejercicio, nombreEj, anim, seriesZonas, barraZonas, svgCalor,
     NOMBRE_ZONA, SERIES_ZONA_LLENA, MEDALLA, datosMes, recordsEntre, causasEstancamiento, cumpleCausa, resumenRIR, esRemix, pasado, PRUEBAS_MIN });
+  S = crearSocial({ get estado() { return estado; }, get ajustes() { return PAGINAS_AJUSTES; },
+    esc, kg, num, plural, cabecera, fechaCorta, hoy, iso, diasEntre, ejercicio, anim, serieTxt, modoReg, svgCuerpo, zonasRutina, huellaRIR, guardar, pintar, pintarConScroll,
+    abrirCapa, cerrarCapa, abrirHoja, cerrarHoja, destello, esRemix, abrirEjercicio, nombrePlan, version: () => config.version,
+    enInicio: () => pestanaActual === 'inicio', irInicio: () => { pestanaActual = 'inicio'; cerrarCapa(); }, duracion: duracionTxt,
+    editarPerfil: () => { tapaPerfil = false; abrirCapa(vistaEditarPerfil()); },
+    fin: () => finEntreno, cerrarFin: () => { finEntreno = null; cerrarCapa(); avisarFinPrueba(); },
+    repintarFin: () => { const y = $('#capa').scrollTop; abrirCapa(vistaFinEntreno()); $('#capa').scrollTop = y; },
+    // Lo que se destaca al publicar: un récord o, si no, el mismo peso y repeticiones con más RIR que la última vez.
+    destacado: (h, records) => {
+      if (records[0]) return { tipo: 'record', ejercicio: records[0].id, marca: records[0].valor };
+      const y = A.hoyFrenteAnterior(estado.historial, h).find((e) => e.tipo === 'reps' && num(e.antes.reps) === num(e.ahora.reps) && num(e.ahora.rir) > num(e.antes.rir));
+      return y ? { tipo: 'esfuerzo', ejercicio: y.id, peso: num(y.ahora.peso), reps: num(y.ahora.reps), antes: num(y.antes.rir), ahora: num(y.ahora.rir) } : null;
+    },
+    nuevaRutina: (nombre, ejercicios) => {
+      if (!puedeCrearRutinaLibre()) { abrirPlan(); return false; }
+      let n = 1, t = nombre.slice(0, 54); while (estado.rutinasLibres.some((r) => r.nombre === (n > 1 ? `${t} ${n}` : t))) n++;
+      estado.rutinasLibres.push({ id: uid(), nombre: n > 1 ? `${t} ${n}` : t, ejercicios: [...new Set(ejercicios)] }); guardar(); return true;
+    } });
   // Con la app abierta en dos ventanas, solo guarda la última: si no, una borraría lo que apunta la otra.
   ventanaUnica(CLAVE, () => {
     memoria.parar(); clearInterval(temporizador.id);
@@ -3522,6 +3550,7 @@ async function arrancar() {
   } });
   navigator.storage?.persist?.().catch(() => {}); // pide al móvil que no borre los datos si le falta espacio
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  S.enlace(); addEventListener('hashchange', S.enlace);
   quitarSplash();
   setTimeout(guardarAnimaciones, 4000); // cuando la app ya está abierta y quieta
 }
