@@ -995,7 +995,8 @@ function vistaCatalogo(titulo, ids) {
       <select id="f-material" aria-label="Material"><option value="">Material: todo</option>${materiales.map((m) => `<option ${m === filtro.material ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></div>
     <div class="segmentos origen-cat">${[['', 'Todos'], ['app', 'De la app'], ['mios', 'Míos']].map(([k, t]) => `<button class="${filtro.origen === k ? 'activo' : ''}" data-accion="origen-cat" data-o="${k}" aria-pressed="${filtro.origen === k}">${t}</button>`).join('')}</div>
     <div class="fila" style="justify-content:space-between"><p class="tenue" style="margin:0">${plural(lista.length, 'ejercicio', 'ejercicios')}</p>
-      ${catalogoActual?.directo ? '' : '<button class="mini" data-accion="crear-ej">＋ Crear ejercicio</button>'}</div>`}
+      ${catalogoActual?.ver ? '<button class="mini" data-accion="crear-ej">＋ Crear ejercicio</button>' : ''}</div>
+    ${catalogoActual?.ver || catalogoActual?.directo ? '' : '<button class="ancho crear-aqui" data-accion="crear-ej">＋ Crear un ejercicio nuevo</button>'}`}
     <div id="resultados">${catalogoActual?.paso ? `<div class="tarjeta"><h3>${esc(catalogoActual.paso.enfoque)}</h3>${catalogoActual.paso.porque ? `<p class="tenue"><b>${esc(textos.porqueTitulo)}:</b> ${esc(catalogoActual.paso.porque)}</p>` : ''}<p class="tenue">Puedes elegir entre estos ejercicios, que trabajan lo mismo.</p></div>` : ''}
     ${resultados || `<div class="vacio">${filtro.origen === 'mios' && !(estado.misEjercicios || []).some((e) => !e.borrado) ? 'Aún no has creado ningún ejercicio.' : 'No hay ejercicios con esos filtros.'}</div>`}</div>`;
 }
@@ -2096,7 +2097,7 @@ function vistaCrearEj() {
     <div class="fila"><label class="boton crece" style="text-align:center">${b.foto ? 'Cambiar foto' : 'Añadir foto'}<input type="file" id="foto-mi-ej" accept="image/*" hidden></label>
       ${b.foto ? '<button class="crece" data-accion="quitar-foto-mi-ej">Quitar foto</button>' : ''}</div>
     <p id="error" class="tenue" role="alert" style="color:var(--ambar)"></p>
-    <button class="principal ancho" data-accion="guardar-mi-ej">${b.id ? 'Guardar cambios' : 'Crear ejercicio'}</button>`;
+    <button class="principal ancho" data-accion="guardar-mi-ej">${b.id ? 'Guardar cambios' : b.elegir ? (catalogoActual?.titulo.startsWith('Añadir') ? 'Crear y añadir' : 'Crear y usar') : 'Crear ejercicio'}</button>`;
 }
 // Guarda lo escrito antes de volver a pintar el formulario, y no mueve la pantalla.
 function leerBorrador() { if ($('#e-nombre')) { borrador.nombre = $('#e-nombre').value; borrador.material = $('#e-material').value; } }
@@ -2133,6 +2134,11 @@ function guardarMiEjercicio() {
   const e = miEjercicio({ ...b, id: b.id || `mio-${uid()}`, nombre, version: (antes?.version || 0) + 1 });
   estado.misEjercicios = [...(estado.misEjercicios || []).filter((x) => x.id !== e.id), e];
   ponerMisEjercicios(); guardar(); borrador = null;
+  // Creado mientras elegías un ejercicio (rutina o entreno): se añade directamente y queda guardado en «Míos».
+  if (!antes && b.elegir && alElegir) {
+    const cb = alElegir; alElegir = null; catalogoActual = null; cb(e.id);
+    destello('Ejercicio creado y añadido'); return;
+  }
   // Uno nuevo tiene que verse al volver a la lista: se quitan los filtros y sale arriba del todo.
   if (!antes && catalogoActual) { filtro = { texto: '', musculo: '', material: '', origen: '' }; catalogoActual.scroll = 0; }
   if (b.desdeLista) b.volver(); else abrirEjercicio(e.id, { volver: b.volver, elegir: b.elegir });
