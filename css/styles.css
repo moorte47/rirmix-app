@@ -1122,3 +1122,4 @@ details.tarjeta summary { cursor: pointer; min-height: 30px; }
 .cierre-venta { margin-top: 20px; } .inf-pag.cierre .cierre-venta .principal { margin-top: 0; }
 .ver-linea { display: flex; align-items: center; gap: 8px; margin-top: 5px; } .ver-linea .ver-estado { font-size: 12px; padding: 3px 9px; } .ver-linea .ver-estado.faltan { padding-left: 0; }
 .inf-fila .crece { flex: 1; min-width: 0; text-align: left; }
+.crear-aqui { margin: 10px 0 0; border: 1px dashed #4a4a4a; }

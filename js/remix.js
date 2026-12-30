@@ -10,7 +10,7 @@ export function crearRemix(x) {
   const signo = (v, dec = 1) => { const r = Math.round(v * 10 ** dec) / 10 ** dec; return `${r > 0 ? '+' : ''}${kg(r)} %`; };
   const euros = (v) => `${v.toFixed(2).replace('.', ',')} €`;
   const masDias = (f, n) => { const d = new Date(`${f}T12:00`); d.setDate(d.getDate() + n); return iso(d); };
-  const tarjeta = (titulo, cuerpo, extra = '') => `<div class="tarjeta con-titulo remix-card"${extra}><h3 class="titulo-rojo">${titulo}</h3>${cuerpo}</div>`;
+  const tarjeta = (titulo, cuerpo, extra = '', clase = '') => `<div class="tarjeta con-titulo remix-card${clase}"${extra}><h3 class="titulo-rojo">${titulo}</h3>${cuerpo}</div>`;
 
   // ---------- Veredicto ----------
   const ESTADOS = { sube: ['Sube', '▲'], baja: ['Baja', '▼'], igual: ['Sin cambio claro', '＝'], faltan: ['Faltan datos', '…'] };
@@ -176,7 +176,7 @@ export function crearRemix(x) {
       ${tarjetaPrueba()}
       ${tarjeta('¿Estás progresando?', `<p class="tenue">Tendencia de 8 semanas en cada ejercicio. Toca uno para ver de dónde viene el cambio y qué probar.</p>
         ${con.map(filaVeredicto).join('')}${sin.slice(0, con.length ? 4 : 6).map(filaVeredicto).join('')}${vs.length ? '' : sinDatos('Entrena y apunta el RIR: con 6 sesiones de un ejercicio sale tu primer veredicto.')}
-        ${viejos ? `<p class="tenue nota">Solo cuento entrenos desde el ${fechaCorta(x.A.RIR_FIABLE_DESDE)}. Antes la app podía rellenar el RIR sola y no sería fiable.</p>` : ''}`)}
+        ${viejos ? `<p class="tenue nota">Solo cuento entrenos desde el ${fechaCorta(x.A.RIR_FIABLE_DESDE)}. Antes la app podía rellenar el RIR sola y no sería fiable.</p>` : ''}`, '', ' con-marco')}
       ${tarjeta('Lo que te cuesta progresar', cuerpoCoste(datosCoste()))}
       ${tarjetaCaida()}${tarjetaCalibrado()}${pruebasHechas()}
       <button class="tarjeta fila tocable ancho informe-entrada" data-accion="etapas"><span class="crece"><b>Comparar etapas</b><br><span class="tenue">Dos épocas de tu entrenamiento, cara a cara</span></span><span>›</span></button>
@@ -254,7 +254,7 @@ export function crearRemix(x) {
       <div class="venta-cab">${SELLO}<h2 class="titulo-aura">Entiende tu entreno y decide qué cambiar</h2>
         <p class="tenue">Gratis te enseña lo que has hecho. REMIX te dice si está funcionando y qué probar después.</p></div>
       ${pagado ? '<div class="tarjeta"><b>Ya tienes el plan REMIX.</b></div>' : q != null ? `<div class="tarjeta"><b>Tu prueba está activa.</b><p class="tenue" style="margin:4px 0 0">${q === 1 ? 'Hoy es el último día.' : `Te quedan ${q} días.`}</p></div>` : ''}
-      ${mio && !esRemix() ? `<div class="tarjeta con-titulo remix-card"><h3 class="titulo-rojo">Con tus entrenos</h3><div class="fila"><b class="crece">${esc(nombreEj(mio.id))}</b>${etiqueta(mio.estado)}</div><p class="tenue" style="margin:8px 0 0">REMIX te enseña cuánto, de dónde viene y qué probar.</p></div>` : ''}
+      ${mio && !esRemix() ? `<div class="tarjeta con-titulo remix-card con-marco"><h3 class="titulo-rojo">Con tus entrenos</h3><div class="fila"><b class="crece">${esc(nombreEj(mio.id))}</b>${etiqueta(mio.estado)}</div><p class="tenue" style="margin:8px 0 0">REMIX te enseña cuánto, de dónde viene y qué probar.</p></div>` : ''}
       <h2>Las estadísticas de REMIX</h2><p class="tenue">Los dibujos son ejemplos con datos inventados.</p>
       <div class="muestras">${muestras().map(([t, s, d]) => `<div class="tarjeta remix-card muestra"><h3>${t}</h3><p class="tenue">${s}</p><div class="muestra-dib">${d}</div></div>`).join('')}</div>
       <h2>Gratis y REMIX</h2>

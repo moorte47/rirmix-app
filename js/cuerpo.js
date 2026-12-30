@@ -1,3 +1,4 @@
+import { HIERRO } from './hierro.js';
 // Figura del cuerpo (delante y detrás) con los músculos que trabaja una rutina en rojo.
 // La app lo calcula sola a partir de los ejercicios: músculo principal en rojo fuerte,
 // secundarios en rojo suave.
@@ -79,7 +80,8 @@ export function gruposRutina(ejercicios) {
 }
 
 // Del gris de base (#383836) al rojo de marca (#D62828) según t (0-1).
-const mezcla = (t) => `rgb(${[[0x38, 0xD6], [0x38, 0x28], [0x36, 0x28]].map(([a, b]) => Math.round(a + (b - a) * t)).join(',')})`;
+const TONOS = HIERRO ? [[0x30, 0xE0], [0x30, 0x2F], [0x2E, 0x2F]] : [[0x38, 0xD6], [0x38, 0x28], [0x36, 0x28]];
+const mezcla = (t) => `rgb(${TONOS.map(([a, b]) => Math.round(a + (b - a) * t)).join(',')})`;
 function figura(mapa, x, { principales = new Set(), secundarias = new Set(), calor = null, elegida = null }) {
   const capa = (zona, formas) => {
     const clase = principales.has(zona) ? 'z-principal' : secundarias.has(zona) ? 'z-secundaria' : 'z-base';

@@ -1,13 +1,13 @@
 // Guarda los archivos para que la app abra sin conexión.
 // Sube el número de versión cuando cambies archivos para que los móviles se actualicen.
-const CACHE = 'rirmix-v81';
+const CACHE = 'rirmix-v82';
 // Las animaciones van aparte y no se borran al actualizar la app: se bajan al ver un ejercicio o
 // poco a poco con la app abierta (guardarAnimaciones en app.js) y luego funcionan sin conexión. Así no van dentro del paquete de la tienda.
 const CACHE_ANIM = 'rirmix-animaciones';
 const ARCHIVOS = [
-  './', 'index.html', 'manifest.webmanifest', 'css/styles.css', 'js/app.js', 'js/cuerpo.js', 'js/analisis.js', 'js/remix.js', 'js/importar.js', 'js/memoria.js', 'js/vendor/idiomorph.esm.js',
+  './', 'index.html', 'manifest.webmanifest', 'css/styles.css', 'css/hierro.css', 'js/app.js', 'js/hierro.js', 'js/cuerpo.js', 'js/analisis.js', 'js/remix.js', 'js/importar.js', 'js/memoria.js', 'js/vendor/idiomorph.esm.js',
   'datos/config.json', 'datos/catalogo.json', 'datos/rutinas.json', 'datos/textos.json', 'datos/alias.json', 'animaciones/versiones.json',
-  'iconos/logo.svg', 'fuentes/bebas-neue.woff2', 'iconos/icon-192.png', 'iconos/icon-512.png'
+  'iconos/logo.svg', 'fuentes/bebas-neue.woff2', 'fuentes/archivo.woff2', 'fuentes/archivo-ancha.woff2', 'iconos/icon-192.png', 'iconos/icon-512.png'
 ];
 
 // Solo se guardan en el móvil los archivos públicos de la app. Las respuestas del servidor (entrenos, perfil) no
