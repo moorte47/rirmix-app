@@ -3,6 +3,7 @@
 // gente inventada (social-ejemplo.js). Sin ninguna de las dos, la pantalla lo dice y no enseña a nadie.
 import { svgQR } from './qr.js';
 import { fuerzaReal } from './analisis.js';
+import { preguntar } from './dialogo.js';
 
 const DIA = 864e5;
 const s1 = (d) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -431,7 +432,7 @@ export function crearSocial(x) {
     'menu-persona': () => { const d = pila.at(-1).d, id = esc(d.id); menu(`@${esc(d.usuario)}`, [...(d.relacion === 'siguiendo' ? [[`data-accion="am-silenciar" data-id="${id}" data-si="${d.silenciado ? '' : 1}"`, d.silenciado ? 'Dejar de silenciar' : 'Silenciar: seguir sin ver sus entrenos'], [`data-accion="am-seguir" data-id="${id}" data-r="siguiendo" data-ya="1"`, 'Dejar de seguir']] : []), ...(d.me_sigue ? [[`data-accion="am-responder" data-id="${id}"`, 'Quitar de mis seguidores']] : []), [`data-accion="am-denuncia" data-que="persona" data-id="${id}"`, 'Denunciar', 1], [`data-accion="am-bloquear" data-id="${id}"`, 'Bloquear', 1]], 'Si bloqueas a alguien, ninguno ve nada del otro y no le avisamos.'); },
     denuncia: (d) => denuncia(d.que, d.id), denunciar: (d) => { x.cerrarHoja(); intentar(async () => { await pedir('denunciar', { que: d.que, cual: d.id, motivo: d.m }); x.destello('Gracias. Lo revisaremos.'); }); },
     silenciar: (d) => { x.cerrarHoja(); intentar(async () => { await pedir('silenciar', { quien: d.id, si: !!d.si }); x.destello(d.si ? 'Silenciado. Lo cambias en su perfil.' : 'Volverás a ver sus entrenos.'); recargarTodo(); }); },
-    bloquear: (d) => { x.cerrarHoja(); if (!confirm('¿Bloquear? Ninguno verá nada del otro.')) return; intentar(async () => { await pedir('bloquear', { quien: d.id, si: true }); casa.feed = casa.feed.filter((p) => p.autor.id !== d.id); pila = pila.filter((p) => p.d?.id !== d.id && p.d?.autor?.id !== d.id); if (pila.length) cargar(true); else x.cerrarCapa(); cargarCasa(); x.destello('Bloqueado'); }); },
+    bloquear: async (d) => { x.cerrarHoja(); if (!await preguntar({ titulo: '¿Bloquear?', texto: 'Ninguno verá nada del otro.', si: 'Bloquear' })) return; intentar(async () => { await pedir('bloquear', { quien: d.id, si: true }); casa.feed = casa.feed.filter((p) => p.autor.id !== d.id); pila = pila.filter((p) => p.d?.id !== d.id && p.d?.autor?.id !== d.id); if (pila.length) cargar(true); else x.cerrarCapa(); cargarCasa(); x.destello('Bloqueado'); }); },
     desbloquear: (d) => intentar(async () => { await pedir('bloquear', { quien: d.id, si: false }); cargar(false); }),
     seguir: (d, b) => { const sigue = d.r !== 'ninguna'; if (sigue && !d.ya) return menu(d.r === 'solicitado' ? '¿Quitar la solicitud?' : '¿Dejar de seguir?', [[`data-accion="am-seguir" data-id="${esc(d.id)}" data-r="${d.r}" data-ya="1"`, d.r === 'solicitado' ? 'Quitar la solicitud' : 'Dejar de seguir', 1]]);
       x.cerrarHoja(); if (b) b.disabled = true; intentar(async () => { try { await pedir(sigue ? 'dejar' : 'seguir', { quien: d.id }); recargarTodo(); } finally { if (b) b.disabled = false; } }); },
@@ -448,13 +449,13 @@ export function crearSocial(x) {
     periodo: (d) => { pref().periodo = Number(d.d); x.guardar(); cargar(false); },
     'crear-reto': () => intentar(async () => { const p = pila.at(-1); await pedir('crear_reto', { con: [...p.sel] }); volver(); }),
     'resp-reto': (d) => intentar(async () => { await pedir('responder_reto', { reto: d.id, entrar: !!d.si }); if (d.si) cargar(false); else volver(); }),
-    'dejar-reto': (d) => { if (confirm(d.mio ? '¿Terminar el reto para todos?' : '¿Salir del reto?')) A['resp-reto']({ id: d.id }); },
+    'dejar-reto': async (d) => { if (await preguntar(d.mio ? { titulo: '¿Terminar el reto?', texto: 'Se acaba para todos.', si: 'Terminar' } : { titulo: '¿Salir del reto?', si: 'Salir' })) A['resp-reto']({ id: d.id }); },
     animar: (d) => intentar(async () => { const p = pila.at(-1); await pedir('animar', { reto: d.reto, quien: d.id }); (p.animados ||= []).push(d.id); mostrar(false); }),
     compartir: async () => { const url = enlaceMio(); try { if (navigator.share) await navigator.share({ title: 'RIRMix', text: `Sígueme en RIRMix: @${x.estado.perfil.usuario}`, url }); else { await navigator.clipboard.writeText(url); x.destello('Enlace copiado'); } } catch { /* cancelado */ } },
     ajuste: (d) => ajustar({ [d.k]: !misAjustes()[d.k] }), publica: (d) => { if (!!d.v !== misAjustes().publica) ajustar({ publica: !!d.v }); },
     'al-terminar': (d) => { social().alTerminar = d.k; x.guardar(); mostrar(false); },
-    'borrar-publicado': () => { if (confirm('¿Borrar todos tus entrenos publicados y tus comentarios? Tu historial no se toca.')) intentar(async () => { await pedir('despublicar_todo'); recargarTodo(); refrescar(); x.destello('Borrado'); }); },
-    apagar: () => { if (confirm('¿Salir de Amigos? Se borran tus publicaciones, seguidores y comentarios. Tus entrenos se quedan.')) intentar(async () => { await pedir('apagar'); casa = null; await cargarCasa(); refrescar(); }); },
+    'borrar-publicado': async () => { if (await preguntar({ titulo: '¿Borrar todo lo publicado?', texto: 'Se borran tus entrenos publicados y tus comentarios. Tu historial no se toca.', si: 'Borrar' })) intentar(async () => { await pedir('despublicar_todo'); recargarTodo(); refrescar(); x.destello('Borrado'); }); },
+    apagar: async () => { if (await preguntar({ titulo: '¿Salir de Amigos?', texto: 'Se borran tus publicaciones, seguidores y comentarios. Tus entrenos se quedan.', si: 'Salir' })) intentar(async () => { await pedir('apagar'); casa = null; await cargarCasa(); refrescar(); }); },
     ver: (d) => { pub.ver = d.k; repintarPub(); }, ensena: () => { pub.abierto = !pub.abierto; }, 'op-pub': (d) => { pub[d.k] = !pub[d.k]; pub.abierto = true; repintarPub(); },
     'publicar-fin': (d, b) => intentar(async () => { b.disabled = true; try { const p = pila.at(-1), suelto = p?.v === 'publicar', { h, records } = suelto ? { h: p.h, records: [] } : x.fin(), bien = await publicar(h, records); x.destello(bien ? 'Entreno publicado' : 'Se publicará cuando haya conexión'); zona = 'amigos'; pub = null; if (suelto) x.irInicio(); else x.cerrarFin(); scrollTo(0, 0); cargarCasa(); } finally { b.disabled = false; } }),
   };
