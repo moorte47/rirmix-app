@@ -1138,3 +1138,35 @@ details.tarjeta summary { cursor: pointer; min-height: 30px; }
 .dialogo-caja button { min-height: 50px; border-radius: 12px; font-size: 16px; font-weight: 600; margin-top: 10px; } .dialogo-caja .principal { margin-top: 20px; }
 @keyframes dialogo { from { transform: scale(.95); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .dialogo-caja { animation: none; } }
+
+/* Recuadros de los entrenos (Inicio y Amigos) */
+.ent { background: #1B1B1A; border: 1px solid #30302E; border-radius: 14px; overflow: hidden; margin: 0 0 14px; cursor: pointer; }
+.ent-in { padding: 14px; }
+.ent-cab { position: relative; height: 136px; overflow: hidden; background: #0A0A0A; } .ent-cab.con-foto { height: 210px; }
+.ent-cab::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #0A0A0A 42%, #0A0A0A80 60%, transparent 78%), linear-gradient(transparent 80%, #1B1B1A); }
+.ent-cab.con-foto::after { background: linear-gradient(transparent 40%, #0D0D0DD9 88%, #1B1B1A); }
+.ent-tit { position: absolute; z-index: 1; left: 14px; right: 14px; bottom: 14px; } .ent-tit span { display: block; margin-bottom: 6px; color: var(--rojo-txt, #FF5A4F); font-size: 12.5px; font-weight: 700; font-stretch: 118%; text-transform: uppercase; }
+.ent .ent-tit h3 { margin: 0; max-width: 68%; font-size: 25px; font-weight: 900; font-stretch: 112%; line-height: 1.02; letter-spacing: -.01em; text-transform: uppercase; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .ent .con-foto .ent-tit h3 { max-width: none; }
+.ent-cab + .ent-in { padding-top: 6px; }
+/* --y: a qué altura del vídeo empieza el cuerpo. El vídeo mide 5/4 de su ancho. */
+.ent-escena .anim, .ent-escena .anim.sin-anim, .ent-escena .anim.cargando { position: absolute; border-radius: 0; background: none; animation: none; }
+.ent-cab .anim { right: -14px; width: 215px; height: 269px; top: calc(12px - var(--y) * 2.69px); }
+.ent-portada { position: relative; height: 262px; overflow: hidden; background: #0A0A0A; } .ent-portada .anim { right: -52px; width: 330px; height: 412px; top: calc(26px - var(--y) * 4.12px); }
+.ent-portada::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #0A0A0A 14%, #0A0A0AB8 38%, transparent 64%); }
+.ent-cab .anim.propia, .ent-cab .anim.sin-anim, .ent-portada .anim.propia, .ent-portada .anim.sin-anim { top: 0; right: 0; width: 60%; height: 100%; }
+.ent-marca { position: absolute; z-index: 1; left: 14px; bottom: 16px; width: 60%; } .ent-marca span { color: var(--rojo-txt, #FF5A4F); font-size: 13px; font-weight: 600; } .ent-marca b { display: block; margin: 3px 0; font-size: 31px; font-weight: 800; font-stretch: 108%; line-height: 1.1; letter-spacing: -.02em; } .ent-marca small { font-size: 14.5px; color: #D4D2CA; }
+.ent-foto { background: #0A0A0A; } .ent-foto .medio { display: block; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; object-position: 50% 28%; }
+.ent-cab .medio { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; }
+.ent-cifras { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 10px; } .ent-cifras span { display: block; font-size: 12.5px; color: var(--tenue); } .ent-cifras b { display: block; margin-top: 1px; font-size: 17px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; } .ent-cifras .oro { color: #E8C46A; }
+.ent-ejs { margin-top: 13px; border-top: 1px solid #30302E; } .ent-ej { display: flex; gap: 12px; align-items: center; padding-top: 10px; } .ent-ej > span { min-width: 0; } .ent-ej b { display: block; font-size: 15px; font-weight: 600; } .ent-ej small { display: block; font-size: 13px; color: var(--tenue); }
+.ent-ej .anim { width: 46px; height: 46px; border-radius: 9px; flex: none; } .ent-ej .anim video, .ent-ej .anim img { object-fit: cover; object-position: 50% 72%; }
+.ent-mas { display: block; padding: 13px 0 1px; color: var(--rojo-txt, #FF5A4F); font-size: 14.5px; font-weight: 600; }
+.ent.post { cursor: auto; } .ent.post .am-cab { margin: 0; padding: 8px 6px 8px 14px; } .ent.post .ent-in h3 { margin: 0; font-size: 19px; font-stretch: 100%; font-weight: 600; line-height: 1.2; } .ent.post .am-texto { margin: 5px 0 0; }
+.ent-pie { display: flex; justify-content: space-between; border-top: 1px solid #30302E; } .ent-pie button { min-height: 46px; padding: 0 14px; background: none; border: 0; border-radius: 0; font-size: 14.5px; font-weight: 600; white-space: nowrap; } .ent-pie .ent-disco { color: var(--rojo-txt, #FF5A4F); } .ent-pie .ent-disco.puesto { color: var(--claro); } .ent-pie .ent-com { margin-left: auto; color: var(--tenue); }
+/* Foto o vídeo de un entreno */
+.medio-anadir { position: relative; display: flex; align-items: center; gap: 14px; margin: 18px 0; padding: 14px 16px; border: 1.5px dashed #5A5A57; border-radius: 12px; text-align: left; cursor: pointer; } .medio-anadir .ico { width: 28px; height: 28px; flex: none; color: var(--rojo-txt, #FF5A4F); } .medio-anadir b { display: block; font-size: 16px; } .medio-anadir small { color: var(--tenue); font-size: 13px; }
+.medio-caja { margin: 14px 0 10px; border-radius: 12px; overflow: hidden; background: #0A0A0A; } .medio-caja .medio { display: block; width: 100%; max-height: 62vh; min-height: 120px; object-fit: contain; }
+.medio-botones { margin-bottom: 18px; } .medio-botones .boton { position: relative; text-align: center; box-sizing: border-box; }
+.oculto-accesible { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; overflow: hidden; pointer-events: none; }
+.medio-anadir:focus-within, .medio-botones .boton:focus-within { outline: 2px solid var(--claro); outline-offset: 2px; }
+@media (max-width: 345px) { .ent-pie button { font-size: 13.5px; padding: 0 11px; } .ent-marca b { font-size: 26px; } .ent-cifras b { font-size: 15.5px; } .ent .ent-tit h3 { font-size: 21px; } }

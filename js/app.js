@@ -9,6 +9,8 @@ import { crearRemix } from './remix.js';
 import { Idiomorph } from './vendor/idiomorph.esm.js';
 import { HIERRO, marcas, ICONOS_HIERRO, flecha, discos, barraCargada, hoyYUltima, imagenEntrenoHierro, imagenMesHierro } from './hierro.js';
 import { crearSocial } from './social.js';
+import { crearMedios, prepararMedio, SEGUNDOS_VIDEO } from './medios.js';
+import { crearTarjetas } from './tarjetas.js';
 import { preguntar, avisar, cerrarDialogo } from './dialogo.js';
 import { crearMemoria, ventanaUnica } from './memoria.js';
 let A; // motor de análisis (se crea al cargar la configuración)
@@ -66,6 +68,7 @@ async function cargarEstado() {
 }
 // Devuelve una promesa: true si ha quedado guardado en algún sitio.
 function guardar() {
+  recordsVistos = new WeakMap();
   return memoria.guardar(estado).then((bien) => {
     if (!bien && !memoria.parada()) destello('No queda espacio en el móvil: no he podido guardar. Libera espacio o guarda una copia en Perfil › Ajustes.');
     return bien;
@@ -189,13 +192,15 @@ function cargarVideo(v) {
   v.preload = 'auto'; v.src = src;
 }
 function soltarVideo(v) {
-  v.pause();
+  v.pause(); delete v.dataset.visto;
   v.parentElement?.classList.remove('lista', 'cargando');
   if (v.hasAttribute('src')) { v.removeAttribute('src'); v.load(); }
 }
 function revisarVideo(v) {
   if (!v.isConnected) return;
   if (cercanos.has(v) && !tapado(v)) cargarVideo(v);
+  if (v.controls) { if (tapado(v) || document.hidden) v.pause(); return; } // los que tienen mandos los lleva la persona
+  if ('visto' in v.dataset) return;
   if (visibles.has(v) && !tapado(v) && !document.hidden) { if (v.paused) v.play().catch(() => {}); }
   else if (!v.paused) v.pause();
 }
@@ -227,6 +232,8 @@ function animacionFalta(medio) {
   medio.remove();
 }
 // Estos avisos no suben por la página: se escuchan en fase de captura.
+// Los vídeos quietos arrancan solo para enseñar su primer fotograma (el iPhone no lo pinta si no).
+document.addEventListener('playing', (ev) => { const v = ev.target; if (v.dataset?.quieto != null) { v.dataset.visto = ''; v.pause(); } }, true);
 document.addEventListener('loadeddata', (ev) => { if (ev.target.tagName === 'VIDEO') { ev.target.parentElement?.classList.remove('cargando'); ev.target.parentElement?.classList.add('lista'); } }, true);
 document.addEventListener('error', (ev) => {
   const m = ev.target;
@@ -372,6 +379,7 @@ function morfar(raiz, html) {
 
 // ---------- Iconos de la barra ----------
 const ICONOS = {
+  camara: '<path d="M4 7.5H7.6L9.2 5H14.8L16.4 7.5H20V19H4Z"/><circle cx="12" cy="13" r="3.4"/>',
   papelera: '<path d="M4 7h16M9.5 7V4h5v3M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>',
   ajustes: '<circle cx="12" cy="12" r="3.3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/><circle cx="12" cy="12" r="6.6"/>',
   casa: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -632,7 +640,7 @@ function vistaInicio() {
       <div class="fila"><button class="principal crece" data-accion="ir" data-tab="guiada">RIRMix</button>
       <button class="crece" data-accion="ir" data-tab="libre">Rutinas</button></div></div>
     <h2>Últimos entrenos</h2>
-    ${ultimos.length ? ultimos.map(([h, i]) => tarjetaEntreno(h, i)).join('') + (estado.historial.length > 5 ? `<button class="ancho" data-accion="historial">Ver los ${estado.historial.length} entrenos</button>` : '')
+    ${ultimos.length ? ultimos.map(([h, i]) => tarjetaUltimo(h, i)).join('') + (estado.historial.length > 5 ? `<button class="ancho" data-accion="historial">Ver los ${estado.historial.length} entrenos</button>` : '')
       : `<div class="vacio">${esc(textos.inicioSinEntrenos)}</div>
         <button class="tarjeta fila tocable ancho" data-accion="guia-importar"><span class="crece"><b>¿Vienes de otra app?</b><br><span class="tenue">Trae tu historial de Hevy, Strong y otras</span></span><span>›</span></button>`}
     ${ejerciciosHechos.length ? `<h2>Tu progresión</h2>${ejerciciosHechos.map((id) => {
@@ -640,7 +648,60 @@ function vistaInicio() {
     }).join('')}` : ''}`;
 }
 
+// Fotos y vídeos de los entrenos, y recuadros que comparten Inicio y Amigos.
+let encuadres = {}; // a qué altura empieza el cuerpo en cada animación (herramientas/encuadre.py)
+const medios = crearMedios({
+  alLlegar: (id, url) => document.querySelectorAll(`[data-medio="${id}"]`).forEach((el) => { el.removeAttribute('data-medio'); if (el.tagName === 'VIDEO') { el.dataset.src = url; revisarVideo(el); } else el.src = url; }),
+  alFaltar: () => { if (finEntreno) repintarMedio('fin'); else if (detalle && !detalle.ed) repintarMedio('detalle'); else pintarConScroll(); },
+});
+const K = crearTarjetas({ esc, plural, medios, anim, encuadre: (id) => encuadres[id] ?? 20 });
+
 // ---------- Historial: ver, corregir y borrar entrenos ----------
+// Los últimos entrenos, en Inicio: portada con tu ejercicio estrella (el de tu mejor serie) o con tu foto, cifras y los dos primeros ejercicios.
+const localSerie = (id, s) => (modoReg(id) === 'peso' && num(s.peso) > 0 ? num(s.reps) > 0 ? unoRM(num(s.peso), num(s.reps), s.rir) : 0 : 0);
+const mejorSerie = (e) => e.series.reduce((m, s) => (!m || localSerie(e.id, s) > localSerie(e.id, m) || (localSerie(e.id, s) === localSerie(e.id, m) && num(s.reps) > num(m.reps)) ? s : m), null);
+const estrella = (ejercicios) => ejercicios.reduce((m, e) => { const s = mejorSerie(e), v = s ? localSerie(e.id, s) : 0; return !m || v > m.v ? { id: e.id, v } : m; }, null)?.id;
+const serieCorta = (id, s) => { const modo = modoReg(id); return !s ? '' : modo === 'peso' || num(s.peso) > 0 ? `${kg(num(s.peso))} kg × ${num(s.reps)}${modo === 'tiempo' ? ' s' : ''}` : `${num(s.reps)} ${modo === 'tiempo' ? 's' : 'reps'}`; };
+function tarjetaUltimo(h, i) {
+  const foto = K.medio(h.medio), id = estrella(h.ejercicios), vol = volumenDe(h), records = numRecords(h, i), l = h.ejercicios.slice(0, 2);
+  return `<div class="ent tocable" data-accion="ver-entreno" data-h="${i}" role="button">
+    <div class="ent-cab${foto ? ' con-foto' : ''}">${foto || (id ? K.escena(id) : '')}<div class="ent-tit"><span>${fechaCorta(h.fecha)}</span><h3>${esc(h.nombre)}</h3></div></div>
+    <div class="ent-in">${K.cifras([h.duracionMin ? ['Tiempo', duracionTxt(h.duracionSeg || h.duracionMin * 60)] : null, vol > 0 ? ['Volumen', `${miles(vol)} kg`] : ['Series', h.ejercicios.reduce((n, e) => n + e.series.length, 0)], ['Récords', records, records > 0]])}
+      <div class="ent-ejs">${l.map((e) => K.filaEj(K.quieta(anim(e.id, false, false)), ejercicio(e.id)?.nombre || 'Ejercicio borrado', e.series.length, serieCorta(e.id, mejorSerie(e)))).join('')}${K.verMas(h.ejercicios.length - l.length)}</div></div></div>`;
+}
+// Récords que batió un entreno con lo que había antes de él. Se recuerda hasta el siguiente guardado.
+let recordsVistos = new WeakMap();
+function numRecords(h, i) {
+  if (!recordsVistos.has(h)) recordsVistos.set(h, recordsDelEntreno(h.ejercicios, estado.historial.slice(0, i)).length);
+  return recordsVistos.get(h);
+}
+
+// ---------- Foto o vídeo de un entreno ----------
+// Lo que sale al terminar y al abrir un entreno. «cual» es 'fin' o 'detalle'.
+const entrenoDe = (cual) => (cual === 'fin' ? finEntreno?.h : detalle && estado.historial[detalle.i]);
+function bloqueMedio(h, cual) {
+  const m = K.medio(h.medio, { mandos: true }), elegir = (dentro, clase) => `<label class="${clase}" role="button">${dentro}<input type="file" class="oculto-accesible" data-medio-de="${cual}" accept="image/*,video/*"></label>`;
+  return m ? `<div class="medio-caja">${m}</div><div class="fila medio-botones">${elegir('Cambiar', 'boton crece')}<button class="crece" data-accion="quitar-medio" data-cual="${cual}">Quitar</button></div>`
+    : elegir(`${ico('camara')}<span><b>Añadir foto o vídeo</b><small>Se queda en tu móvil. Vídeos de hasta ${SEGUNDOS_VIDEO} segundos</small></span>`, 'medio-anadir');
+}
+function repintarMedio(cual) {
+  if (cual === 'fin' ? !finEntreno : !detalle) { pintarConScroll(); return; }
+  const y = $('#capa').scrollTop; abrirCapa(cual === 'fin' ? vistaFinEntreno() : vistaDetalle()); $('#capa').scrollTop = y;
+}
+async function ponerMedio(archivo, cual) {
+  const h = entrenoDe(cual); if (!h) return;
+  let id;
+  try {
+    const m = await prepararMedio(archivo);
+    try { id = await medios.guardar(m.blob); } catch { avisar('No cabe en este móvil', 'Libera algo de espacio y vuelve a intentarlo.'); return; }
+    if (!estado.historial.includes(h)) { medios.borrar(id); return; }
+    const antes = h.medio; h.medio = { id, tipo: m.tipo };
+    if (!await guardar()) { h.medio = antes; if (!antes) delete h.medio; medios.borrar(id); return; }
+    if (antes) medios.borrar(antes.id);
+    if (entrenoDe(cual) === h) repintarMedio(cual);
+  } catch (e) { avisar(e.titulo || 'No he podido leer ese archivo', e.texto || 'Prueba con otro.'); }
+}
+
 let verHasta = 30, detalle = null, borrado = null; // detalle: { i, ed } (ed: copia que se está corrigiendo)
 const tarjetaEntreno = (h, i) => `<div class="tarjeta entreno-inicio tocable" data-accion="ver-entreno" data-h="${i}" role="button"><div class="fila"><h3 class="crece">${esc(h.nombre)}</h3><span class="tenue">›</span></div>
       <p class="tenue">${fechaCorta(h.fecha)} · ${plural(h.ejercicios.length, 'ejercicio', 'ejercicios')}${h.duracionMin ? ` · ${h.duracionMin} min` : ''} · ${efectivasTxt(h.ejercicios.flatMap((e) => e.series))}</p>
@@ -660,7 +721,7 @@ function vistaDetalle() {
   const { i, ed } = detalle, h = ed || estado.historial[i];
   return `${cabecera(h.nombre, ed ? 'cancelar-edicion' : 'volver-historial', ed ? '✕' : '‹')}
     <p class="tenue capitalizar">${esc(fechaLarga(h.fecha))}${h.duracionMin ? ` · ${h.duracionMin} min` : ''}</p>
-    ${ed ? `<label class="campo">Nombre<input id="det-nombre" maxlength="40" value="${esc(h.nombre)}"></label><label class="campo">Día<input id="det-fecha" type="date" max="${hoy()}" value="${h.fecha}"></label>` : huellaRIR(h.ejercicios.flatMap((e) => e.series), true)}
+    ${ed ? `<label class="campo">Nombre<input id="det-nombre" maxlength="40" value="${esc(h.nombre)}"></label><label class="campo">Día<input id="det-fecha" type="date" max="${hoy()}" value="${h.fecha}"></label>` : `${bloqueMedio(h, 'detalle')}${huellaRIR(h.ejercicios.flatMap((e) => e.series), true)}`}
     ${h.ejercicios.map((e, k) => { const modo = modoReg(e.id);
       return `<div class="tarjeta"><h3>${esc(ejercicio(e.id)?.nombre || e.id)}</h3>
         <table class="series historial"><tr><th>Serie</th><th>${COLUMNA_PESO[modo]}</th><th>${modo === 'tiempo' ? 'Seg' : 'Reps'}</th><th>RIR</th>${ed ? '<th></th>' : ''}</tr>
@@ -703,7 +764,7 @@ function leerCopia(texto) {
   const esFecha = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v), cero = (v) => Math.max(0, num(v)), idBien = (v) => (/^[\w-]{1,60}$/.test(v) ? v : uid());
   const historial = e.historial.filter((h) => /^\d{4}-\d{2}-\d{2}$/.test(h?.fecha) && Array.isArray(h.ejercicios)).map((h) => ({
     ...(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(h.id) ? { id: h.id } : {}), fecha: h.fecha, nombre: String(h.nombre || 'Entreno').slice(0, 60), duracionMin: cero(h.duracionMin), duracionSeg: cero(h.duracionSeg),
-    ...(h.importado ? { importado: true } : {}), ...(h.valoracion ? { valoracion: String(h.valoracion) } : {}), ...(Array.isArray(h.combina) ? { combina: h.combina.map(String) } : {}),
+    ...(h.importado ? { importado: true } : {}), ...(/^[\w-]{1,60}$/.test(h.medio?.id) && ['foto', 'video'].includes(h.medio.tipo) ? { medio: { id: h.medio.id, tipo: h.medio.tipo } } : {}), ...(h.valoracion ? { valoracion: String(h.valoracion) } : {}), ...(Array.isArray(h.combina) ? { combina: h.combina.map(String) } : {}),
     ...(Array.isArray(h.cal) ? { cal: h.cal.filter((x) => /^[\w-]{1,80}$/.test(x?.id)).map((x) => ({ id: x.id, peso: cero(x.peso), reps: cero(x.reps) })) } : {}),
     ejercicios: h.ejercicios.filter((x) => /^[\w-]{1,80}$/.test(x?.id) && Array.isArray(x.series)).map((x) => ({ id: x.id,
       series: x.series.map((s) => ({ peso: cero(s.peso), reps: cero(s.reps), rir: vacio(s.rir) ? null : cero(s.rir), ...(Number(s.t) ? { t: Number(s.t) } : {}), ...(s.aprox ? { aprox: true } : {}) })) })),
@@ -1597,10 +1658,10 @@ function esRecord(id, serie, antes = mejoresMarcas(id)) {
   if (peso * reps > antes.vol) return { tipo: HIERRO ? 'Mayor volumen' : 'Mejor serie', valor: `${kg(peso)} kg × ${reps}` };
   return null;
 }
-function recordsDelEntreno(ejercicios) {
+function recordsDelEntreno(ejercicios, historial = estado.historial) {
   const lista = [];
   for (const e of ejercicios) {
-    const antes = mejoresMarcas(e.id);
+    const antes = mejoresMarcas(e.id, historial);
     let mejor = null;
     for (const x of e.series) { const r = esRecord(e.id, x, antes); if (r && (!mejor || r.tipo === 'Mayor peso')) mejor = r; }
     if (mejor) lista.push({ id: e.id, nombre: ejercicio(e.id)?.nombre || e.id, ...mejor });
@@ -1610,7 +1671,7 @@ function recordsDelEntreno(ejercicios) {
 
 // ---------- Fin de entreno ----------
 let finEntreno = null;
-const duracionTxt = (seg) => (seg >= 3600 ? `${Math.floor(seg / 3600)} h ${Math.floor((seg % 3600) / 60)} min` : `${Math.max(1, Math.round(seg / 60))} min`);
+const duracionTxt = (seg) => (seg >= 3600 ? `${Math.floor(seg / 3600)} h${seg % 3600 >= 60 ? ` ${Math.floor((seg % 3600) / 60)} min` : ''}` : `${Math.max(1, Math.round(seg / 60))} min`);
 function datosFin(h) {
   const series = h.ejercicios.reduce((n, e) => n + e.series.length, 0);
   const volumen = volumenDe(h);
@@ -1638,6 +1699,7 @@ function finHierro() {
     <div class="fin-cuerpo">${svgCuerpo(d.zonas, 'Músculos trabajados')}</div>
     ${logros?.length ? `<h2>Logro desbloqueado</h2>${logros.map((l) => `<div class="fila fin-fila">${ico('estrella')}<div class="crece"><b>${esc(l.nombre)}</b><p class="tenue">${esc(l.txt)}</p></div></div>`).join('')}` : ''}
     ${records.length ? `<h2>Récords de hoy</h2>${records.map((r) => `<div class="fila fin-fila">${MEDALLA}<div class="crece"><b>${esc(r.nombre)}</b><p class="tenue">${esc(r.tipo)}</p></div><div class="fin-valor"><b>${esc(r.valor)}</b>${r.antes ? `<small>antes ${esc(r.antes)}</small>` : ''}</div></div>`).join('')}` : ''}
+    ${bloqueMedio(h, 'fin')}
     ${social?.panel || ''}${social?.boton || ''}
     <button class="${social?.boton ? '' : 'principal '}ancho" style="margin-top:10px" data-accion="compartir-entreno">${ico('compartir')} Compartir en Instagram</button>
     <button class="ancho" style="margin-top:10px" data-accion="cerrar-fin">${social?.volver || 'Volver al inicio'}</button>
@@ -1668,6 +1730,7 @@ function vistaFinEntreno() {
     ${finEntreno.logros?.length ? `<h3 class="titulo-rojo">Logro desbloqueado</h3>${finEntreno.logros.map((l) => `<div class="fila logro nuevo">${ico('estrella')}<div class="crece"><b>${esc(l.nombre)}</b><p class="tenue">${esc(l.txt)}</p></div></div>`).join('')}` : ''}
     ${records.length ? `<h3 class="titulo-rojo">Récords de hoy</h3>
       ${records.map((r) => `<div class="fila fin-record">${MEDALLA}<div class="crece"><b>${esc(r.nombre)}</b><p class="tenue">${esc(r.tipo)}: ${esc(r.valor)}</p></div></div>`).join('')}` : ''}
+    ${bloqueMedio(h, 'fin')}
     ${social?.panel || ''}${social?.boton || ''}
     <button class="${social?.boton ? '' : 'principal '}ancho" style="margin-top:10px" data-accion="compartir-entreno">${ico('compartir')} Compartir en Instagram</button>
     <button class="ancho" style="margin-top:10px" data-accion="cerrar-fin">${social?.volver || 'Volver al inicio'}</button>
@@ -3143,13 +3206,17 @@ document.addEventListener('click', (ev) => {
     'modo-musc': () => { modoMusc = d.m; abrirCapa(vistaMusculos()); },
     'periodo-musc': () => { periodoMusc = Number(d.d); const y = $('#capa').scrollTop; abrirCapa(zonaMusc ? vistaMusculo() : vistaMusculos()); $('#capa').scrollTop = y; },
     'periodo-bloqueado': abrirPlan,
+    'quitar-medio': async () => {
+      const h = entrenoDe(d.cual); if (!h?.medio || !await preguntar({ titulo: h.medio.tipo === 'video' ? '¿Quitar el vídeo?' : '¿Quitar la foto?', texto: 'Se borra de este entreno. Si la tienes en tu galería, allí sigue.', si: 'Quitar' })) return;
+      const { id } = h.medio; delete h.medio; await guardar(); medios.borrar(id); repintarMedio(d.cual);
+    },
     valorar: () => { finEntreno.h.valoracion = d.v; guardar(); const y = $('#capa').scrollTop; abrirCapa(vistaFinEntreno()); $('#capa').scrollTop = y; },
     // «Me he equivocado»: quita el entreno del historial y vuelve a abrirlo tal como estaba.
     'reabrir-entreno': () => {
       const { h, copia } = finEntreno;
       estado.historial = estado.historial.filter((x) => x !== h);
       estado.huboRecord = copia.huboRecord; estado.logros = copia.logros; guardar();
-      entreno = copia.entreno; finEntreno = null; guardarEntreno(); abrirEntreno();
+      entreno = copia.entreno; if (h.medio) entreno.medio = h.medio; else delete entreno.medio; finEntreno = null; guardarEntreno(); abrirEntreno();
     },
     'pasar-numeros': () => { estado.rirPalabras = false; guardar(); const y = $('#capa').scrollTop; abrirCapa(vistaFinEntreno()); $('#capa').scrollTop = y; destello('Hecho. Se cambia en Perfil › Ajustes.'); },
     'cerrar-fin': () => { finEntreno = null; cerrarCapa(); pintar(); avisarFinPrueba(); },
@@ -3320,7 +3387,7 @@ document.addEventListener('click', (ev) => {
       const fin = ultimaSerie && Date.now() - ultimaSerie > 90 * 6e4 ? ultimaSerie : Date.now();
       const seg = Math.max(0, Math.round((fin - entreno.inicio) / 1000));
       const records = recordsDelEntreno(ejercicios);
-      const h = { fecha: iso(entreno.inicio), nombre: entreno.nombre, duracionMin: Math.round(seg / 60), duracionSeg: seg, ejercicios, cal, ...(entreno.combina ? { combina: entreno.combina } : {}) };
+      const h = { fecha: iso(entreno.inicio), nombre: entreno.nombre, duracionMin: Math.round(seg / 60), duracionSeg: seg, ejercicios, cal, ...(entreno.combina ? { combina: entreno.combina } : {}), ...(entreno.medio ? { medio: entreno.medio } : {}) };
       const anterior = [...estado.historial].reverse().find((x) => x.nombre === h.nombre);
       estado.historial.push(h);
       const copia = { entreno: structuredClone(entreno), huboRecord: estado.huboRecord, logros: { ...estado.logros } };
@@ -3395,7 +3462,7 @@ document.addEventListener('click', (ev) => {
     'quitar-pro': () => { estado.pro = false; guardar(); pintar(); S.refrescar(); },
     'borrar-todo': async () => {
       if (!await preguntar({ titulo: '¿Borrar todos tus datos?', texto: 'Se borrarán tu perfil, tus rutinas y tu historial de este móvil. No se puede deshacer.', si: 'Borrar todo' })) return;
-      localStorage.removeItem(CLAVE_ENTRENO); entreno = null; memoria.borrar().then(() => location.reload());
+      localStorage.removeItem(CLAVE_ENTRENO); entreno = null; Promise.all([memoria.borrar(), medios.vaciar()]).then(() => location.reload());
     },
   };
   acciones[d.accion]?.();
@@ -3488,6 +3555,7 @@ document.addEventListener('change', async (ev) => {
     try { const foto = await leerFoto(ev.target.files[0], true); if (borrador !== b) return; leerBorrador(); b.foto = foto; pintarCrearEj(); }
     catch { avisar('No he podido leer esa foto', 'Prueba con otra.'); }
   }
+  if (ev.target.dataset.medioDe && ev.target.files[0]) { const f = ev.target.files[0]; ev.target.value = ''; await ponerMedio(f, ev.target.dataset.medioDe); return; }
   if (ev.target.id === 'foto-perfil' && ev.target.files[0]) {
     try { estado.perfil = { ...(estado.perfil || {}), foto: await leerFoto(ev.target.files[0]) }; guardar(); pintar(); }
     catch { avisar('No he podido leer esa foto', 'Prueba con otra.'); }
@@ -3503,6 +3571,7 @@ async function arrancar() {
   versionesAnim = await Promise.race([versiones, new Promise((ok) => setTimeout(ok, 2500))])
     // Con la red muy lenta se usa la última lista guardada.
     || await caches.match('animaciones/versiones.json').then((r) => r?.json()).catch(() => null) || {};
+  fetch('datos/encuadre.json').then((r) => r.json()).then((d) => { encuadres = d; if (estado) pintarConScroll(); }).catch(() => {});
   // Los ejercicios nuevos no salen en las listas hasta que su vídeo está subido.
   const espera = (e) => e.esperaVideo && !versionesAnim[e.id];
   catalogo.enEspera = catalogo.ejercicios.filter(espera);
@@ -3513,7 +3582,7 @@ async function arrancar() {
     NOMBRE_ZONA, SERIES_ZONA_LLENA, MEDALLA, datosMes, recordsEntre, causasEstancamiento, cumpleCausa, resumenRIR, esRemix, pasado, PRUEBAS_MIN });
   S = crearSocial({ get estado() { return estado; }, get ajustes() { return PAGINAS_AJUSTES; },
     esc, kg, num, plural, cabecera, fechaCorta, hoy, iso, diasEntre, ejercicio, anim, serieTxt, modoReg, svgCuerpo, zonasRutina, huellaRIR, guardar, pintar, pintarConScroll,
-    abrirCapa, cerrarCapa, abrirHoja, cerrarHoja, destello, esRemix, abrirEjercicio, nombrePlan, version: () => config.version,
+    abrirCapa, cerrarCapa, abrirHoja, cerrarHoja, destello, esRemix, abrirEjercicio, nombrePlan, K, miles, unoRM, version: () => config.version,
     enInicio: () => pestanaActual === 'inicio', irInicio: () => { pestanaActual = 'inicio'; cerrarCapa(); }, duracion: duracionTxt,
     editarPerfil: () => { tapaPerfil = false; abrirCapa(vistaEditarPerfil()); },
     fin: () => finEntreno, cerrarFin: () => { finEntreno = null; cerrarCapa(); avisarFinPrueba(); },
@@ -3539,6 +3608,7 @@ async function arrancar() {
   });
   await cargarEstado();
   ponerMisEjercicios();
+  if (estado.historial.length) { const enCurso = (() => { try { return JSON.parse(localStorage.getItem(CLAVE_ENTRENO))?.medio?.id; } catch { return null; } })(); medios.limpiar(new Set([enCurso, ...estado.historial.map((h) => h.medio?.id)].filter(Boolean))); }
   // Los logros que ya tenías antes de que existieran no salen como nuevos.
   if (!estado.logros) { estado.logros = {}; logrosNuevos(); }
   const habiaEntreno = recuperarEntreno();
