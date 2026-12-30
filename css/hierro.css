@@ -59,8 +59,8 @@ h2.grupo { border-bottom-color: var(--linea); }
 .semana-inicio .fila h3 { font-size: 18px; } .semana-inicio .fila > .tenue { font-size: 17px; font-stretch: 112%; font-weight: 800; }
 .semana-dias { gap: 8px; margin: 14px -16px 0; padding: 0 16px; background: linear-gradient(#5A5A57, #5A5A57) 0 50% / 100% 5px no-repeat; }
 .semana-dias .dia { height: 63px; padding: 0; justify-content: center; border-radius: 4px; background: #262626; gap: 1px; } .semana-dias i { display: none; }
-.semana-dias .hecho { background: var(--coral); } .semana-dias .hecho span { color: #fff; } .semana-dias .hoy { outline: 0; box-shadow: 0 0 0 2px #121212, 0 0 0 4px var(--claro); }
-.semana-dias .hoy:not(.hecho) { background: var(--claro); box-shadow: none; } .semana-dias .hoy:not(.hecho) b, .semana-dias .hoy:not(.hecho) span { color: #121212; }
+.semana-dias .hecho { background: var(--coral); } .semana-dias .hecho span { color: #fff; } .semana-dias .hoy { box-shadow: none; outline: 1.5px dashed var(--coral); outline-offset: -1.5px; } .semana-dias .hoy.hecho { outline-offset: 2px; }
+
 .racha { margin-top: 16px; } .racha .ico { color: var(--rojo-txt); }
 .informe-semana, .remix-entrada { background: none; }
 .informe-entrada { background: var(--barra-h); border: 0; margin-top: 6px; padding-top: 32px; }
