@@ -106,7 +106,9 @@ const diasDesdePrueba = () => (estado.prueba ? diasEntre(estado.prueba.inicio, h
 const pasado = {
   // Días que te quedan contando hoy, o null si no hay una prueba en marcha.
   diasPrueba: () => { const d = diasDesdePrueba(); return !estado.pro && d != null && d >= 0 && d < config.planes.diasPrueba ? config.planes.diasPrueba - d : null; },
-  puedeProbar: () => !estado.pro && !estado.prueba,
+  puedeProbar: () => !estado.pro && !estado.prueba && mesCumplido(),
+  // El día a partir del que se ofrece, para decirlo en la pantalla del plan. null si ya se ha usado o aún no has entrenado.
+  desdeCuando: () => { const p = primerEntreno(); return estado.pro || estado.prueba || !p ? null : sumarDias(p, config.planes.oferta.dias); },
   terminada: () => estado.prueba != null && diasDesdePrueba() >= config.planes.diasPrueba,
 };
 // Al abrir la app con la prueba terminada sale la pantalla final, una sola vez y nunca en mitad de un entreno.
@@ -114,6 +116,44 @@ function avisarFinPrueba() {
   if (estado.pro || !limitesActivos() || entreno || algoAbierto() || !pasado.terminada() || estado.prueba.vista) return false;
   abrirCapa(R.vistaFinPrueba()); return true;
 }
+// La prueba se ofrece al mes de entrenar con la app, cuando REMIX ya tiene con qué trabajar: no el primer día.
+// Los entrenos traídos de otra app no cuentan para el mes. Los números están en datos/config.json → planes.oferta.
+const sumarDias = (f, n) => { const d = new Date(`${f}T12:00`); d.setDate(d.getDate() + n); return iso(d); };
+const entrenosPropios = () => estado.historial.filter((h) => !h.importado);
+const primerEntreno = () => entrenosPropios().reduce((m, h) => (!m || h.fecha < m ? h.fecha : m), null);
+function mesCumplido() {
+  if (estado.mesRemix) return true;
+  const o = config.planes.oferta, p = primerEntreno();
+  return !!p && diasEntre(p, hoy()) >= o.dias && entrenosPropios().length >= o.entrenosMin && A.veredictos(estado.historial).some((v) => v.n >= o.sesionesMin);
+}
+// Tu primer mes: los primeros 30 días desde tu primer entreno en RIRMix.
+const primerMes = () => { const p = primerEntreno(); return p && { desde: p, hasta: sumarDias(p, config.planes.oferta.dias - 1) }; };
+// El día que cumples el mes, al abrir la app: lo que ha pasado, tu informe gratis y la prueba. Una sola vez.
+function avisarMes() {
+  if (estado.mesRemix || estado.prueba || esRemix() || entreno || algoAbierto() || !mesCumplido()) return false;
+  abrirCapa(R.vistaMes(primerMes())); return true;
+}
+// Avisos sueltos con tus datos, solo en Gratis, después del primer mes y muy espaciados.
+const diasSinAviso = () => { const f = [estado.mesRemix, estado.prueba && sumarDias(estado.prueba.inicio, config.planes.diasPrueba), estado.avisosRemix?.at(-1)?.fecha].filter(Boolean).sort().at(-1); return f ? diasEntre(f, hoy()) : -1; };
+function abrirAviso(v) {
+  estado.avisosRemix = [...(estado.avisosRemix || []), { fecha: hoy(), id: v.id }].slice(-20); guardar();
+  $('#capa').hidden = true; abrirCapa(R.vistaAviso(v, !!entreno)); if (entreno) pintarDescanso();
+}
+function avisarAlAbrir() {
+  if (esRemix() || entreno || algoAbierto() || diasSinAviso() < config.planes.oferta.avisoAbrirCada) return false;
+  const v = R.paraAviso(); if (!v) return false;
+  abrirAviso(v); return true;
+}
+// En mitad del entreno: solo del ejercicio que estás haciendo, mientras descansas y si queda descanso para leerlo.
+function avisarEnDescanso(id) {
+  if (esRemix() || diasSinAviso() < config.planes.oferta.avisoEntrenoCada) return;
+  const v = R.paraAviso(id); if (!v) return;
+  setTimeout(() => {
+    const libre = entreno && !$('#capa').hidden && $('#capa #zona-descanso') && !['hoja', 'rueda', 'visor', 'dialogo'].some((x) => document.getElementById(x)) && !document.activeElement?.matches('input, textarea');
+    if (libre && temporizador.fin - Date.now() >= config.planes.oferta.descansoMinSeg * 1000) abrirAviso(v);
+  }, 1200);
+}
+const avisarAlEntrar = () => avisarFinPrueba() || avisarMes() || avisarAlAbrir();
 // Cómo te habla la app: como un entrenador serio (por defecto) o como un amigo. Se elige al registrarse y en Editar perfil.
 const tono = () => (/amigo/i.test(estado.perfil?.tono || '') ? 'amigo' : 'serio');
 const T = (serio, amigo) => (tono() === 'amigo' ? amigo : serio);
@@ -321,7 +361,7 @@ const vigilarAtras = new MutationObserver(() => {
 vigilarAtras.observe(document.getElementById('capa'), { attributes: true, attributeFilter: ['hidden'] });
 vigilarAtras.observe(document.body, { childList: true });
 // Qué botón hace de «atrás» en cada pantalla.
-const BOTON_ATRAS = ['.cabecera-capa button[data-accion]', '.foco-cab button[data-accion]', '.inf-cab button[data-accion]', '[data-accion="cerrar-fin"]', '.fin-prueba [data-accion="cerrar-informe-prueba"]', '[data-accion="bienvenida-atras"]'].map((x) => `#capa ${x}`).join(', ');
+const BOTON_ATRAS = ['.cabecera-capa button[data-accion]', '.foco-cab button[data-accion]', '.inf-cab button[data-accion]', '[data-accion="cerrar-fin"]', '.fin-prueba [data-accion="cerrar-informe-prueba"]', '.fin-prueba [data-accion="cerrar-mes"]', '.fin-prueba [data-accion="cerrar-aviso"]', '[data-accion="bienvenida-atras"]'].map((x) => `#capa ${x}`).join(', ');
 window.addEventListener('popstate', () => {
   // Este paso lo quitamos nosotros al cerrar. Si ya se ha abierto otra pantalla, no hay que cerrarla.
   if (atrasPropio) {
@@ -799,6 +839,7 @@ function leerCopia(texto) {
     precisionRIR: (Array.isArray(e.precisionRIR) ? e.precisionRIR : []).map((x) => ({ fecha: String(x.fecha), id: String(x.id), dicho: num(x.dicho), real: num(x.real), peso: num(x.peso), ...(x.v === 2 ? { v: 2 } : {}) })),
     ...(e.planGuiado && rutinaGuiada(e.planGuiado.rutinaId) ? { planGuiado: e.planGuiado } : {}), informeVisto: String(e.informeVisto || ''),
     ...(esFecha(e.prueba?.inicio) ? { prueba: { inicio: e.prueba.inicio, vista: !!e.prueba.vista } } : {}), ...(esFecha(e.sinAvisoRemix) ? { sinAvisoRemix: e.sinAvisoRemix } : {}),
+    ...(esFecha(e.mesRemix) ? { mesRemix: e.mesRemix } : {}), avisosRemix: (Array.isArray(e.avisosRemix) ? e.avisosRemix : []).filter((a) => esFecha(a?.fecha) && /^[\w-]{1,80}$/.test(a.id)).map(({ fecha, id }) => ({ fecha, id })),
     pruebas4: (Array.isArray(e.pruebas4) ? e.pruebas4 : []).filter((p) => esFecha(p?.inicio) && esFecha(p.fin) && conocido(p.ej)).map((p) => ({ ej: p.ej, k: String(p.k).slice(0, 20), t: String(p.t).slice(0, 80), a: String(p.a).slice(0, 200), inicio: p.inicio, fin: p.fin,
       base: { series: cero(p.base?.series), reps: cero(p.base?.reps) }, ...(esFecha(p.cerrada) ? { cerrada: p.cerrada, resultado: String(p.resultado || '').slice(0, 60) } : {}) })),
     mantener: (Array.isArray(e.mantener) ? e.mantener : []).filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(p?.desde) && /^\d{4}-\d{2}-\d{2}$/.test(p?.hasta)).map(({ desde, hasta }) => ({ desde, hasta })) };
@@ -2650,16 +2691,17 @@ const filaDescubrimiento = (x) => `<div class="descub"${x.id ? ` data-accion="${
 
 // Inicio: el informe de la semana con lo más importante.
 function tarjetaInformeSemana() {
-  const d = descubrimientos();
-  if (!d.length) return '';
+  const d = descubrimientos(), consejo = esRemix() ? R.consejoSemana(true) : '';
+  if (!d.length && !consejo) return '';
   return `<div class="tarjeta con-titulo informe-semana tocable" data-accion="informe-semanal" role="button">
     <h3 class="titulo-rojo">${T('Tu informe de la semana', 'Lo que he visto esta semana')} <span class="ir">Ver ›</span></h3>
-    ${d.slice(0, 3).map((x) => filaDescubrimiento(x)).join('')}</div>`;
+    ${consejo}${d.slice(0, consejo ? 2 : 3).map((x) => filaDescubrimiento(x)).join('')}</div>`;
 }
 function vistaInformeSemanal() {
   const d = descubrimientos(), mi = A.mapaIntensidad(estado.historial, 1)[0];
   return `${cabecera(T('Informe de la semana', 'Tu semana'), 'cerrar', '‹')}
     <p class="tenue">${T('Lo que dicen tus datos de los últimos 7 días, ordenado por importancia.', 'Esto es lo que he visto en tus entrenos estos días.')}</p>
+    ${esRemix() ? R.consejoSemana() : ''}
     ${mi?.total ? `<div class="tarjeta">${barraZonas(mi)}<p class="tenue nota">${plural(mi.total, 'serie con RIR', 'series con RIR')} esta semana, por zona de esfuerzo.</p></div>` : ''}
     <div class="tarjeta">${d.map((x) => filaDescubrimiento(x)).join('') || sinDatos('Entrena un par de días más y aquí saldrán tus descubrimientos.')}</div>`;
 }
@@ -2681,8 +2723,8 @@ function tarjetaIntensidad() {
 // ----- Un ejercicio que se frena (REMIX): sus series → causas y qué probar -----
 let estEj = null, causasDesdeSeries = false;
 // Posibles causas a partir de tus series del último mes, de la más a la menos probable.
-function causasEstancamiento(id) {
-  const ses = A.sesionesEj(estado.historial, id).filter((s) => s.fecha >= desdeDias(30));
+function causasEstancamiento(id, hasta = hoy()) {
+  const ses = A.sesionesEj(estado.historial, id).filter((s) => s.fecha > sumarDias(hasta, -30) && s.fecha <= hasta);
   const series = ses.flatMap((s) => s.series), conRir = series.filter((s) => !vacio(s.rir));
   const ej = ejercicio(id), zona = [...zonasEjercicio(ej).principales][0];
   const c = [];
@@ -2700,7 +2742,7 @@ function causasEstancamiento(id) {
   const pos = ses.length ? ses.reduce((n, s) => n + s.pos, 0) / ses.length : 0;
   if (pos >= 4) c.push({ k: 'final', t: 'Lo haces muy al final', d: `Suele ir en el puesto ${Math.round(pos)}.º de la sesión y llegas con el músculo ya cansado.`, a: 'Ponlo entre los dos primeros ejercicios de la rutina.' });
   if (ses.length < 4) c.push({ k: 'poco', t: 'Lo haces poco', d: `Solo ${plural(ses.length, 'sesión', 'sesiones')} en el último mes.`, a: 'Hazlo al menos una vez por semana.' });
-  const vol = zona ? (seriesZonas(28)[zona]?.directas || 0) / 4 : 0;
+  const vol = zona ? (seriesZonas(0, estado.historial.filter((h) => h.fecha > sumarDias(hasta, -28) && h.fecha <= hasta))[zona]?.directas || 0) / 4 : 0;
   if (zona && vol > 20) c.push({ k: 'mucho', t: `Mucho volumen de ${NOMBRE_ZONA[zona].toLowerCase()}`, d: `Le das ${kg(Math.round(vol))} series efectivas por semana: más de lo que se suele recuperar bien.`, a: 'Quita 1-2 series por sesión de ese músculo durante unas semanas.' });
   else if (zona && vol < 6) c.push({ k: 'volumen', t: `Poco volumen de ${NOMBRE_ZONA[zona].toLowerCase()}`, d: `Solo ${kg(Math.round(vol * 10) / 10)} series efectivas por semana para ese músculo.`, a: 'Sube a 8-12 series efectivas por semana, repartidas en dos días.' });
   const mismos = ses.slice(-4), igual = mismos.length >= 3 && mismos.every((s) => num(s.series[0].peso) === num(mismos[0].series[0].peso) && Math.abs(num(s.series[0].reps) - num(mismos[0].series[0].reps)) <= 1);
@@ -2794,6 +2836,8 @@ function recordsEntre(desde, hasta) {
   }
   return { n, lista: Object.values(lista).slice(-3) };
 }
+// El informe de tu primer mes es gratis y se puede volver a ver cuando quieras.
+const vistaInformePrimerMes = () => R.vistaInforme({ ...primerMes(), titulo: 'Tu primer mes', pre: 'Informe gratis', cerrar: 'cerrar-mes', gratis: !esRemix() });
 const vistaInformeMensual = (mes = mesAnterior()) => {
   const fin = new Date(`${mes}-01T12:00`); fin.setMonth(fin.getMonth() + 1); fin.setDate(0);
   return R.vistaInforme({ desde: `${mes}-01`, hasta: iso(fin), titulo: `Tu ${nombreMes(mes)}`, pre: 'Informe mensual', cerrar: 'cerrar-informe' });
@@ -2806,12 +2850,12 @@ function vistaInformePrueba() {
 }
 // La pantalla del plan se abre encima de lo que estuvieras haciendo y, al cerrarla, lo deja como estaba.
 let debajoDelPlan = null;
-function abrirPlan() {
+function abrirPlan(id = null) {
   const c = $('#capa');
   if (c.querySelector('.venta-remix')) return;
   debajoDelPlan = c.hidden ? null : { nodos: [...c.childNodes], y: c.scrollTop, remix: esRemix() };
   if (debajoDelPlan) c.replaceChildren();
-  abrirCapa(R.vistaPlan());
+  abrirCapa(R.vistaPlan(typeof id === 'string' ? id : null));
 }
 function cerrarPlan() {
   const antes = debajoDelPlan, c = $('#capa'); debajoDelPlan = null;
@@ -2858,6 +2902,7 @@ function vistaPerfil() {
 const PAGINAS_AJUSTES = {
   plan: { titulo: 'Tu plan', pinta: () => `<div class="tarjeta"><p><b>${nombrePlan()}</b>${pasado.diasPrueba() ? ` · ${pasado.diasPrueba() === 1 ? 'hoy es el último día' : `te quedan ${pasado.diasPrueba()} días`}` : ''}</p>
       <button class="ancho${estado.pro ? '' : ' principal'}" data-accion="ver-planes">${estado.pro ? 'Ver qué incluye REMIX' : 'Ver el plan REMIX'}</button>
+      ${estado.mesRemix && primerMes() ? '<button class="ancho" style="margin-top:10px" data-accion="informe-mes1">Ver el informe de mi primer mes</button>' : ''}
       ${estado.pro ? '<button class="mini" style="margin-top:12px" data-accion="quitar-pro">Volver a Gratis</button>'
         : `<div class="fila" style="margin-top:12px"><input id="codigo-pro" placeholder="Código de amigo" aria-label="Código de amigo"><button class="mini" data-accion="canjear">Canjear</button></div>
            <p id="msg-codigo" class="tenue" style="margin:6px 0 0"></p>`}</div>` },
@@ -2981,11 +3026,16 @@ document.addEventListener('click', (ev) => {
       ${pasado.puedeProbar() ? `<button class="principal ancho" data-accion="empezar-prueba">Probar ${config.planes.diasPrueba} días gratis</button>` : ''}<button class="ancho" data-accion="cerrar-hoja">Vale</button>`),
     'empezar-prueba': () => {
       if (!pasado.puedeProbar()) return;
-      cerrarHoja(); estado.prueba = { inicio: hoy(), vista: false }; guardar();
+      cerrarHoja(); estado.mesRemix ||= hoy(); estado.prueba = { inicio: hoy(), vista: false }; guardar();
       // Si estabas entrenando vuelves al entreno; si no, vas directo al análisis.
       if (entreno && debajoDelPlan) cerrarPlan(); else { debajoDelPlan = null; pintar(); $('#capa').hidden = true; abrirCapa(R.vistaAnalisis()); }
       destello(`REMIX activado ${config.planes.diasPrueba} días`);
     },
+    'informe-mes1': () => { estado.mesRemix ||= hoy(); guardar(); debajoDelPlan = null; abrirCapa(vistaInformePrimerMes()); },
+    'cerrar-mes': () => { estado.mesRemix ||= hoy(); guardar(); cerrarCapa(); },
+    'cerrar-aviso': () => (entreno ? refrescarEntreno() : cerrarCapa()),
+    // Al cerrar la pantalla del plan vuelves a tu entreno, no al aviso.
+    'aviso-plan': () => { const { id } = d; if (entreno) refrescarEntreno(); else cerrarCapa(); abrirPlan(id); },
     'ver-fin-prueba': () => abrirCapa(R.vistaFinPrueba()),
     'informe-prueba': () => { if (pasado.terminada()) { estado.prueba.vista = true; guardar(); } debajoDelPlan = null; abrirCapa(vistaInformePrueba()); },
     'cerrar-informe-prueba': () => { if (pasado.terminada()) { estado.prueba.vista = true; guardar(); } cerrarCapa(); },
@@ -3384,6 +3434,7 @@ document.addEventListener('click', (ev) => {
       const primera = d.n !== '' && vacio(s.rir);
       if (d.n !== '') { s.rir = d.n; if (d.aprox) s.aprox = true; else delete s.aprox; s.record = esRecord(e.id, s); s.vs = frenteObjetivo(e.id, s); navigator.vibrate?.(VIBRA_ZONA[zonaRIR(s.rir).clase]); }
       refrescarEntreno();
+      if (primera && !s.record && !s.calentamiento) avisarEnDescanso(e.id);
       if (primera) revelarApuesta(entreno.ejercicios.indexOf(e), s); // no usar d aquí: al repintar, el botón ya puede ser otro
     },
     'salir-foco': () => { foco = false; refrescarEntreno(); },
@@ -3610,7 +3661,7 @@ async function arrancar() {
   catalogo.ejercicios = catalogo.ejercicios.filter((e) => !espera(e));
   A = crearAnalisis({ ejercicio, zonasEjercicio, modoReg, rirEfectiva: config.seriesEfectivasRIRMax, rirObjetivo: config.sugerencia.rirObjetivo });
   R = crearRemix({ get estado() { return estado; }, get A() { return A; }, get config() { return config; },
-    esc, kg, num, vacio, plural, T, ico, cabecera, fechaCorta, hoy, iso, diasEntre, ejercicio, nombreEj, anim, seriesZonas, barraZonas, svgCalor,
+    esc, kg, num, vacio, plural, T, ico, cabecera, fechaCorta, hoy, iso, diasEntre, lunesHoy, sumarDias, ejercicio, nombreEj, anim, seriesZonas, barraZonas, svgCalor,
     NOMBRE_ZONA, SERIES_ZONA_LLENA, MEDALLA, datosMes, recordsEntre, causasEstancamiento, cumpleCausa, resumenRIR, esRemix, pasado, PRUEBAS_MIN });
   S = crearSocial({ get estado() { return estado; }, get ajustes() { return PAGINAS_AJUSTES; },
     esc, kg, num, plural, cabecera, fechaCorta, hoy, iso, diasEntre, ejercicio, anim, serieTxt, modoReg, svgCuerpo, zonasRutina, huellaRIR, guardar, pintar, pintarConScroll,
@@ -3647,13 +3698,13 @@ async function arrancar() {
   pintar();
   if (!estado.perfil) { pasoBienvenida = 0; respuestas = {}; abrirCapa(vistaBienvenida()); }
   else if (habiaEntreno) abrirEntreno(); // vuelves justo donde lo dejaste
-  else avisarFinPrueba();
+  else avisarAlEntrar();
   // Por si el móvil cierra la app en segundo plano sin avisar.
   addEventListener('pagehide', guardarEntreno);
   document.addEventListener('visibilitychange', () => { if (document.hidden) guardarEntreno(); else {
     if (entreno) { pantallaEncendida(true); pintarDescanso(); }
-    if (diaPintado !== hoy()) pintarConScroll(); // la app se quedó abierta de un día para otro
-    avisarFinPrueba();
+    if (diaPintado !== hoy()) { pintarConScroll(); avisarAlEntrar(); } // la app se quedó abierta de un día para otro
+    else avisarFinPrueba();
   } });
   navigator.storage?.persist?.().catch(() => {}); // pide al móvil que no borre los datos si le falta espacio
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

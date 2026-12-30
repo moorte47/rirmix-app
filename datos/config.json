@@ -87,6 +87,7 @@
   "planes": {
     "limitesActivados": true,
     "diasPrueba": 14,
+    "oferta": { "dias": 30, "entrenosMin": 8, "sesionesMin": 4, "avisoEntrenoCada": 14, "avisoAbrirCada": 21, "mismoEjercicioCada": 45, "descansoMinSeg": 40 },
     "precios": {
       "mes": 3.99,
       "anio": 34.99
