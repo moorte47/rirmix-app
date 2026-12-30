@@ -622,9 +622,22 @@ function semanaInicio() {
       : estado.historial.length ? '<button class="enlace-mini" data-accion="mantener">¿Semanas complicadas? Modo mantener</button>' : ''}
   </div>${semanaFlexible(objetivo, hechos)}`;
 }
+// Título de Inicio con flecha: aquí solo sale un resumen y la flecha abre la lista entera.
+const tituloMas = (titulo, accion, ayuda) => (accion ? `<h2 class="tit-mas"><button data-accion="${accion}" aria-label="${titulo}. ${ayuda}">${titulo}<span aria-hidden="true">›</span></button></h2>` : `<h2>${titulo}</h2>`);
+// Los ejercicios que has hecho, primero los de los últimos entrenos.
+const ejerciciosHechos = () => [...new Set([...estado.historial].reverse().flatMap((h) => h.ejercicios.map((e) => e.id)))].map(ejercicio).filter(Boolean);
+const filaProgresion = (e) => `<div class="tarjeta fila" data-accion="progresion" data-id="${esc(e.id)}" style="cursor:pointer" role="button">${anim(e.id)}<div class="crece"><h3>${esc(e.nombre)}</h3><p class="tenue">Récords, gráfica e historial</p></div><span>›</span></div>`;
+let buscaProgresion = '';
+function vistaProgresiones() {
+  const palabras = palabrasBusqueda(buscaProgresion), hechos = ejerciciosHechos(), l = hechos.filter((e) => textosBusqueda(e).some((t) => palabras.every((x) => t.includes(` ${x}`))));
+  return `${cabecera('Tu progresión', 'cerrar', '‹')}
+    <input id="buscar-progresion" type="search" placeholder="Buscar entre ${plural(hechos.length, 'ejercicio', 'ejercicios')}" aria-label="Buscar ejercicio" value="${esc(buscaProgresion)}">
+    <div id="lista-progresion">${l.map(filaProgresion).join('') || '<div class="vacio">No has hecho ningún ejercicio con ese nombre.</div>'}</div>`;
+}
+
 function vistaInicio() {
-  const ultimos = estado.historial.map((h, i) => [h, i]).reverse().slice(0, 5);
-  const ejerciciosHechos = [...new Set(estado.historial.flatMap((h) => h.ejercicios.map((e) => e.id)))];
+  const ultimos = estado.historial.map((h, i) => [h, i]).reverse().slice(0, 3);
+  const hechos = ejerciciosHechos();
   if (S.enAmigos()) return `${S.selector()}${S.vista()}`;
   return `${S.selector()}<h1>Hola${estado.perfil?.nombre ? `, ${esc(estado.perfil.nombre.split(' ')[0])}` : ''}</h1>
     ${avisoVuelta()}
@@ -639,13 +652,11 @@ function vistaInicio() {
       <p class="tenue">${plural(estado.historial.length, 'entreno registrado', 'entrenos registrados')}.</p>
       <div class="fila"><button class="principal crece" data-accion="ir" data-tab="guiada">RIRMix</button>
       <button class="crece" data-accion="ir" data-tab="libre">Rutinas</button></div></div>
-    <h2>Últimos entrenos</h2>
-    ${ultimos.length ? ultimos.map(([h, i]) => tarjetaUltimo(h, i)).join('') + (estado.historial.length > 5 ? `<button class="ancho" data-accion="historial">Ver los ${estado.historial.length} entrenos</button>` : '')
+    ${tituloMas('Últimos entrenos', estado.historial.length > ultimos.length && 'historial', 'Ver todos tus entrenos')}
+    ${ultimos.length ? ultimos.map(([h, i]) => tarjetaUltimo(h, i)).join('')
       : `<div class="vacio">${esc(textos.inicioSinEntrenos)}</div>
         <button class="tarjeta fila tocable ancho" data-accion="guia-importar"><span class="crece"><b>¿Vienes de otra app?</b><br><span class="tenue">Trae tu historial de Hevy, Strong y otras</span></span><span>›</span></button>`}
-    ${ejerciciosHechos.length ? `<h2>Tu progresión</h2>${ejerciciosHechos.map((id) => {
-      const e = ejercicio(id); return e ? `<div class="tarjeta fila" data-accion="progresion" data-id="${id}" style="cursor:pointer">${anim(id)}<div class="crece"><h3>${esc(e.nombre)}</h3><p class="tenue">Récords, gráfica e historial</p></div><span>›</span></div>` : '';
-    }).join('')}` : ''}`;
+    ${hechos.length ? tituloMas('Tu progresión', hechos.length > 2 && 'progresiones', 'Ver la progresión de todos tus ejercicios') + hechos.slice(0, 2).map(filaProgresion).join('') : ''}`;
 }
 
 // Fotos y vídeos de los entrenos, y recuadros que comparten Inicio y Amigos.
@@ -657,7 +668,7 @@ const medios = crearMedios({
 const K = crearTarjetas({ esc, plural, medios, anim, encuadre: (id) => encuadres[id] ?? 20 });
 
 // ---------- Historial: ver, corregir y borrar entrenos ----------
-// Los últimos entrenos, en Inicio: portada con tu ejercicio estrella (el de tu mejor serie) o con tu foto, cifras y los dos primeros ejercicios.
+// Recuadro de un entreno tuyo, en Inicio y en «Todos tus entrenos»: portada con tu ejercicio estrella (el de tu mejor serie) o con tu foto, cifras y los dos primeros ejercicios.
 const localSerie = (id, s) => (modoReg(id) === 'peso' && num(s.peso) > 0 ? num(s.reps) > 0 ? unoRM(num(s.peso), num(s.reps), s.rir) : 0 : 0);
 const mejorSerie = (e) => e.series.reduce((m, s) => (!m || localSerie(e.id, s) > localSerie(e.id, m) || (localSerie(e.id, s) === localSerie(e.id, m) && num(s.reps) > num(m.reps)) ? s : m), null);
 const estrella = (ejercicios) => ejercicios.reduce((m, e) => { const s = mejorSerie(e), v = s ? localSerie(e.id, s) : 0; return !m || v > m.v ? { id: e.id, v } : m; }, null)?.id;
@@ -702,10 +713,7 @@ async function ponerMedio(archivo, cual) {
   } catch (e) { avisar(e.titulo || 'No he podido leer ese archivo', e.texto || 'Prueba con otro.'); }
 }
 
-let verHasta = 30, detalle = null, borrado = null; // detalle: { i, ed } (ed: copia que se está corrigiendo)
-const tarjetaEntreno = (h, i) => `<div class="tarjeta entreno-inicio tocable" data-accion="ver-entreno" data-h="${i}" role="button"><div class="fila"><h3 class="crece">${esc(h.nombre)}</h3><span class="tenue">›</span></div>
-      <p class="tenue">${fechaCorta(h.fecha)} · ${plural(h.ejercicios.length, 'ejercicio', 'ejercicios')}${h.duracionMin ? ` · ${h.duracionMin} min` : ''} · ${efectivasTxt(h.ejercicios.flatMap((e) => e.series))}</p>
-      ${huellaRIR(h.ejercicios.flatMap((e) => e.series))}</div>`;
+let verHasta = 15, detalle = null, borrado = null; // detalle: { i, ed } (ed: copia que se está corrigiendo)
 function vistaHistorial() {
   const orden = estado.historial.map((h, i) => ({ h, i })).sort((a, b) => b.h.fecha.localeCompare(a.h.fecha) || b.i - a.i);
   let mes = '';
@@ -713,7 +721,7 @@ function vistaHistorial() {
     ${borrado ? '<div class="tarjeta fila"><span class="crece">Entreno borrado.</span><button class="mini principal" data-accion="deshacer-borrado">Deshacer</button></div>' : ''}
     ${orden.slice(0, verHasta).map(({ h, i }) => {
       const m = new Date(`${h.fecha}T12:00`).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }), cab = m !== mes ? `<h2 class="capitalizar">${m}</h2>` : '';
-      mes = m; return cab + tarjetaEntreno(h, i);
+      mes = m; return cab + tarjetaUltimo(h, i);
     }).join('') || `<div class="vacio">${esc(textos.inicioSinEntrenos)}</div>`}
     ${orden.length > verHasta ? '<button class="ancho" data-accion="mas-historial">Ver más</button>' : ''}`;
 }
@@ -3411,8 +3419,9 @@ document.addEventListener('click', (ev) => {
       if (p.desde > ayer) estado.mantener = estado.mantener.filter((x) => x !== p); else p.hasta = ayer;
       guardar(); pintarConScroll();
     },
-    historial: () => { verHasta = 30; borrado = null; abrirCapa(vistaHistorial()); },
-    'mas-historial': () => { verHasta += 30; const y = $('#capa').scrollTop; abrirCapa(vistaHistorial()); $('#capa').scrollTop = y; },
+    historial: () => { verHasta = 15; borrado = null; abrirCapa(vistaHistorial()); },
+    progresiones: () => { buscaProgresion = ''; abrirCapa(vistaProgresiones()); },
+    'mas-historial': () => { verHasta += 15; const y = $('#capa').scrollTop; abrirCapa(vistaHistorial()); $('#capa').scrollTop = y; },
     'ver-entreno': () => { detalle = { i: Number(d.h), desdeLista: !$('#capa').hidden, y: $('#capa').scrollTop }; borrado = null; abrirCapa(vistaDetalle()); },
     'volver-historial': () => { const { desdeLista, y } = detalle; detalle = null; if (desdeLista) { abrirCapa(vistaHistorial()); $('#capa').scrollTop = y; } else cerrarCapa(); },
     'editar-entreno': () => { detalle.ed = structuredClone(estado.historial[detalle.i]); abrirCapa(vistaDetalle()); },
@@ -3449,6 +3458,7 @@ document.addEventListener('click', (ev) => {
       // «Atrás» vuelve a la pantalla desde la que se abrió el ejercicio y al mismo sitio de la lista.
       const y = $('#capa').scrollTop, volverA = (abrir) => () => { abrir(); $('#capa').scrollTop = y; };
       const volver = b.closest('#graf-stats') ? volverA(abrirEstadisticas)
+        : b.closest('#lista-progresion') ? volverA(() => abrirCapa(vistaProgresiones()))
         : b.closest('#capa .ej-musc') ? volverA(() => abrirCapa(vistaMusculo()))
         : entreno && !$('#capa').hidden ? refrescarEntreno : null;
       cerrarHoja(); abrirEjercicio(d.id, { volver });
@@ -3492,6 +3502,7 @@ document.addEventListener('input', (ev) => {
   }
   // El nombre de la rutina se guarda al escribirlo: antes se perdía al añadir un ejercicio o cerrar la app.
   if (t.id === 'nombre-rutina') { if (t.value.trim()) { rutinaEditando.nombre = t.value.trim(); guardar(); } return; }
+  if (t.id === 'buscar-progresion') { buscaProgresion = t.value; abrirCapa(vistaProgresiones()); return; }
   if (t.id === 'c-bio') { $('#c-bio-n').textContent = `${t.value.length}/150`; return; }
   if (t.dataset.campo && entreno) {
     entreno.ejercicios[Number(t.dataset.i)].series[Number(t.dataset.j)][t.dataset.campo] = t.value;
@@ -3525,6 +3536,10 @@ document.addEventListener('input', (ev) => {
     if (t.id === 'buscar') { const b = $('#buscar'); b.focus(); b.setSelectionRange(pos, pos); }
   }
 });
+// «Todos tus entrenos» sigue solo al acercarse al final, sin tocar «Ver más».
+document.addEventListener('scroll', (ev) => {
+  const c = ev.target; if (c.id === 'capa' && c.scrollHeight - c.scrollTop - c.clientHeight < 900) c.querySelector('[data-accion="mas-historial"]')?.click();
+}, { capture: true, passive: true });
 document.addEventListener('change', async (ev) => {
   if (ev.target.id === 'rir-palabras') { estado.rirPalabras = ev.target.checked; guardar(); }
   if (ev.target.id === 'con-apuesta') { estado.sinApuesta = !ev.target.checked; guardar(); }

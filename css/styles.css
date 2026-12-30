@@ -461,7 +461,7 @@ button:active, .tocable:active, .rutina-card:active, .tarjeta[data-accion]:activ
 #hoja .rueda-hoja { animation: subir .2s ease-out; }
 
 /* Borde rojo fino en los rectángulos de rutinas y entrenos */
-.rutina-card, .tarjeta-ej-entreno, .entreno-inicio, .fin-record { border: 1px solid rgba(214, 40, 40, .75); }
+.rutina-card, .tarjeta-ej-entreno, .fin-record { border: 1px solid rgba(214, 40, 40, .75); }
 .rutina-card.nueva { border-style: dashed; }
 
 /* Zonas de RIR: la fila de la serie se sombrea con su color */
@@ -1170,3 +1170,7 @@ details.tarjeta summary { cursor: pointer; min-height: 30px; }
 .oculto-accesible { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; overflow: hidden; pointer-events: none; }
 .medio-anadir:focus-within, .medio-botones .boton:focus-within { outline: 2px solid var(--claro); outline-offset: 2px; }
 @media (max-width: 345px) { .ent-pie button { font-size: 13.5px; padding: 0 11px; } .ent-marca b { font-size: 26px; } .ent-cifras b { font-size: 15.5px; } .ent .ent-tit h3 { font-size: 21px; } }
+/* Títulos de Inicio que abren la lista entera */
+.tit-mas button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; } .tit-mas { margin: 16px 0 2px; }
+.tit-mas span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #262626; color: var(--rojo-txt); font-size: 22px; line-height: 1; padding-bottom: 3px; box-sizing: border-box; }
+#buscar-progresion { width: 100%; box-sizing: border-box; margin-bottom: 10px; }
