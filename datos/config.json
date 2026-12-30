@@ -81,7 +81,8 @@
         "Como un entrenador serio",
         "Como un amigo"
       ]
-    }
+    },
+    { "id": "origen", "texto": "¿Vienes de otra app?", "tipo": "origen" }
   ],
   "planes": {
     "limitesActivados": true,
