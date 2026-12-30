@@ -453,8 +453,10 @@ const cabecera = (titulo, accion = 'cerrar', textoBoton = '✕') =>
 // ---------- Bienvenida ----------
 let pasoBienvenida = 0;
 let respuestas = {};
+// «¿Vienes de otra app?» solo sale la primera vez, no al cambiar tus datos.
+const preguntasDeAhora = () => config.preguntasBienvenida.filter((q) => q.tipo !== 'origen' || !estado.perfil);
 function vistaBienvenida() {
-  const preguntas = config.preguntasBienvenida;
+  const preguntas = preguntasDeAhora();
   if (pasoBienvenida === 0) {
     return `<div style="text-align:center;padding-top:40px">
       <img src="iconos/logo.svg" alt="" width="96" height="96" style="border-radius:22px">
@@ -476,6 +478,13 @@ function vistaBienvenida() {
       <p id="error" class="tenue" style="color:var(--ambar)"></p>
       <button class="principal ancho" data-accion="bienvenida-cuenta">Siguiente</button>
       <p class="tenue" style="margin-top:10px">${esc(textos.cuentaLocal)}</p>`;
+  }
+  if (p.tipo === 'origen') {
+    return `<p class="tenue">Pregunta ${pasoBienvenida} de ${preguntas.length}</p><h1>${esc(p.texto)}</h1>
+      <p class="tenue">Puedes traer tus entrenos de Hevy, Strong, Jefit, Fitbod y otras, y tener tu historial y tus récords desde el primer día. Te explicamos cómo, paso a paso.</p>
+      <button class="ancho" style="margin-bottom:8px" data-accion="bienvenida-origen" data-si="1">Sí, quiero traer mi historial</button>
+      <button class="ancho" style="margin-bottom:8px" data-accion="bienvenida-origen">No, empiezo de cero</button>
+      <button class="mini" data-accion="bienvenida-atras">Atrás</button>`;
   }
   const control = p.tipo === 'opciones'
     ? p.opciones.map((o) => `<button class="ancho" style="margin-bottom:8px;${respuestas[p.id] === o ? 'background:var(--coral)' : ''}" data-accion="bienvenida-opcion" data-valor="${esc(o)}">${esc(o)}</button>`).join('')
@@ -502,7 +511,7 @@ function leerCuenta() {
 }
 function avanzarBienvenida() {
   pasoBienvenida++;
-  if (pasoBienvenida > config.preguntasBienvenida.length) {
+  if (pasoBienvenida > preguntasDeAhora().length) {
     estado.perfil = { ...respuestas, creado: estado.perfil?.creado || hoy() };
     // Quien empieza de cero aprende el RIR con palabras; luego la app le propone pasar a números.
     if (!estado.historial.length) estado.rirPalabras = /empiezo/i.test(respuestas.experiencia || '');
@@ -790,16 +799,23 @@ let copiaLeida = null, importe = null; // importe: { entrenos, mapa: { nombre: i
 // Guía para sacar el historial de cada app y abrirlo aquí.
 const botonCSV = () => `<label class="boton principal ancho" style="display:block;text-align:center;box-sizing:border-box">Abrir mi archivo<input type="file" id="archivo-csv" accept=".csv,.txt,text/csv,text/plain,text/comma-separated-values,application/csv,application/vnd.ms-excel" hidden></label>`;
 const correoDatos = (g) => `mailto:${g.correo}?subject=${encodeURIComponent('Solicitud de mis datos de entrenamiento')}&body=${encodeURIComponent(`Hola:\n\nTengo una cuenta en ${g.app} con este correo. En virtud de los artículos 15 y 20 del Reglamento General de Protección de Datos, os pido una copia de todo mi historial de entrenamientos (fecha, ejercicio, peso, repeticiones y RPE de cada serie) en un formato que se pueda leer con otra aplicación, a ser posible CSV.\n\nGracias.`)}`;
+// Desde dónde se abrió: 'ajustes' (al cerrar se vuelve allí), 'bienvenida' o null.
+let guiaDesde = null;
+const cerrarGuia = () => { if (guiaDesde === 'ajustes') { pintar(); S.volverAqui(); } else cerrarCapa(); };
 function vistaGuiaImportar() {
-  return `${cabecera('Traer mi historial')}
+  return `${cabecera('Traer mi historial', 'cerrar-guia')}
     <p class="tenue">Saca tus entrenos de la app que usabas y ábrelos aquí. Tendrás tu historial, tus récords y tu análisis desde el primer día.</p>
     <h2>1. Saca el archivo</h2>
     ${GUIAS.map((g) => `<details class="tarjeta guia-app" name="guia"><summary>${esc(g.app)}</summary>
       <ol>${g.pasos.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>${g.nota ? `<p class="tenue nota">${esc(g.nota)}</p>` : ''}
       ${g.correo ? `<a class="boton ancho" href="${esc(correoDatos(g))}">Pedir mis datos por correo</a>` : ''}</details>`).join('')}
     <h2>2. Ábrelo en RIRMix</h2>
+    <p class="tenue">Vuelve aquí con el archivo guardado en el móvil, pulsa el botón y elígelo.</p>
     ${botonCSV()}
-    <p class="tenue nota">El archivo se lee en tu móvil y no se envía a ningún sitio. Antes de guardar nada verás qué hemos encontrado.</p>`;
+    <p class="tenue nota">El archivo se lee en tu móvil y no se envía a ningún sitio.</p>
+    <h2>3. Revisa y listo</h2>
+    <p class="tenue">Verás los entrenos que hemos encontrado y con qué ejercicio de RIRMix casa cada uno. Si alguno no está claro, lo eliges tú. Después pulsa «Traer entrenos» y se guardan en tu historial.</p>
+    ${guiaDesde === 'bienvenida' ? '<button class="ancho" data-accion="cerrar-guia">Lo haré más tarde</button><p class="tenue nota">Tienes esta guía siempre en Perfil › Ajustes › Traer mi historial.</p>' : ''}`;
 }
 function vistaImportar() {
   const { entrenos, mapa, unidad } = importe, nombres = Object.keys(mapa), listos = nombres.filter((n) => mapa[n]).length;
@@ -853,9 +869,7 @@ function tarjetaCopia() {
     <p>${estado.copia ? `Última copia: <b>${fechaCorta(estado.copia.fecha)}</b>${n > 0 ? ` · ${plural(n, 'entreno nuevo', 'entrenos nuevos')} sin guardar` : ' · al día ✓'}` : 'Aún no has hecho ninguna copia.'}</p>
     <button class="ancho${n > 0 ? ' principal' : ''}" data-accion="descargar-copia">Guardar copia</button>
     ${estado.historial.length ? '<button class="ancho" style="margin-top:10px" data-accion="descargar-csv">Descargar mis entrenos en una tabla (CSV)</button>' : ''}
-    <label class="boton ancho" style="display:block;text-align:center;margin-top:10px;box-sizing:border-box">Recuperar una copia<input type="file" id="archivo-copia" accept=".json,application/json" hidden></label></div>
-    <div class="tarjeta"><h3>¿Vienes de otra app?</h3><p class="tenue">Trae tu historial de Hevy, Strong, Jefit, Fitbod y otras. Te explicamos cómo sacarlo de cada una.</p>
-      <button class="ancho" data-accion="guia-importar">Traer mi historial</button></div>`;
+    <label class="boton ancho" style="display:block;text-align:center;margin-top:10px;box-sizing:border-box">Recuperar una copia<input type="file" id="archivo-copia" accept=".json,application/json" hidden></label></div>`;
 }
 
 // ---------- Tarjetas verticales de rutina ----------
@@ -2979,9 +2993,11 @@ document.addEventListener('click', (ev) => {
 
     'bienvenida-siguiente': avanzarBienvenida,
     'bienvenida-atras': () => { pasoBienvenida--; abrirCapa(vistaBienvenida()); },
-    'bienvenida-opcion': () => { respuestas[config.preguntasBienvenida[pasoBienvenida - 1].id] = d.valor; avanzarBienvenida(); },
+    'bienvenida-opcion': () => { respuestas[preguntasDeAhora()[pasoBienvenida - 1].id] = d.valor; avanzarBienvenida(); },
+    // El perfil ya queda guardado antes de abrir la guía: hay que salir a la otra app a por el archivo.
+    'bienvenida-origen': () => { avanzarBienvenida(); if (d.si) { guiaDesde = 'bienvenida'; abrirCapa(vistaGuiaImportar()); } },
     'bienvenida-numero': () => {
-      const p = config.preguntasBienvenida[pasoBienvenida - 1];
+      const p = preguntasDeAhora()[pasoBienvenida - 1];
       const v = Number($('#resp').value);
       if (!v || v < p.min || v > p.max) { $('#error').textContent = `Escribe un número entre ${p.min} y ${p.max}.`; return; }
       respuestas[p.id] = v; avanzarBienvenida();
@@ -3436,7 +3452,8 @@ document.addEventListener('click', (ev) => {
     'descargar-copia': descargarCopia,
     'ir-copia': () => S.abrir('copia'),
     importar,
-    'guia-importar': () => abrirCapa(vistaGuiaImportar()),
+    'guia-importar': () => { guiaDesde = S.abierta() ? 'ajustes' : null; abrirCapa(vistaGuiaImportar()); },
+    'cerrar-guia': cerrarGuia,
     'ver-tras-importar': () => { cerrarHoja(); 
       if (esRemix()) { abrirCapa(R.vistaAnalisis()); return; }
       // El primer veredicto de tu historial va de regalo.

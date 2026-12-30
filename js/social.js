@@ -324,9 +324,10 @@ export function crearSocial(x) {
   const publicoTxt = () => (misAjustes().publica ? 'Todo el mundo' : 'Mis seguidores');
   function pintaAjustes() {
     const grupo = (t, l) => `<h2 class="am-sep">${t}</h2>${l.join('')}`, a = (v) => `data-accion="am-abrir" data-v="${v}"`;
-    return grupo('Tu cuenta', [fila('Editar perfil', 'Nombre, usuario, biografía y objetivo', 'data-accion="editar-perfil"'), fila('Mis datos', 'Lo que contestaste al empezar', a('datos')), fila('Tu plan', '', a('plan'), esc(x.nombrePlan()))])
+    return grupo('¿Vienes de otra app?', [fila('Traer mi historial', 'De Hevy, Strong, Jefit, Fitbod y otras, paso a paso', 'data-accion="guia-importar"')])
+      + grupo('Tu cuenta', [fila('Editar perfil', 'Nombre, usuario, biografía y objetivo', 'data-accion="editar-perfil"'), fila('Mis datos', 'Lo que contestaste al empezar', a('datos')), fila('Tu plan', '', a('plan'), esc(x.nombrePlan()))])
       + grupo('Amigos', [fila('Privacidad', 'Quién te ve y qué se enseña', a('privacidad'), misAjustes().publica ? 'Pública' : 'Privada'), fila('Avisos', 'Discos, comentarios, seguidores y retos', a('avisosAj'))])
-      + grupo('La app', [fila('Entreno', 'Sonido, RIR con palabras y apuesta', a('ajEntreno')), fila('Animaciones sin conexión', '', a('animaciones')), fila('Copia de seguridad', 'Guardar, recuperar y traer de otra app', a('copia')), fila('Pruebas', 'Límites y pantallas de prueba', a('pruebas'))])
+      + grupo('La app', [fila('Entreno', 'Sonido, RIR con palabras y apuesta', a('ajEntreno')), fila('Animaciones sin conexión', '', a('animaciones')), fila('Copia de seguridad', 'Guardar y recuperar tus entrenos', a('copia')), fila('Pruebas', 'Límites y pantallas de prueba', a('pruebas'))])
       + `<button class="ancho am-peligro" data-accion="borrar-todo">Borrar todos mis datos</button><p class="tenue am-version">RIRMix ${esc(x.version())}</p>`;
   }
   function pintaPrivacidad() {
