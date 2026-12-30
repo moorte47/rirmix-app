@@ -17,6 +17,9 @@ const GENTE = [
   ['sara', 'sarapons', 'Sara Pons', 3, .9, 1.1, 1.5, .9, ''],
 ].map(([id, usuario, nombre, meta, fuerza, ritmo, rir, cumple, bio]) => ({ id, usuario, nombre, meta, fuerza, ritmo, rir, cumple, bio, publica: id !== 'paula' }));
 
+// Foto dibujada, para enseñar cómo queda un entreno con foto sin usar la de nadie.
+const FOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 300" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g300" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4d50"/><stop offset="1" stop-color="#232425"/></linearGradient></defs><rect width="390" height="300" fill="url(#g300)"/><rect x="0" y="222" width="390" height="300" fill="#19191a"/><g fill="#dfe6ea" opacity=".75"><rect x="40" y="18" width="110" height="6" rx="3"/><rect x="230" y="18" width="110" height="6" rx="3"/></g><g fill="#2f3132"><rect x="28" y="90" width="8" height="138"/><rect x="112" y="90" width="8" height="138"/><rect x="24" y="126" width="100" height="6"/><rect x="24" y="174" width="100" height="6"/></g><g fill="#111"><rect x="32" y="110" width="17" height="16" rx="3"/><rect x="32" y="155" width="17" height="19" rx="3"/><rect x="55" y="110" width="17" height="16" rx="3"/><rect x="55" y="155" width="17" height="19" rx="3"/><rect x="78" y="110" width="17" height="16" rx="3"/><rect x="78" y="155" width="17" height="19" rx="3"/><rect x="101" y="110" width="17" height="16" rx="3"/><rect x="101" y="155" width="17" height="19" rx="3"/></g><g transform="translate(330 156)"><circle r="44" fill="#111"/><circle r="34" fill="none" stroke="#D62828" stroke-width="5"/><circle r="9" fill="#777"/></g><g transform="translate(205 198) scale(0.9090909090909091)" fill="#8d5a45"><circle cx="0" cy="-128" r="17"/><path d="M-9-114H9V-100H-9Z"/><path d="M-37-98Q0-108 37-98L29-46 24-14H-24L-29-46Z"/><path d="M-37-98Q-51-92-53-70L-56-28-46-26-38-62Z"/><path d="M37-98Q54-92 57-72L36-100Z"/><path d="M36-98Q54-94 58-68L30-92 22-100Z"/><path d="M-25-16H25L30 34 25 108H9L0 24-9 108H-25L-30 34Z" fill="#1c1c1b"/></g><g transform="translate(205 198) scale(0.9090909090909091)"><path d="M-37-98Q0-108 37-98L29-46 24-14H-24L-29-46Z" fill="#111"/><path d="M50-74L26-112 34-120 62-84Z" fill="#8d5a45"/><rect x="16" y="-134" width="19" height="33" rx="4" fill="#0b0b0b" stroke="#555"/><circle cx="22" cy="-128" r="2.5" fill="#888"/></g></svg>')}`;
+
 export function crearEjemplo({ ejercicio, misEjercicios, diasMios, meta, iso, perfil }) {
   const semilla = (t) => { let x = 7; for (const c of t) x = (x * 31 + c.charCodeAt(0)) % 2147483647; return () => (x = (x * 48271) % 2147483647) / 2147483647; };
   const lunes = (() => { const d = new Date(); d.setHours(12, 0, 0, 0); return d.getTime() - ((d.getDay() + 6) % 7) * DIA; })();
@@ -48,6 +51,7 @@ export function crearEjemplo({ ejercicio, misEjercicios, diasMios, meta, iso, pe
     ultimo.destacado = { tipo: 'esfuerzo', ejercicio: e.id, peso: s.peso, reps: s.reps, antes: 0, ahora: 2 };
     ultimo.lista = [{ id: 'c1', autor: 'ivan', texto: 'Vaya entreno, eh', cuando: ultimo.cuando }, { id: 'c2', autor: 'lucia', texto: '¿Cuánto descansas entre series?', cuando: ultimo.cuando }];
   }
+  if (de('ivan')[0]) de('ivan')[0].medio = { tipo: 'foto', url: FOTO };
   if (record) { const e = record.contenido.ejercicios[0], s = e.series[0]; record.destacado = { tipo: 'record', ejercicio: e.id, marca: `${String(s.peso).replace('.', ',')} kg × ${s.reps}` }; record.texto = 'Por fin ha salido'; }
   const cuenta = { publica: false, ver_musculos: true, ver_mejores: true, ver_rir: false, ver_semana: true, comparar: true, clasificacion: true, av_discos: true, av_comentarios: true, av_seguidores: true, av_retos: true };
   const sigo = new Map(['nora', 'alex', 'ivan', 'lucia'].map((k) => [k, 'siguiendo'])), meSiguen = new Set(['nora', 'alex', 'ivan', 'hugo']), solicitudes = new Set(['sara']);
@@ -59,7 +63,7 @@ export function crearEjemplo({ ejercicio, misEjercicios, diasMios, meta, iso, pe
   const dias = (id, desde, hasta) => (id === 'yo' ? diasMios(desde, hasta) : new Set(de(id).map((p) => p.contenido.fecha).filter((f) => f >= desde && f <= hasta)).size);
   const metaDe = (id) => (id === 'yo' ? yo.meta : GENTE.find((g) => g.id === id).meta);
   const semana = (id) => ({ hechos: dias(id, iso(lunes), iso(lunes + 6 * DIA)), meta: metaDe(id) });
-  const json = (p) => ({ id: p.id, entreno: p.entreno || null, autor: persona(p.de), cuando: p.cuando, texto: p.texto, destacado: p.destacado, contenido: p.contenido, discos: p.discos, mio: p.mio,
+  const json = (p) => ({ id: p.id, entreno: p.entreno || null, autor: persona(p.de), cuando: p.cuando, texto: p.texto, destacado: p.destacado, contenido: p.contenido, medio: p.medio || null, discos: p.discos, mio: p.mio,
     comentarios: p.lista.length, ultimo: p.lista.length ? { autor: persona(p.lista.at(-1).autor), texto: p.lista.at(-1).texto } : null });
   const ve = (id) => id === 'yo' || (!bloqueados.has(id) && (ficha(id).publica || relacion(id) === 'siguiendo'));
   const error = (codigo) => { throw Object.assign(new Error(codigo), { codigo }); };
@@ -73,7 +77,7 @@ export function crearEjemplo({ ejercicio, misEjercicios, diasMios, meta, iso, pe
     ajustar: ({ datos }) => { for (const k of Object.keys(cuenta)) if (typeof datos[k] === 'boolean') cuenta[k] = datos[k]; if (cuenta.publica) { solicitudes.forEach((x) => meSiguen.add(x)); solicitudes.clear(); } return F.mi_cuenta(); },
     publicar: ({ h, pesos, rir, duracion, texto, destacado }) => {
       const id = `yo-${h.id || h.inicio || Date.now()}`, i = pubs.findIndex((p) => p.id === id); if (i >= 0) pubs.splice(i, 1);
-      pubs.unshift({ id, entreno: id, de: 'yo', cuando: new Date().toISOString(), texto: texto || null, destacado: destacado?.tipo === 'record' && !pesos ? { ...destacado, marca: null } : destacado?.tipo === 'esfuerzo' && !(pesos && rir) ? null : destacado || null, discos: 0, mio: false, lista: [],
+      pubs.unshift({ id, entreno: id, de: 'yo', cuando: new Date().toISOString(), texto: texto || null, destacado: destacado?.tipo === 'record' && !pesos ? { ...destacado, marca: null } : destacado?.tipo === 'esfuerzo' && !(pesos && rir) ? null : destacado || null, discos: 0, mio: false, lista: [], medio: h.medio || null,
         contenido: { nombre: h.nombre, fecha: h.fecha, ...(duracion ? { duracion_seg: h.duracionSeg ?? (h.duracionMin || 0) * 60 } : {}),
           ejercicios: h.ejercicios.map((e) => ({ id: e.id, series: e.series.map((s) => ({ reps: s.reps, ...(pesos ? { peso: s.peso } : {}), ...(rir && s.rir != null ? { rir: s.rir } : {}) })) })) } });
       return json(pubs[0]);

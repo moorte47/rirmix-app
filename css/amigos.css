@@ -30,9 +30,9 @@
 
 /* Entrenos publicados */
 .nuevos { display: block; margin: 0 auto 14px; min-height: 44px; padding: 0 18px; border-radius: 12px; background: var(--coral) !important; font-weight: 700 !important; }
-.post { border-top: 1px solid var(--gris); padding: 14px 0 12px; content-visibility: auto; contain-intrinsic-size: auto 380px; } .barra-s + .post, .nuevos + .post { border-top: 0; padding-top: 0; }
+.post { content-visibility: auto; contain-intrinsic-size: auto 560px; } .post-toca { cursor: pointer; }
 .am-cab { margin-bottom: 10px; } .am-cab .icono-btn, .cabecera-capa .icono-btn:last-child, .com .icono-btn { min-width: 40px; min-height: 44px; font-size: 20px; }
-.post-cuerpo { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; } .post h3 { font-size: 22px; font-weight: 900; margin: 0 0 4px; line-height: 1.08; } .post p.tenue { margin: 0; } .post .cu { width: 98px; flex: none; } .post .cu svg { width: 98px; height: 112px; display: block; } .post .huella { margin-top: 10px; }
+
 .am-texto { margin: 12px 0 0; font-size: 15.5px; overflow-wrap: anywhere; } .ejs { margin-top: 10px; } .ejs div { display: flex; gap: 10px; padding: 4px 0; font-size: 14.5px; } .ejs b { white-space: nowrap; } .am em { font-style: normal; color: var(--rojo-txt); margin-left: 6px; }
 .am .am-mas { background: none; padding: 6px 0; min-height: 36px; color: var(--rojo-txt); font-weight: 600; font-size: 14px; }
 .dest { display: flex; gap: 10px; align-items: center; margin-top: 12px; border-left: 3px solid var(--coral); padding: 1px 0 1px 11px; font-size: 14px; line-height: 1.35; } .dest .ico { color: #E8C46A; }

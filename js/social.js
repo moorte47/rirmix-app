@@ -68,17 +68,30 @@ export function crearSocial(x) {
       : `<div class="dest"><span><b>Mismo peso, menos esfuerzo.</b> ${n} ${x.kg(num(d.peso))} × ${num(d.reps)}: antes R${num(d.antes)}, hoy R${num(d.ahora)}.</span></div>`;
   };
   const resumen = (c) => [c.duracion_seg ? x.duracion(c.duracion_seg) : '', c.ejercicios.some((e) => e.series.some((s) => s.rir != null)) ? plural(c.ejercicios.reduce((n, e) => n + e.series.filter((s) => s.rir != null && s.rir <= 3).length, 0), 'serie efectiva', 'series efectivas') : plural(c.ejercicios.length, 'ejercicio', 'ejercicios')].filter(Boolean).join(' · ');
-  const cabPost = (p) => `<div class="fx am-cab"><button class="am-quien" ${quien(p.autor)}>${avatar(p.autor)}<span class="g1"><b>${soyYo(p.autor) ? 'Tú' : esc(p.autor.usuario)}</b><small>${esc(p.autor.nombre)} · ${cuando(p.cuando)}</small></span></button><button class="icono-btn" data-accion="am-menu-pub" data-id="${esc(p.id)}" aria-label="Opciones">⋮</button></div>`;
+  const haceDe = (t) => { const f = x.iso(new Date(t)), n = x.diasEntre(f, x.hoy()); return n <= 0 ? 'Hoy' : n === 1 ? 'Ayer' : n < 7 ? `Hace ${n} días` : x.fechaCorta(f); };
+  const cabPost = (p) => `<div class="fx am-cab"><button class="am-quien" ${quien(p.autor)}>${avatar(p.autor)}<span class="g1"><b>${esc(p.autor.usuario)}</b><small>${haceDe(p.cuando)}</small></span></button><button class="icono-btn" data-accion="am-menu-pub" data-id="${esc(p.id)}" aria-label="Opciones">⋮</button></div>`;
   const pies = (p) => `<div class="accn"><button class="am-disco${p.mio ? ' puesto' : ''}" data-accion="am-disco" data-id="${esc(p.id)}" data-mio="${p.mio ? 1 : ''}" ${soyYo(p.autor) ? 'disabled' : ''} aria-label="${soyYo(p.autor) ? plural(p.discos, 'disco', 'discos') : p.mio ? 'Quitar tu disco' : 'Poner tu disco'}">${discos(p.discos, p.mio)}<b>${p.discos}</b>${soyYo(p.autor) ? '' : `<span>${p.mio ? 'Tu disco está puesto' : '＋ Pon tu disco'}</span>`}</button></div>`;
+  // Animación de un ejercicio publicado. Los que alguien ha creado para sí solo se pueden enseñar a quien los creó.
+  const conAnim = (p, id) => deApp(id) || (soyYo(p.autor) && x.ejercicio(id));
+  const valor = (id, s) => (s?.peso > 0 && x.modoReg(id) === 'peso' ? x.unoRM(num(s.peso), num(s.reps), s.rir) : 0);
+  const sinRIR = (id, s) => (s ? serie(id, { ...s, rir: null }) : '');
+  const volumen = (c) => c.ejercicios.reduce((n, e) => n + (x.modoReg(e.id) === 'peso' ? e.series.reduce((m, s) => m + num(s.peso) * num(s.reps), 0) : 0), 0);
+  const cifrasPost = (p) => { const c = p.contenido, v = volumen(c), r = c.records ?? (p.destacado?.tipo === 'record' ? 1 : 0);
+    return x.K.cifras([c.duracion_seg ? ['Tiempo', x.duracion(c.duracion_seg)] : null, v > 0 ? ['Volumen', `${x.miles(v)} kg`] : ['Series', c.ejercicios.reduce((n, e) => n + e.series.length, 0)], ['Récords', r, r > 0]]); };
+  // Sin foto, la portada es la mejor serie: la del récord o, si no hay, la más fuerte del entreno.
+  function portadaPost(p) {
+    const foto = x.K.medio(p.medio); if (foto) return `<div class="ent-foto">${foto}</div>`;
+    const l = p.contenido.ejercicios.filter((e) => e.series.length && conAnim(p, e.id)), record = p.destacado?.tipo === 'record' && l.find((e) => e.id === p.destacado.ejercicio);
+    const e = record || l.reduce((m, y) => (!m || valor(y.id, mejor(y)) > valor(m.id, mejor(m)) ? y : m), null); if (!e) return '';
+    return `<div class="ent-portada">${x.K.escena(e.id)}<div class="ent-marca"><span>Mejor serie</span><b>${sinRIR(e.id, mejor(e))}</b><small>${esc(nombreEj(e))}</small></div></div>`;
+  }
   const publicacion = (p) => {
-    const c = p.contenido, l = c.ejercicios.slice(0, 2), mas = c.ejercicios.length - l.length;
-    return `<article class="post" id="p-${esc(p.id)}">${cabPost(p)}
-      <div class="post-cuerpo" data-accion="am-entreno" data-id="${esc(p.id)}" role="button"><div class="g1"><h3>${esc(c.nombre)}</h3><p class="tenue">${resumen(c)}</p>${c.ejercicios.some((e) => e.series.some((s) => s.rir != null)) ? x.huellaRIR(c.ejercicios.flatMap((e) => e.series.map(local))) : ''}${destacado(p)}</div><div class="cu">${cuerpo(c.ejercicios.map((e) => e.id))}</div></div>
-      ${p.texto ? `<p class="am-texto">${esc(p.texto)}</p>` : ''}
-      <div class="ejs">${l.map((e) => `<div><span class="g1">${esc(nombreEj(e))}</span><b>${e.series.length ? serie(e.id, mejor(e)) : ''}</b></div>`).join('')}</div>
-      ${mas > 0 ? `<button class="am-mas" data-accion="am-entreno" data-id="${esc(p.id)}">Y ${plural(mas, 'ejercicio más', 'ejercicios más')} ›</button>` : ''}
-      <div class="fx am-pie">${pies(p)}<button class="icono-btn" data-accion="am-entreno" data-id="${esc(p.id)}" data-com="1" aria-label="${plural(p.comentarios, 'comentario', 'comentarios')}">${I.com}<span>${p.comentarios || ''}</span></button></div>
-      ${p.ultimo ? `<p class="com">${avatar(p.ultimo.autor, 24)}<span><b>${esc(p.ultimo.autor.usuario)}</b> ${esc(p.ultimo.texto)}</span></p>` : ''}</article>`;
+    const c = p.contenido, e = c.ejercicios[0], id = esc(p.id), mio = soyYo(p.autor);
+    return `<article class="ent post" id="p-${id}">${cabPost(p)}
+      <div class="post-toca" data-accion="am-entreno" data-id="${id}" role="button">${portadaPost(p)}
+        <div class="ent-in"><h3>${esc(c.nombre)}</h3>${p.texto ? `<p class="am-texto">${esc(p.texto)}</p>` : ''}${cifrasPost(p)}
+          ${e ? `<div class="ent-ejs">${x.K.filaEj(conAnim(p, e.id) ? x.K.quieta(x.anim(e.id, false, false)) : '', nombreEj(e), e.series.length, sinRIR(e.id, mejor(e)))}${x.K.verMas(c.ejercicios.length - 1)}</div>` : ''}</div></div>
+      <div class="ent-pie">${mio ? '' : `<button class="ent-disco${p.mio ? ' puesto' : ''}" data-accion="am-disco" data-id="${id}" data-mio="${p.mio ? 1 : ''}" aria-label="${p.mio ? 'Quitar tu disco' : 'Poner tu disco'}">${p.mio ? '✓ Tu disco' : '＋ Pon tu disco'}</button>`}<button class="ent-com" data-accion="am-entreno" data-id="${id}" data-com="1">${plural(p.discos, 'disco', 'discos')}${p.comentarios ? ` · ${plural(p.comentarios, 'comentario', 'comentarios')}` : ''}</button></div></article>`;
   };
   const cargando = '<div class="am-carga" role="status">Cargando…</div>';
   const avisoEjemplo = () => (ejemplo ? '<div class="am-ejemplo"><span class="g1"><b>Ejemplo con gente inventada.</b> No se guarda nada.</span><button class="mini" data-accion="am-salir-ejemplo">Salir</button></div>' : '');
@@ -359,7 +372,7 @@ export function crearSocial(x) {
   // ---------- Lista de pantallas ----------
   const VISTAS = {
     entreno: { titulo: () => 'Entreno', carga: (p) => pedir('entreno', { pub: p.id }), pinta: (p, d) => { const c = d.contenido;
-      return `${cabPost(d)}<div class="fx am-det"><div class="g1"><h2>${esc(c.nombre)}</h2><p class="tenue">${resumen(c)}</p></div><div class="cu2">${cuerpo(c.ejercicios.map((e) => e.id))}</div></div>${c.ejercicios.some((e) => e.series.some((s) => s.rir != null)) ? x.huellaRIR(c.ejercicios.flatMap((e) => e.series.map(local))) : ''}${d.texto ? `<p class="am-texto">${esc(d.texto)}</p>` : ''}${destacado(d)}
+      const foto = x.K.medio(d.medio, { mandos: true }); return `${cabPost(d)}${foto ? `<div class="medio-caja">${foto}</div>` : ''}<div class="fx am-det"><div class="g1"><h2>${esc(c.nombre)}</h2><p class="tenue">${resumen(c)}</p></div><div class="cu2">${cuerpo(c.ejercicios.map((e) => e.id))}</div></div>${c.ejercicios.some((e) => e.series.some((s) => s.rir != null)) ? x.huellaRIR(c.ejercicios.flatMap((e) => e.series.map(local))) : ''}${d.texto ? `<p class="am-texto">${esc(d.texto)}</p>` : ''}${destacado(d)}
         ${soyYo(d.autor) ? '' : `<div class="fx am-botones"><button class="crece principal" data-accion="am-copiar">${I.copiar} Guardar como rutina</button><button class="crece am-borde" data-accion="am-compararme" data-id="${esc(d.autor.id)}">Comparar</button></div><p class="tenue am-chica">Se guardan los ejercicios, sin sus pesos.</p>`}
         ${c.ejercicios.map((e) => `<div class="lin am-ej"><div class="fx">${deApp(e.id) ? `<button class="am-vid" data-accion="am-ver-ej" data-id="${esc(e.id)}" aria-label="Ver ejercicio">${x.anim(e.id, false, false)}</button>` : ''}<b class="g1">${esc(nombreEj(e))}</b></div>${e.series.map((s, k) => `<div class="serie"><span class="tenue">${k + 1}</span><b>${serie(e.id, s)}</b></div>`).join('')}</div>`).join('')}
         <h2 class="am-sep">${plural(d.discos, 'disco', 'discos')}</h2>${pies(d)}<h2 class="am-sep" id="am-coms">Comentarios</h2>${d.lista.map((k) => `<div class="com grande">${avatar(k.autor, 34)}<div class="g1"><b>${esc(k.autor.usuario)}</b> <small>${cuando(k.cuando)}</small><p>${esc(k.texto)}</p></div><button class="icono-btn" data-accion="am-menu-com" data-id="${esc(k.id)}" data-b="${k.borrable ? 1 : ''}" data-mio="${soyYo(k.autor) ? 1 : ''}" aria-label="Opciones">⋮</button></div>`).join('') || '<p class="tenue">Sé el primero en decir algo.</p>'}
