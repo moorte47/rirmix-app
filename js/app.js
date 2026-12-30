@@ -9,6 +9,7 @@ import { crearRemix } from './remix.js';
 import { Idiomorph } from './vendor/idiomorph.esm.js';
 import { HIERRO, marcas, ICONOS_HIERRO, flecha, discos, barraCargada, hoyYUltima, imagenEntrenoHierro, imagenMesHierro } from './hierro.js';
 import { crearSocial } from './social.js';
+import { preguntar, avisar, cerrarDialogo } from './dialogo.js';
 import { crearMemoria, ventanaUnica } from './memoria.js';
 let A; // motor de análisis (se crea al cargar la configuración)
 let S; // Amigos y las páginas de ajustes (social.js)
@@ -305,7 +306,7 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 let atrasDelMovil = false, atrasPropio = false;
 function capaAbierta() { const c = document.getElementById('capa'); return c && !c.hidden; }
 // Las hojas, la rueda y el visor también cuentan: se pueden abrir sin capa debajo (por ejemplo, desde Inicio).
-const algoAbierto = () => capaAbierta() || ['visor', 'rueda', 'hoja'].some((id) => document.getElementById(id));
+const algoAbierto = () => capaAbierta() || ['visor', 'rueda', 'hoja', 'dialogo'].some((id) => document.getElementById(id));
 const vigilarAtras = new MutationObserver(() => {
   if (algoAbierto()) { if (!history.state?.capa) history.pushState({ capa: 1 }, ''); }
   else if (!atrasDelMovil && !atrasPropio && history.state?.capa) { atrasPropio = true; history.back(); }
@@ -323,7 +324,8 @@ window.addEventListener('popstate', () => {
   }
   atrasDelMovil = true;
   try {
-    if (document.getElementById('visor')) cerrarVisor();
+    if (document.getElementById('dialogo')) cerrarDialogo();
+    else if (document.getElementById('visor')) cerrarVisor();
     else if (document.getElementById('rueda')) cerrarRueda();
     else if (document.getElementById('hoja')) cerrarHoja();
     else if (capaAbierta()) {
@@ -370,6 +372,7 @@ function morfar(raiz, html) {
 
 // ---------- Iconos de la barra ----------
 const ICONOS = {
+  papelera: '<path d="M4 7h16M9.5 7V4h5v3M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>',
   ajustes: '<circle cx="12" cy="12" r="3.3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/><circle cx="12" cy="12" r="6.6"/>',
   casa: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   lista: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
@@ -777,7 +780,7 @@ async function importar() {
     estado.historial.push({ fecha: w.fecha, nombre: w.nombre, duracionMin: w.minutos, duracionSeg: w.minutos * 60, ejercicios, importado: true }); nuevos++;
   }
   estado.historial.sort((a, b) => a.fecha.localeCompare(b.fecha));
-  if (!await guardar()) { estado.historial = antes; guardar(); alert('No caben tantos entrenos en la memoria de este móvil. No he guardado nada.'); return; }
+  if (!await guardar()) { estado.historial = antes; guardar(); avisar('No caben tantos entrenos', 'La memoria de este móvil no da para más. No he guardado nada.'); return; }
   logrosNuevos(); guardar(); importe = null; pestanaActual = 'inicio'; cerrarCapa();
   abrirHoja(`<p class="rueda-titulo">${nuevos || ampliados ? '¡Listo!' : 'Nada nuevo que traer'}</p><p class="tenue" style="text-align:center">${nuevos ? `Has traído ${plural(nuevos, 'entreno', 'entrenos')} con ${plural(series, 'serie', 'series')}.` : ampliados ? `He añadido ${plural(series, 'serie', 'series')} a ${plural(ampliados, 'entreno', 'entrenos')} que ya habías traído.` : 'Esos entrenos ya estaban, o no has elegido pareja para sus ejercicios.'}</p>
     ${nuevos || ampliados ? '<button class="principal ancho" data-accion="ver-tras-importar">Ver mi análisis</button>' : ''}<button class="ancho" data-accion="cerrar-hoja">Cerrar</button>`);
@@ -1121,7 +1124,7 @@ function antDeSerie(antes, j) {
   return a ? { peso: a.peso ?? '', reps: a.reps ?? '', rir: a.rir ?? '', ...(a.aprox ? { aprox: true } : {}) } : null;
 }
 // Cambiar un ejercicio borra lo que ya has apuntado en él: si hay series hechas, se avisa antes.
-const confirmarCambio = (e) => !e.series.some((x) => x.hecha) || confirm('Este ejercicio tiene series hechas y se perderán al cambiarlo. ¿Cambiarlo?');
+const confirmarCambio = (e) => !e.series.some((x) => x.hecha) || preguntar({ titulo: '¿Cambiar el ejercicio?', texto: 'Tiene series hechas y se perderán.', si: 'Cambiar' });
 // exactas: al reemplazar un ejercicio se respetan las series que ya tenía (el modo mantener ya las había reducido).
 function nuevoEjercicioEntreno(id, extra = {}, exactas = false) {
   const antes = ultimaVez(id);
@@ -1354,8 +1357,8 @@ function formaHoy(e) {
 }
 // Vibración según lo cerca del fallo que has ido.
 const VIBRA_ZONA = { z4: [12], z3: [22], z12: [35], z0: [40, 60, 40] };
-function empezarEntreno(nombre, ejercicios, extra = {}) {
-  if (entreno && !confirm(`Tienes «${entreno.nombre}» sin terminar. ¿Descartarlo y empezar otro?`)) { abrirEntreno(); return; }
+async function empezarEntreno(nombre, ejercicios, extra = {}) {
+  if (entreno && !await preguntar({ titulo: `Tienes «${entreno.nombre}» sin terminar`, texto: 'Si empiezas otro, se pierden las series que llevas.', si: 'Descartarlo y empezar otro', no: 'Seguir con el que tengo' })) { abrirEntreno(); return; }
   entreno = { nombre, inicio: Date.now(), ejercicios, ...extra };
   guardarEntreno();
   abrirEntreno();
@@ -1373,7 +1376,8 @@ const notaEj = (e) => { const vacia = HIERRO && !estado.notasEj?.[e.id];
 function vistaEntreno() {
   calcularActual();
   if (foco) return vistaFoco();
-  return `${cabecera(entreno.nombre, 'minimizar-entreno', '⌄')}
+  return `<div class="cabecera-capa cab-entreno"><button class="icono-btn" data-accion="minimizar-entreno" aria-label="Minimizar el entreno">${HIERRO ? flecha('⌄') : '⌄'}</button><h1>${esc(entreno.nombre)}</h1>
+      <button class="cab-descartar" data-accion="descartar-entreno" aria-label="Descartar entreno">${ico('papelera')}</button><button class="principal cab-terminar" data-accion="terminar-entreno">Terminar</button></div>
     ${entreno.vacio ? `<label class="nombre-entreno"><span class="tenue">Nombre del entreno</span>
       <input id="nombre-entreno" maxlength="40" value="${esc(entreno.nombre)}" placeholder="Por ejemplo: Pecho y bíceps"></label>` : ''}
     <button class="boton-foco" data-accion="foco" aria-label="Modo foco">${ico('ampliar')} Foco</button>
@@ -1423,8 +1427,6 @@ function vistaEntreno() {
     }).join('')}
     ${entreno.ejercicios.length ? '' : '<div class="vacio">Aún no hay ejercicios. Añade el primero y empieza a apuntar tus series.</div>'}
     ${entreno.guiada ? '' : `<button class="ancho anadir-ej-entreno" data-accion="anadir-ej-entreno">＋ Añadir ejercicio</button>`}
-    <button class="principal ancho" data-accion="terminar-entreno">Terminar entreno</button>
-    <button class="ancho peligro" style="margin-top:10px" data-accion="descartar-entreno">Descartar entreno</button>
     <div id="zona-descanso"></div><div style="height:80px"></div>`;
 }
 // Arriba del entreno: duración (corre sola), volumen (kg × reps de todas las series hechas, también las de calentamiento) y series hechas.
@@ -2114,7 +2116,7 @@ document.addEventListener('pointerdown', (ev) => {
   document.addEventListener('pointercancel', soltar);
   mover(ev);
 });
-document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { cerrarVisor(); cerrarRueda(); cerrarHoja(); } });
+document.addEventListener('keydown', (ev) => { if (ev.key !== 'Escape') return; if ($('#dialogo')) cerrarDialogo(); else { cerrarVisor(); cerrarRueda(); cerrarHoja(); } });
 function abrirEjercicio(id, opciones = {}) {
   pantallaEj = { id, pestana: 'ejercicio', volver: null, elegir: false, paso: null, ...opciones };
   abrirCapa(vistaPantallaEj());
@@ -2196,9 +2198,9 @@ function miEjercicio(x) {
     tipo: principales.length + secundarios.length > 1 ? 'Compuesto' : 'Aislamiento', genero: ['hombre', 'mujer'], version: num(x.version),
     ...(/^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(x.foto || '') ? { foto: x.foto } : {}), ...(x.borrado ? { borrado: true } : {}) };
 }
-function borrarMiEjercicio(id) {
+async function borrarMiEjercicio(id) {
   const usado = estado.historial.some((h) => h.ejercicios.some((e) => e.id === id)) || entreno?.ejercicios.some((e) => e.id === id);
-  if (!confirm(`¿Eliminar «${ejercicio(id).nombre}»? Se quitará de la lista y de tus rutinas.${usado ? ' Tus entrenos guardados no cambian.' : ''}`)) return;
+  if (!await preguntar({ titulo: `¿Eliminar «${ejercicio(id).nombre}»?`, texto: `Se quitará de la lista y de tus rutinas.${usado ? ' Tus entrenos guardados no cambian.' : ''}`, si: 'Eliminar' })) return;
   estado.misEjercicios = usado ? estado.misEjercicios.map((e) => (e.id === id ? { ...e, borrado: true } : e)) : estado.misEjercicios.filter((e) => e.id !== id);
   estado.rutinasLibres.forEach((r) => { r.ejercicios = r.ejercicios.filter((x) => x !== id); });
   if (ejercicioStats === id && !usado) ejercicioStats = null;
@@ -2882,7 +2884,7 @@ document.addEventListener('click', (ev) => {
       R.empezarPrueba(estEj, c); guardar(); abrirCapa(R.vistaAnalisis()); destello('Prueba empezada. Te la recuerdo en el entreno.');
     },
     'cerrar-prueba4': () => { R.cerrarPrueba(true); guardar(); abrirCapa(R.vistaAnalisis()); },
-    'dejar-prueba4': () => { if (!confirm('¿Dejar la prueba? No se guardará ningún resultado.')) return; R.cerrarPrueba(false); guardar(); abrirCapa(R.vistaAnalisis()); },
+    'dejar-prueba4': async () => { if (!await preguntar({ titulo: '¿Dejar la prueba?', texto: 'No se guardará ningún resultado.', si: 'Dejarla' })) return; R.cerrarPrueba(false); guardar(); abrirCapa(R.vistaAnalisis()); },
     'cerrar-remix': cerrarPlan,
     'elegir-precio': () => {
       R.elegirPrecio(d.p);
@@ -2967,8 +2969,8 @@ document.addEventListener('click', (ev) => {
       volverDelCatalogo = refrescarEditor;
       abrirCatalogo('Añadir ejercicio', null, (id) => { rutinaEditando.ejercicios.push(id); guardar(); refrescarEditor(); });
     },
-    'borrar-libre': () => {
-      if (!confirm('¿Borrar esta rutina?')) return;
+    'borrar-libre': async () => {
+      if (!await preguntar({ titulo: '¿Borrar esta rutina?', texto: 'Los entrenos que has hecho con ella se quedan.', si: 'Borrar' })) return;
       estado.rutinasLibres = estado.rutinasLibres.filter((r) => r !== rutinaEditando); guardar(); cerrarCapa();
     },
     'empezar-libre': () => {
@@ -3072,7 +3074,7 @@ document.addEventListener('click', (ev) => {
       const e = entreno.ejercicios[Number(d.i)];
       if (e.series.some((x) => x.calentamiento)) { refrescarEntreno(); return; }
       const base = sugerencia(e)?.peso || num(e.series.find((x) => !x.calentamiento)?.peso) || num(e.series[0]?.ant?.peso);
-      if (!base) { alert('Pon primero el peso de tu primera serie y lo calculo.'); return; }
+      if (!base) { avisar('Me falta el peso', 'Pon primero el de tu primera serie y lo calculo.'); return; }
       const salto = saltoDe(base); // con poco peso, de kilo en kilo: siempre más de 0 y menos que tu peso de trabajo
       const cal = config.calentamiento.series.map(([pct, reps]) => ({ peso: Math.round(base * pct / salto) * salto, reps: String(reps), rir: '', hecha: false, calentamiento: true, ant: null }))
         .filter((x) => x.peso > 0 && x.peso < base).map((x) => ({ ...x, peso: kg(x.peso) }));
@@ -3086,13 +3088,13 @@ document.addEventListener('click', (ev) => {
       abrirCatalogo('Añadir ejercicio', null, (id) => { entreno.ejercicios.push(nuevoEjercicioEntreno(id)); refrescarEntreno(); $('#capa').scrollTop = $('#capa').scrollHeight; });
     },
     'fin-reordenar': () => refrescarEntreno(),
-    'reemplazar-entreno': () => {
+    'reemplazar-entreno': async () => {
       cerrarHoja();
       const i = Number(d.i), e = entreno.ejercicios[i];
       volverDelCatalogo = refrescarEntreno;
       // En la guiada solo se cambia entre los propuestos para ese paso; en la libre, por cualquiera.
       const guiado = e.opciones && e.opciones.length > 1;
-      if (!confirmarCambio(e)) return;
+      if (!await confirmarCambio(e)) return;
       abrirCatalogo(guiado ? e.enfoque || 'Reemplazar ejercicio' : 'Reemplazar ejercicio', guiado ? e.opciones : null, (id) => {
         const { series, ...resto } = e;
         entreno.ejercicios[i] = nuevoEjercicioEntreno(id, { ...resto, series: series.length }, true);
@@ -3124,9 +3126,9 @@ document.addEventListener('click', (ev) => {
       navigator.vibrate?.(15);
       cerrarHoja(); refrescarEntreno();
     },
-    'eliminar-entreno': () => {
+    'eliminar-entreno': async () => {
       const i = Number(d.i), e = entreno.ejercicios[i];
-      if (e.series.some((x) => x.hecha) && !confirm('Este ejercicio tiene series hechas. ¿Eliminarlo del entreno?')) return;
+      if (e.series.some((x) => x.hecha) && !await preguntar({ titulo: '¿Quitar el ejercicio?', texto: 'Tiene series hechas y se perderán.', si: 'Quitar' })) return;
       cerrarHoja(); entreno.ejercicios.splice(i, 1); refrescarEntreno();
     },
     'compartir-entreno': () => compartirEntreno(),
@@ -3203,9 +3205,9 @@ document.addEventListener('click', (ev) => {
       const s = r.sesiones.find((x) => x.id === d.s);
       empezarEntreno(s.nombre, s.pasos.map((p, k) => nuevoEjercicioEntreno(eleccionDe(estado.planGuiado.elecciones, s, k), { enfoque: p.enfoque, explicacion: p.explicacion, porque: p.porque, repeticiones: p.repeticiones, rir: p.rir, series: p.series, opciones: p.opciones })), { guiada: true });
     },
-    'cambiar-guiado': () => {
+    'cambiar-guiado': async () => {
       const e = entreno.ejercicios[Number(d.i)];
-      if (!confirmarCambio(e)) return;
+      if (!await confirmarCambio(e)) return;
       volverDelCatalogo = refrescarEntreno;
       // Solo se puede cambiar entre los ejercicios propuestos para ese paso.
       abrirCatalogo(e.enfoque || 'Cambiar ejercicio', e.opciones, (id) => {
@@ -3295,7 +3297,10 @@ document.addEventListener('click', (ev) => {
     },
     'salir-foco': () => { foco = false; refrescarEntreno(); },
     'continuar-entreno': abrirEntreno,
-    'descartar-entreno': () => { if (confirm('¿Descartar este entreno? Se perderán las series de hoy.')) { acabarEntreno(); cerrarCapa(); } },
+    'descartar-entreno': async () => {
+      const n = entreno.ejercicios.reduce((t, e) => t + e.series.filter((x) => x.hecha).length, 0);
+      if (await preguntar({ titulo: '¿Descartar este entreno?', texto: n ? `${n === 1 ? 'Se perderá la serie que llevas' : `Se perderán las ${n} series que llevas`}. No se puede deshacer.` : 'Aún no has marcado ninguna serie.', si: 'Descartar', no: 'Seguir entrenando' }) && entreno) { acabarEntreno(); cerrarCapa(); }
+    },
     'terminar-entreno': async () => {
       const faltan = entreno.ejercicios.reduce((n, e) => n + e.series.filter((x) => !x.hecha && !x.calentamiento).length, 0);
       const hechas = entreno.ejercicios.some((e) => e.series.some((x) => x.hecha && !x.calentamiento));
@@ -3308,7 +3313,7 @@ document.addEventListener('click', (ev) => {
       const ejercicios = entreno.ejercicios
         .map((e) => ({ id: e.id, series: e.series.filter((s) => s.hecha && !s.calentamiento).map(({ peso, reps, rir, t, aprox }) => ({ peso: num(peso), reps: num(reps), rir: rir === '' || rir == null ? null : num(rir), ...(t ? { t } : {}), ...(aprox ? { aprox: true } : {}) })) }))
         .filter((e) => e.series.length);
-      if (!ejercicios.length) { alert('Marca al menos una serie como hecha (✓).'); return; }
+      if (!ejercicios.length) { avisar('Aún no hay nada que guardar', 'Marca al menos una serie como hecha (✓).'); return; }
       const cal = entreno.ejercicios.flatMap((e) => e.series.filter((s) => s.hecha && s.calentamiento).map((s) => ({ id: e.id, peso: num(s.peso), reps: num(s.reps) })));
       // Si te olvidaste de terminarlo (más de hora y media desde tu última serie), cuenta hasta esa serie y no hasta ahora.
       const ultimaSerie = Math.max(0, ...ejercicios.flatMap((e) => e.series.map((s) => s.t || 0)));
@@ -3388,8 +3393,8 @@ document.addEventListener('click', (ev) => {
       else $('#msg-codigo').textContent = 'Código no válido.';
     },
     'quitar-pro': () => { estado.pro = false; guardar(); pintar(); S.refrescar(); },
-    'borrar-todo': () => {
-      if (!confirm('Se borrarán tu perfil, rutinas e historial de este móvil. ¿Seguro?')) return;
+    'borrar-todo': async () => {
+      if (!await preguntar({ titulo: '¿Borrar todos tus datos?', texto: 'Se borrarán tu perfil, tus rutinas y tu historial de este móvil. No se puede deshacer.', si: 'Borrar todo' })) return;
       localStorage.removeItem(CLAVE_ENTRENO); entreno = null; memoria.borrar().then(() => location.reload());
     },
   };
@@ -3465,7 +3470,7 @@ document.addEventListener('change', async (ev) => {
       const orden = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a]), mapa = Object.fromEntries(orden.map((n) => [n, emparejar(n, [...catalogo.ejercicios, ...catalogo.enEspera], alias) || '']));
       const cerca = Object.fromEntries(orden.filter((n) => !mapa[n]).map((n) => [n, parecidos(n, catalogo.ejercicios, alias)]));
       importe = { ...leido, orden, mapa, cerca, inicial: { ...mapa } }; abrirCapa(vistaImportar());
-    } catch { alert('No reconozco ese archivo. Tiene que ser el CSV con tus entrenos que exporta la otra app, sin abrirlo ni cambiarlo antes.'); }
+    } catch { avisar('No reconozco ese archivo', 'Tiene que ser el CSV con tus entrenos que exporta la otra app, sin abrirlo ni cambiarlo antes.'); }
     ev.target.value = '';
   }
   if (ev.target.id === 'archivo-copia' && ev.target.files[0]) {
@@ -3473,7 +3478,7 @@ document.addEventListener('change', async (ev) => {
       copiaLeida = leerCopia(await ev.target.files[0].text());
       abrirHoja(`<p class="rueda-titulo">Recuperar copia</p><p class="tenue" style="text-align:center">La copia tiene <b>${plural(copiaLeida.historial.length, 'entreno', 'entrenos')}</b> y ${plural(copiaLeida.rutinasLibres.length, 'rutina', 'rutinas')}. Sustituirá a lo que hay ahora en este móvil (${plural(estado.historial.length, 'entreno', 'entrenos')}).</p>
         <button class="principal ancho" data-accion="restaurar-copia">Recuperar</button><button class="ancho" data-accion="cerrar-hoja">Cancelar</button>`);
-    } catch { alert('Ese archivo no es una copia de RIRMix.'); }
+    } catch { avisar('Ese archivo no es una copia de RIRMix'); }
     ev.target.value = '';
   }
   if (ev.target.dataset.etapa && ev.target.value) { R.ponerEtapa(ev.target.dataset.etapa, ev.target.value); const y = $('#capa').scrollTop; abrirCapa(R.vistaEtapas()); $('#capa').scrollTop = y; }
@@ -3481,11 +3486,11 @@ document.addEventListener('change', async (ev) => {
   if (ev.target.id === 'foto-mi-ej' && ev.target.files[0]) {
     const b = borrador;
     try { const foto = await leerFoto(ev.target.files[0], true); if (borrador !== b) return; leerBorrador(); b.foto = foto; pintarCrearEj(); }
-    catch { alert('No se ha podido leer esa foto. Prueba con otra.'); }
+    catch { avisar('No he podido leer esa foto', 'Prueba con otra.'); }
   }
   if (ev.target.id === 'foto-perfil' && ev.target.files[0]) {
     try { estado.perfil = { ...(estado.perfil || {}), foto: await leerFoto(ev.target.files[0]) }; guardar(); pintar(); }
-    catch { alert('No se ha podido leer esa foto. Prueba con otra.'); }
+    catch { avisar('No he podido leer esa foto', 'Prueba con otra.'); }
   }
 });
 

@@ -1123,3 +1123,18 @@ details.tarjeta summary { cursor: pointer; min-height: 30px; }
 .ver-linea { display: flex; align-items: center; gap: 8px; margin-top: 5px; } .ver-linea .ver-estado { font-size: 12px; padding: 3px 9px; } .ver-linea .ver-estado.faltan { padding-left: 0; }
 .inf-fila .crece { flex: 1; min-width: 0; text-align: left; }
 .crear-aqui { margin: 10px 0 0; border: 1px dashed #4a4a4a; }
+
+/* Entreno en curso: el nombre, descartar y terminar se quedan arriba al bajar. */
+.cab-entreno { position: sticky; top: calc(-12px - env(safe-area-inset-top)); z-index: 6; background: var(--fondo); margin: calc(-12px - env(safe-area-inset-top)) -16px 6px; padding: calc(10px + env(safe-area-inset-top)) 16px 8px; }
+#capa .cab-entreno h1 { font-size: 17px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; min-width: 0; }
+.cab-entreno .cab-terminar { flex: none; min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 15px; width: auto; margin: 0; }
+.cab-entreno .cab-descartar { flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 12px; background: #262626; color: #C9C7BF; }
+.cab-descartar .ico { width: 21px; height: 21px; }
+/* Ventana de pregunta (js/dialogo.js) */
+#dialogo { position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; padding: calc(20px + env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom)); background: rgba(0,0,0,.72); overflow-y: auto; animation: fundido .15s ease-out; }
+.dialogo-caja { width: 100%; max-width: 360px; margin: auto; box-sizing: border-box; background: #1B1B1A; border: 1px solid var(--coral); border-radius: 16px; padding: 22px 18px 18px; animation: dialogo .2s var(--curva, ease-out); }
+.dialogo-caja h2 { margin: 0 0 8px; font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }
+.dialogo-caja p { margin: 0; font-size: 15px; line-height: 1.45; }
+.dialogo-caja button { min-height: 50px; border-radius: 12px; font-size: 16px; font-weight: 600; margin-top: 10px; } .dialogo-caja .principal { margin-top: 20px; }
+@keyframes dialogo { from { transform: scale(.95); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dialogo-caja { animation: none; } }
