@@ -10,9 +10,9 @@
 
 /* Selector Inicio | Amigos: una raya con la mitad activa en rojo. */
 .sel { position: relative; display: flex; margin: -6px -16px 18px; padding: 0 16px; }
-.sel button { flex: 1; min-height: 58px; padding: 0 0 8px; background: none; border-radius: 0; color: #8D8B84; font: inherit; font-size: 18px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 9px; }
-.sel button.on { color: var(--claro); } .sel .ico { width: 21px; height: 21px; stroke-width: 2.4; } .sel .punto { margin: 0 0 12px -4px; }
-.sel .bar, .sel .mitad { position: absolute; left: 0; bottom: 4px; height: 4px; width: 100%; background: #3A3A38; } .sel .mitad { width: 50%; background: var(--coral); transition: transform .28s var(--curva, ease-out); } .sel .mitad.der { transform: translateX(100%); }
+.sel button { flex: 1; min-height: 44px; padding: 0 0 4px; background: none; border-radius: 0; color: #8D8B84; font: inherit; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 7px; }
+.sel button.on { color: var(--claro); } .sel .ico { width: 17px; height: 17px; stroke-width: 2.4; } .sel .punto { margin: 0 0 12px -4px; }
+.sel .bar, .sel .mitad { position: absolute; left: 0; bottom: 2px; height: 3px; width: 100%; background: #3A3A38; } .sel .mitad { width: 50%; background: var(--coral); transition: transform .28s var(--curva, ease-out); } .sel .mitad.der { transform: translateX(100%); }
 
 /* Personas */
 .av { position: relative; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #F1EFE8; line-height: 1; } .av svg.r { position: absolute; inset: 0; } .av img { border-radius: 50%; object-fit: cover; }
@@ -70,6 +70,6 @@
 .perfil-botones { align-self: flex-start; flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; margin: -8px 0 0; } .perfil-botones .rueda-ajustes { min-width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; } .perfil-botones .candado-plan { align-self: auto; } .rueda-ajustes .ico { width: 25px; height: 25px; }
 .am-publicar { text-align: left; margin: 22px 0 8px; } .am-ensena { border-top: 1px solid var(--gris); margin-top: 12px; } .am-ensena summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; cursor: pointer; list-style: none; } .am-ensena summary .tenue { font-weight: 400; font-size: 14px; } .am-ensena summary::after { content: '⌄'; } .am-publicar input { width: 100%; min-height: 46px; box-sizing: border-box; margin-top: 4px; }
 @media (hover: hover) { .am-fila:hover b, .am-quien:hover b { text-decoration: underline; text-underline-offset: 3px; } }
-@media (max-width: 345px) { .accB button { width: 74px; } .sel button { font-size: 16px; } .am-ficha { flex-wrap: wrap; } }
+@media (max-width: 345px) { .accB button { width: 74px; } .am-ficha { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { .sel .mitad, .sw::after, .accB span { transition: none; } }
 .am-buscar::-webkit-search-cancel-button, #am-buscar::-webkit-search-cancel-button { filter: grayscale(1) brightness(1.6); }
