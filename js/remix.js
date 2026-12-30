@@ -3,13 +3,13 @@
 
 export function crearRemix(x) {
   const { esc, kg, num, vacio, plural, T, ico, cabecera, fechaCorta, hoy, iso, diasEntre, ejercicio, nombreEj, anim, seriesZonas, barraZonas, svgCalor,
-    NOMBRE_ZONA, SERIES_ZONA_LLENA, MEDALLA, datosMes, recordsEntre, causasEstancamiento, cumpleCausa, resumenRIR, esRemix, pasado } = x;
+    lunesHoy, sumarDias, NOMBRE_ZONA, SERIES_ZONA_LLENA, MEDALLA, datosMes, recordsEntre, causasEstancamiento, cumpleCausa, resumenRIR, esRemix, pasado } = x;
   const H = () => x.estado.historial;
   const SELLO = `<span class="sello-remix">${ico('estrella')} REMIX</span>`;
   const sinDatos = (t) => `<p class="tenue sin-datos">${esc(t)}</p>`;
   const signo = (v, dec = 1) => { const r = Math.round(v * 10 ** dec) / 10 ** dec; return `${r > 0 ? '+' : ''}${kg(r)} %`; };
   const euros = (v) => `${v.toFixed(2).replace('.', ',')} €`;
-  const masDias = (f, n) => { const d = new Date(`${f}T12:00`); d.setDate(d.getDate() + n); return iso(d); };
+  const masDias = sumarDias;
   const tarjeta = (titulo, cuerpo, extra = '', clase = '') => `<div class="tarjeta con-titulo remix-card${clase}"${extra}><h3 class="titulo-rojo">${titulo}</h3>${cuerpo}</div>`;
 
   // ---------- Veredicto ----------
@@ -190,7 +190,7 @@ export function crearRemix(x) {
   }
 
   // ---------- Informe (mensual y fin de la prueba): 4 páginas ----------
-  function vistaInforme({ desde, hasta, titulo, pre, cerrar, venta = false }) {
+  function vistaInforme({ desde, hasta, titulo, pre, cerrar, venta = false, gratis = false }) {
     const m = datosMes(desde, hasta), Hh = H().filter((h) => h.fecha <= hasta), rec = recordsEntre(desde, hasta);
     const ids = new Set(m.h.flatMap((h) => h.ejercicios.map((e) => e.id)));
     const vs = x.A.veredictos(Hh, hasta).filter((v) => ids.has(v.id)), con = vs.filter((v) => v.estado !== 'faltan');
@@ -198,7 +198,7 @@ export function crearRemix(x) {
     const conOrigen = [...con.filter((v) => v.estado === 'sube'), ...con].map((v) => ({ v, o: x.A.origenMejora(Hh, v.id, hasta) })).find((y) => y.o);
     const zonas = seriesZonas(0, m.h), sem = Math.max(1, (diasEntre(desde, hasta) + 1) / 7), topZ = Object.entries(zonas).filter(([, r]) => r.directas).sort((a, b) => b[1].directas - a[1].directas);
     const esfuerzo = x.A.zonasRIR(m.h.flatMap((h) => h.ejercicios.flatMap((e) => e.series))), coste = datosCoste(hasta), parado = con.find((v) => v.estado !== 'sube');
-    const causa = parado && causasEstancamiento(parado.id).causas[0];
+    const causa = parado && causasEstancamiento(parado.id, hasta).causas[0];
     const pagina = (html, clase = '') => `<section class="inf-pag ${clase}">${html}</section>`;
     const nSube = con.filter((v) => v.estado === 'sube').length, filas = (l) => l.map((v) => `<div class="inf-fila"><span class="crece">${esc(nombreEj(v.id))}</span>${etiqueta(v.estado)}</div>`).join('');
     const pct0 = (k) => Math.round((esfuerzo[k] / Math.max(1, esfuerzo.total)) * 100);
@@ -216,11 +216,82 @@ export function crearRemix(x) {
         ${coste.length ? `<div class="tarjeta">${cuerpoCoste(coste.slice(0, 4))}</div>` : `<div class="mapa-musculos">${svgCalor(Object.fromEntries(topZ.map(([k, r]) => [k, r.directas / sem / SERIES_ZONA_LLENA])), 'Series efectivas por músculo')}</div>
           ${topZ.slice(0, 4).map(([k, r]) => `<div class="inf-fila"><span class="crece">${esc(NOMBRE_ZONA[k])}</span><b>${kg(Math.round((r.directas / sem) * 10) / 10)} series/semana</b></div>`).join('')}`}
         ${esfuerzo.total ? `<p class="tenue" style="margin:14px 0 4px">Lo cerca del fallo que has entrenado</p>${barraZonas(esfuerzo)}` : sinDatos('Apunta el RIR de tus series para ver tu esfuerzo.')}`)}
-      ${pagina(`<p class="fin-pre">Qué probar ahora</p><h2>${causa ? esc(nombreEj(parado.id)) : T('Tu siguiente paso', 'A por ello')}</h2>
+      ${gratis ? pagina(cierreMes(parado, con, sin, cerrar), 'cierre') : pagina(`<p class="fin-pre">Qué probar ahora</p><h2>${causa ? esc(nombreEj(parado.id)) : T('Tu siguiente paso', 'A por ello')}</h2>
         ${causa ? `<p><b>${esc(causa.t)}.</b> ${esc(causa.d)}</p><p class="accion-txt">→ ${esc(causa.a)}</p><p class="tenue" style="margin-top:10px">Prueba solo ese cambio durante 4 semanas y REMIX te dirá si ha funcionado.</p>`
           : `<p>${!esfuerzo.total ? 'Apunta el RIR de cada serie. Es lo que permite saber si progresas o si solo aprietas más.' : pct0('z0') >= 50 ? `El ${pct0('z0')} % de tus series fueron al fallo. Deja 1 o 2 repeticiones en las primeras series y llega más fresco a las últimas.` : pct0('z4') >= 40 ? `En el ${pct0('z4')} % de tus series te sobraban 4 o más. Acércate a RIR 1-2.` : 'Repite los mismos ejercicios las próximas semanas: cuando lleves 6 sesiones, sabrás si subes de verdad.'}</p>`}
         ${venta ? cierreVenta() : `${causa && esRemix() && !pruebaActiva() ? `<button class="principal ancho" data-accion="ver-causas" data-id="${esc(parado.id)}">Empezar la prueba de 4 semanas</button>` : ''}<button class="${causa ? '' : 'principal '}ancho" data-accion="${cerrar}">${T('Entendido', '¡Vamos!')}</button>`}`, 'cierre')}
     </div>`;
+  }
+
+  // ---------- Lo que se enseña en Gratis con tus datos ----------
+  // El aviso es gratis; las causas y qué cambiar son de REMIX. Nunca se dice «parado»: solo que no hay una subida clara.
+  const semanasDe = (v) => plural(Math.max(1, Math.round(v.semanas)), 'semana', 'semanas');
+  const llevas = (v) => (v.estado === 'sube' ? `sube de verdad desde hace ${semanasDe(v)}` : v.estado === 'baja' ? `lleva ${semanasDe(v)} bajando` : `lleva ${semanasDe(v)} sin una subida clara`);
+  // «estimulo» sale cuando no se ha encontrado nada: no cuenta como causa.
+  const nCausas = (id, hasta) => causasEstancamiento(id, hasta).causas.filter((c) => c.k !== 'estimulo').length;
+  const quePone = (v) => { const n = nCausas(v.id);
+    return v.estado === 'sube' ? 'REMIX te enseña cuánto subes, de dónde viene y qué hacer para que siga.'
+      : n ? `REMIX ha encontrado <b>${n === 1 ? '1 posible causa' : `${n} posibles causas`}</b> en tus series y te dice qué cambiar.` : 'REMIX te dice qué cambiar y comprueba contigo si funciona.'; };
+  const cerradas = (v) => { const n = Math.min(3, nCausas(v.id)), f = (t) => `<div class="cerrada">${ico('candado')}<span class="crece">${t}</span><b>REMIX</b></div>`;
+    return `<div class="cerradas">${v.estado === 'sube' ? f('De dónde viene la mejora') : Array.from({ length: n }, (_, k) => f(n === 1 ? 'Posible causa' : `Posible causa ${k + 1}`)).join('')}${f(v.estado === 'sube' ? 'Qué hacer ahora' : 'Qué cambiar')}</div>`; };
+  const botonPrueba = () => `<button class="principal ancho boton-pagar" data-accion="empezar-prueba">Probar REMIX ${x.config.planes.diasPrueba} días gratis</button>`;
+  const NOTA_PRUEBA = 'Sin tarjeta. Al acabar no se cobra nada y tus entrenos se quedan contigo.';
+  // El ejercicio del que avisar: el que estás haciendo o, al abrir la app, el que más lo necesita. No se repite en un tiempo.
+  function paraAviso(id = null) {
+    const hace = x.config.planes.oferta.mismoEjercicioCada, vistos = new Set((x.estado.avisosRemix || []).filter((a) => diasEntre(a.fecha, hoy()) < hace).map((a) => a.id));
+    const vs = x.A.veredictos(H()).filter((v) => v.estado !== 'faltan' && !vistos.has(v.id));
+    return (id ? vs.find((v) => v.id === id && v.estado !== 'sube') : vs[0]) || null;
+  }
+  function vistaAviso(v, entrenando) {
+    return `<div class="fin-prueba aviso-datos"><div>${SELLO}<h1 class="titulo-aura">${esc(nombreEj(v.id))}</h1>
+        <p class="aviso-frase">${llevas(v).replace(/^./, (c) => c.toUpperCase())}.</p>${graficaVeredicto(v)}
+        <p class="tenue nota">Cada punto es tu fuerza real de un día.</p><p class="aviso-que">${quePone(v)}</p></div>
+      <div><button class="principal ancho" data-accion="aviso-plan" data-id="${esc(v.id)}">Pásate al plan REMIX</button><button class="ancho" data-accion="cerrar-aviso">${entrenando ? 'Seguir entrenando' : 'Ahora no'}</button></div>
+      ${entrenando ? '<div id="zona-descanso"></div>' : ''}</div>`;
+  }
+  // Lo que te ha pasado en el mes, en tres o cuatro líneas y con tus datos.
+  function vistaMes({ desde, hasta }) {
+    const m = datosMes(desde, hasta), rec = recordsEntre(desde, hasta), vs = x.A.veredictos(H()).filter((v) => v.estado !== 'faltan');
+    const fila = (n, t) => `<div class="mes-fila"><b>${n}</b><span>${t}</span></div>`, r = rec.lista.at(-1);
+    const sube = vs.find((v) => v.estado === 'sube'), no = vs.find((v) => v.estado !== 'sube');
+    return `<div class="fin-prueba mes-remix"><div><p class="fin-pre">Llevas un mes con RIRMix</p><h1 class="titulo-aura">${T('Esto es lo que ha pasado', '¡Mira lo que has hecho!')}</h1>
+        ${fila(m.entrenos, m.entrenos === 1 ? 'entreno' : 'entrenos')}${fila(m.efectivas, 'series efectivas')}
+        ${r ? fila(rec.n, `${rec.n === 1 ? 'récord de peso' : 'récords de peso'}. ${esc(nombreEj(r.id))}: ${kg(r.de)} → ${kg(r.a)} kg`) : ''}
+        ${sube ? `<div class="mes-fila">${etiqueta('sube')}<span>${esc(nombreEj(sube.id))}</span></div>` : ''}
+        ${no ? `<div class="mes-fila">${etiqueta(no.estado)}<span>${esc(nombreEj(no.id))}</span></div>` : ''}</div>
+      <div><button class="principal ancho" data-accion="informe-mes1">Ver mi informe gratis</button>
+        ${pasado.puedeProbar() ? `<button class="ancho" data-accion="empezar-prueba">Probar REMIX ${x.config.planes.diasPrueba} días gratis</button>` : ''}
+        <button class="ancho sin-fondo" data-accion="cerrar-mes">Ahora no</button></div></div>`;
+  }
+  // Última página del informe gratis: el problema es tuyo y se ve; las causas, con la prueba.
+  function cierreMes(parado, con, sin, cerrar) {
+    const v = parado || con[0], f = sin.find((y) => y.faltan > 0) || sin[0];
+    return `<p class="fin-pre">¿Y ahora qué?</p><h2>${v ? esc(nombreEj(v.id)) : 'REMIX ya te va conociendo'}</h2>
+      ${v ? `<p>${llevas(v).replace(/^./, (c) => c.toUpperCase())}. ${quePone(v)}</p>${cerradas(v)}`
+        : `<p>${f ? `${f.faltan ? `Te ${f.faltan === 1 ? 'falta 1 sesión' : `faltan ${f.faltan} sesiones`}` : 'Te faltan unos días'} de ${esc(nombreEj(f.id))} para saber si progresas de verdad.` : 'Sigue apuntando el RIR para saber si progresas de verdad.'} REMIX te lo dirá, y también qué cambiar cuando algo se frene.</p>`}
+      ${pasado.puedeProbar() ? `${botonPrueba()}<button class="ancho" data-accion="${cerrar}">Ahora no</button><p class="tenue nota">${NOTA_PRUEBA}</p>`
+        : `<button class="principal ancho" data-accion="ver-planes">Ver el plan REMIX</button><button class="ancho" data-accion="${cerrar}">Cerrar</button>`}`;
+  }
+
+  // ---------- Lo que cambiaría esta semana (REMIX) ----------
+  // Una sola recomendación. Se calcula con lo entrenado hasta el domingo, así no cambia a mitad de semana.
+  function consejo() {
+    const p = pruebaActiva(), dom = masDias(lunesHoy(), -1);
+    if (p) { const dia = diasEntre(p.inicio, hoy());
+      return dia >= 28 ? { t: `Ya hay resultado: ${nombreEj(p.ej)}`, d: 'Han pasado las 4 semanas de tu prueba.', b: 'Ver el resultado', a: 'abrir-analisis' }
+        : { t: `Sigue con tu cambio en ${nombreEj(p.ej)}`, d: `${p.a} Vas por la semana ${Math.floor(dia / 7) + 1} de 4.`, b: 'Ver cómo va', a: 'abrir-analisis' }; }
+    const vs = x.A.veredictos(H().filter((h) => h.fecha <= dom), dom), con = vs.filter((v) => v.estado !== 'faltan'), mal = con.find((v) => v.estado !== 'sube');
+    if (mal) { const c = causasEstancamiento(mal.id, dom).causas[0];
+      return { t: `Cambia una cosa en ${nombreEj(mal.id)}`, d: c.a, porque: `${llevas(mal).replace(/^./, (y) => y.toUpperCase())}. ${c.t}.`, b: 'Ver las causas y probarlo', a: 'ver-causas', id: mal.id }; }
+    if (con.length) return { t: 'No cambies nada', d: con.length === 1 ? `${nombreEj(con[0].id)} sube de verdad. Sigue igual esta semana.` : `Tus ${con.length} ejercicios con datos suficientes suben. Sigue igual esta semana.`, b: 'Ver mi análisis', a: 'abrir-analisis' };
+    const f = [...vs].sort((a, b) => b.n - a.n)[0];
+    return f ? { t: `Repite ${nombreEj(f.id)}`, d: `${faltanTxt(f)} Después te diré si progresas de verdad.`, b: 'Ver mi análisis', a: 'abrir-analisis' } : null;
+  }
+  function consejoSemana(corto = false) {
+    const c = consejo(); if (!c) return '';
+    const dentro = `<span class="descub-tipo">Lo que haría esta semana ${SELLO}</span><b>${esc(c.t)}</b><p class="accion-txt">→ ${esc(c.d)}</p>`;
+    return corto ? `<div class="descub consejo">${dentro}</div>` : `<div class="tarjeta remix-card consejo">${dentro}${c.porque ? `<p class="tenue">${esc(c.porque)}</p>` : ''}
+      <button class="principal ancho" data-accion="${c.a}"${c.id ? ` data-id="${esc(c.id)}"` : ''}>${c.b}</button></div>`;
   }
 
   // ---------- El plan ----------
@@ -228,8 +299,8 @@ export function crearRemix(x) {
   let planPago = 'anio';
   const ahorro = () => { const { mes, anio } = precios(), a = mes * 12; return { euros: a - anio, pct: Math.floor((1 - anio / a) * 100) }; };
   const selectorPrecio = () => { const p = precios(), a = ahorro(); return `<div class="precios">
-      <button class="${planPago === 'anio' ? 'activo' : ''}" data-accion="elegir-precio" data-p="anio" aria-pressed="${planPago === 'anio'}"><small>Anual</small><b>${euros(p.anio)}</b><span>${euros(p.anio / 12)} al mes</span><em>Ahorras ${euros(a.euros)} (${a.pct} %)</em></button>
-      <button class="${planPago === 'mes' ? 'activo' : ''}" data-accion="elegir-precio" data-p="mes" aria-pressed="${planPago === 'mes'}"><small>Mensual</small><b>${euros(p.mes)}</b><span>cada mes</span></button></div>`; };
+      <button class="${planPago === 'anio' ? 'activo' : ''}" data-accion="elegir-precio" data-p="anio" aria-pressed="${planPago === 'anio'}"><i class="mejor-precio">El que más compensa</i><small>Anual</small><b>${euros(p.anio)} <u>al año</u></b><span class="sale-a">Sale a <strong>${euros(p.anio / 12)} al mes</strong></span><em>Ahorras ${euros(a.euros)} al año (${a.pct} %)</em></button>
+      <button class="${planPago === 'mes' ? 'activo' : ''}" data-accion="elegir-precio" data-p="mes" aria-pressed="${planPago === 'mes'}"><small>Mensual</small><b>${euros(p.mes)} <u>al mes</u></b><span>${euros(p.mes * 12)} en un año</span></button></div>`; };
   const botonPagar = () => `<button class="principal ancho boton-pagar" data-accion="pagar">Hazte REMIX por ${planPago === 'anio' ? `${euros(precios().anio)} al año` : `${euros(precios().mes)} al mes`}</button>`;
   const cierreVenta = () => `<div class="cierre-venta"><p><b>Con REMIX sigues viendo esto cada semana</b>, y cuando un ejercicio se frene sabrás qué probar.</p>${selectorPrecio()}${botonPagar()}
       <button class="ancho" data-accion="cerrar-informe-prueba">Seguir con el plan Gratis</button><p class="tenue nota">En Gratis conservas todos tus entrenos y puedes descargarlos cuando quieras.</p></div>`;
@@ -243,9 +314,9 @@ export function crearRemix(x) {
     ['RIR calibrado', 'Aprende cuánto te equivocas y corrige tus sugerencias de peso.', '<p class="calib">Dices <b>RIR 2</b> · sueles tener <b class="rojo">3</b></p>'],
     ['Caída entre series', 'Te avisa si te hundes más de lo normal.', '<div class="escalones"><i style="height:100%"><span>12</span></i><i style="height:88%"><span>11</span></i><i style="height:67%"><span>8</span></i></div>'],
   ];
-  function vistaPlan() {
+  function vistaPlan(id = null) {
     const g = x.config.planes.gratis, q = pasado.diasPrueba(), pagado = x.estado.pro;
-    const mio = x.A.veredictos(H()).find((v) => v.estado !== 'faltan'), pocos = H().length < 6;
+    const listos = x.A.veredictos(H()).filter((v) => v.estado !== 'faltan'), mio = listos.find((v) => v.id === id) || listos[0], cuando = pasado.desdeCuando();
     const filas = [['Registrar entrenos y sugerencia de peso', true, true], ['Catálogo, animaciones y ejercicios propios', true, true], ['Récords, músculos y recuperación', true, true], ['Copia de seguridad y descarga de tus datos', true, true],
       ['Rutinas libres', g.rutinasLibresMax, 'Sin límite'], ['Rutinas guiadas', `${g.diasGuiadaPermitidos.join(', ')} días`, `${x.config.planes.pro.diasGuiadaPermitidos.join(', ')} días`], ['Gráficas e historial por ejercicio', `${g.diasProgresion} días`, 'Completo'],
       ['Saber si progresas y de dónde viene', false, true], ['Lo que te cuesta cada músculo', false, true], ['Prueba de 4 semanas', false, true], ['RIR calibrado y caída entre series', false, true], ['Comparar etapas e informe mensual', false, true], ['Revisión de tus rutinas', false, true]];
@@ -254,13 +325,14 @@ export function crearRemix(x) {
       <div class="venta-cab">${SELLO}<h2 class="titulo-aura">Entiende tu entreno y decide qué cambiar</h2>
         <p class="tenue">Gratis te enseña lo que has hecho. REMIX te dice si está funcionando y qué probar después.</p></div>
       ${pagado ? '<div class="tarjeta"><b>Ya tienes el plan REMIX.</b></div>' : q != null ? `<div class="tarjeta"><b>Tu prueba está activa.</b><p class="tenue" style="margin:4px 0 0">${q === 1 ? 'Hoy es el último día.' : `Te quedan ${q} días.`}</p></div>` : ''}
-      ${mio && !esRemix() ? `<div class="tarjeta con-titulo remix-card con-marco"><h3 class="titulo-rojo">Con tus entrenos</h3><div class="fila"><b class="crece">${esc(nombreEj(mio.id))}</b>${etiqueta(mio.estado)}</div><p class="tenue" style="margin:8px 0 0">REMIX te enseña cuánto, de dónde viene y qué probar.</p></div>` : ''}
+      ${mio && !esRemix() ? `<div class="tarjeta con-titulo remix-card con-marco"><h3 class="titulo-rojo">Con tus entrenos</h3><div class="fila"><b class="crece">${esc(nombreEj(mio.id))}</b>${etiqueta(mio.estado)}</div>${graficaVeredicto(mio)}
+        <p style="margin:8px 0 0">${quePone(mio)}</p>${cerradas(mio)}</div>${pasado.puedeProbar() ? `${botonPrueba()}<p class="tenue nota" style="text-align:center">${NOTA_PRUEBA}</p>` : `${selectorPrecio()}${botonPagar()}`}` : ''}
       <h2>Las estadísticas de REMIX</h2><p class="tenue">Los dibujos son ejemplos con datos inventados.</p>
       <div class="muestras">${muestras().map(([t, s, d]) => `<div class="tarjeta remix-card muestra"><h3>${t}</h3><p class="tenue">${s}</p><div class="muestra-dib">${d}</div></div>`).join('')}</div>
       <h2>Gratis y REMIX</h2>
       <div class="tarjeta"><table class="tabla-planes"><tr><th></th><th>Gratis</th><th>REMIX</th></tr>${filas.map(([t, a, b]) => `<tr><td>${t}</td><td>${celda(a)}</td><td>${celda(b)}</td></tr>`).join('')}</table></div>
       ${pagado ? '' : `<h2>Elige cómo pagarlo</h2>${selectorPrecio()}${botonPagar()}
-        ${pasado.puedeProbar() ? `<button class="ancho" data-accion="empezar-prueba">Probar ${x.config.planes.diasPrueba} días gratis</button><p class="tenue nota" style="text-align:center">Sin tarjeta y sin cobro al acabar.${pocos ? ' Le sacarás más partido cuando lleves unos 6 entrenos.' : ''}</p>` : ''}
+        ${pasado.puedeProbar() ? `<button class="ancho" data-accion="empezar-prueba">Probar ${x.config.planes.diasPrueba} días gratis</button><p class="tenue nota" style="text-align:center">Sin tarjeta y sin cobro al acabar.</p>` : !x.estado.pro && !x.estado.prueba ? `<p class="tenue nota" style="text-align:center">${cuando && cuando > hoy() ? `Tu prueba gratis de ${x.config.planes.diasPrueba} días se abre a partir del ${fechaCorta(cuando)}` : `Tu prueba gratis de ${x.config.planes.diasPrueba} días se abre al mes de entrenar`}, cuando REMIX conozca tus entrenos y pueda ayudarte de verdad.</p>` : ''}
         ${pasado.terminada() ? '<button class="ancho" data-accion="informe-prueba">Ver el informe de tu prueba</button>' : ''}`}
       <p class="tenue nota" style="text-align:center">Si dejas REMIX, conservas todos tus entrenos y puedes descargarlos cuando quieras.</p></div>`;
   }
@@ -281,5 +353,5 @@ export function crearRemix(x) {
   }
 
   return { SELLO, etiqueta, selectorPrecio, botonPagar, fraseVeredicto, vistaVeredicto: (id, deRegalo = false) => { regalo = deRegalo; return vistaVeredicto(id); }, vistaAnalisis, vistaEtapas, ponerEtapa: (k, v) => { etapas[k] = v; }, tarjetaPerfil, vistaInforme, vistaPlan, vistaFinPrueba,
-    avisoEjercicio, pruebaActiva, empezarPrueba, cerrarPrueba, elegirPrecio: (p) => { planPago = p; } };
+    vistaMes, vistaAviso, paraAviso, consejoSemana, avisoEjercicio, pruebaActiva, empezarPrueba, cerrarPrueba, elegirPrecio: (p) => { planPago = p; } };
 }
