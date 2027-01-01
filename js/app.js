@@ -714,7 +714,7 @@ const medios = crearMedios({
   alLlegar: (id, url) => document.querySelectorAll(`[data-medio="${id}"]`).forEach((el) => { el.removeAttribute('data-medio'); if (el.tagName === 'VIDEO') { el.dataset.src = url; revisarVideo(el); } else el.src = url; }),
   alFaltar: () => { if (finEntreno) repintarMedio('fin'); else if (detalle && !detalle.ed) repintarMedio('detalle'); else pintarConScroll(); },
 });
-const K = crearTarjetas({ esc, plural, medios, anim, encuadre: (id) => encuadres[id] ?? 20 });
+const K = crearTarjetas({ esc, plural, kg: (v) => kg(v), modoReg: (id) => modoReg(id), miles: (v) => miles(v), zonaRIR: (r) => zonaRIR(r), medios, anim, encuadre: (id) => encuadres[id] ?? 20 });
 
 // ---------- Historial: ver, corregir y borrar entrenos ----------
 // Recuadro de un entreno tuyo, en Inicio y en «Todos tus entrenos»: portada con tu ejercicio estrella (el de tu mejor serie) o con tu foto, cifras y los dos primeros ejercicios.
@@ -780,11 +780,10 @@ function vistaDetalle() {
     <p class="tenue capitalizar">${esc(fechaLarga(h.fecha))}${h.duracionMin ? ` · ${h.duracionMin} min` : ''}</p>
     ${ed ? `<label class="campo">Nombre<input id="det-nombre" maxlength="40" value="${esc(h.nombre)}"></label><label class="campo">Día<input id="det-fecha" type="date" max="${hoy()}" value="${h.fecha}"></label>` : `${bloqueMedio(h, 'detalle')}${huellaRIR(h.ejercicios.flatMap((e) => e.series), true)}`}
     ${h.ejercicios.map((e, k) => { const modo = modoReg(e.id);
+      if (!ed) return K.hecho({ id: e.id, nombre: ejercicio(e.id)?.nombre || 'Ejercicio borrado', animacion: anim(e.id), series: e.series, mejor: mejorSerie(e), abrir: ejercicio(e.id) ? `data-accion="ej-de-entreno" data-id="${esc(e.id)}"` : '' });
       return `<div class="tarjeta"><h3>${esc(ejercicio(e.id)?.nombre || e.id)}</h3>
-        <table class="series historial"><tr><th>Serie</th><th>${COLUMNA_PESO[modo]}</th><th>${modo === 'tiempo' ? 'Seg' : 'Reps'}</th><th>RIR</th>${ed ? '<th></th>' : ''}</tr>
-        ${e.series.map((x, j) => (ed
-          ? `<tr><td>${j + 1}</td>${['peso', 'reps', 'rir'].map((c) => `<td><input inputmode="decimal" data-det="${c}" data-k="${k}" data-j="${j}" value="${vacio(x[c]) ? '' : esc(String(x[c]).replace('.', ','))}" aria-label="${{ peso: 'Peso', reps: 'Repeticiones', rir: 'RIR' }[c]}"></td>`).join('')}<td><button class="icono-btn" data-accion="det-quitar" data-k="${k}" data-j="${j}" aria-label="Quitar serie">✕</button></td></tr>`
-          : `<tr><td>${j + 1}</td><td>${kg(num(x.peso))}</td><td>${num(x.reps)}</td><td class="${zonaRIR(x.rir) ? `rir-celda ${zonaRIR(x.rir).clase}` : ''}">${rirTxt(x)}</td></tr>`)).join('')}</table></div>`; }).join('')}
+        <table class="series historial"><tr><th>Serie</th><th>${COLUMNA_PESO[modo]}</th><th>${modo === 'tiempo' ? 'Seg' : 'Reps'}</th><th>RIR</th><th></th></tr>
+        ${e.series.map((x, j) => `<tr><td>${j + 1}</td>${['peso', 'reps', 'rir'].map((c) => `<td><input inputmode="decimal" data-det="${c}" data-k="${k}" data-j="${j}" value="${vacio(x[c]) ? '' : esc(String(x[c]).replace('.', ','))}" aria-label="${{ peso: 'Peso', reps: 'Repeticiones', rir: 'RIR' }[c]}"></td>`).join('')}<td><button class="icono-btn" data-accion="det-quitar" data-k="${k}" data-j="${j}" aria-label="Quitar serie">✕</button></td></tr>`).join('')}</table></div>`; }).join('')}
     ${ed ? `<p id="error" class="tenue" style="color:var(--ambar)"></p><button class="principal ancho" data-accion="guardar-edicion">Guardar cambios</button>`
       : `${S.activo() ? `<button class="ancho principal" style="margin-bottom:10px" data-accion="publicar-entreno">Publicar en Amigos</button>` : ''}<button class="ancho" data-accion="editar-entreno">Corregir este entreno</button><button class="ancho peligro" style="margin-top:10px" data-accion="borrar-entreno">Borrar entreno</button>`}`;
 }
@@ -3490,6 +3489,9 @@ document.addEventListener('click', (ev) => {
     progresiones: () => { buscaProgresion = ''; abrirCapa(vistaProgresiones()); },
     'mas-historial': () => { verHasta += 15; const y = $('#capa').scrollTop; abrirCapa(vistaHistorial()); $('#capa').scrollTop = y; },
     'ver-entreno': () => { detalle = { i: Number(d.h), desdeLista: !$('#capa').hidden, y: $('#capa').scrollTop }; borrado = null; abrirCapa(vistaDetalle()); },
+    // Desde un entreno hecho: tu historial con ese ejercicio. Al volver, el entreno sigue donde estaba.
+    'ej-de-entreno': () => { const y = $('#capa').scrollTop; abrirEjercicio(d.id, { pestana: 'historial', volver: () => { abrirCapa(vistaDetalle()); $('#capa').scrollTop = y; } }); },
+    'ver-serie': () => { const caja = b.closest('.ejh'); caja.querySelectorAll('.ejh-s').forEach((s) => { s.classList.toggle('elegida', s === b); s.setAttribute('aria-pressed', s === b); }); caja.querySelector('.ejh-nota').textContent = d.nota; },
     'volver-historial': () => { const { desdeLista, y } = detalle; detalle = null; if (desdeLista) { abrirCapa(vistaHistorial()); $('#capa').scrollTop = y; } else cerrarCapa(); },
     'editar-entreno': () => { detalle.ed = structuredClone(estado.historial[detalle.i]); abrirCapa(vistaDetalle()); },
     'cancelar-edicion': () => { delete detalle.ed; abrirCapa(vistaDetalle()); },
@@ -3665,7 +3667,7 @@ async function arrancar() {
     NOMBRE_ZONA, SERIES_ZONA_LLENA, MEDALLA, datosMes, recordsEntre, causasEstancamiento, cumpleCausa, resumenRIR, esRemix, pasado, PRUEBAS_MIN });
   S = crearSocial({ get estado() { return estado; }, get ajustes() { return PAGINAS_AJUSTES; },
     esc, kg, num, plural, cabecera, fechaCorta, hoy, iso, diasEntre, ejercicio, anim, serieTxt, modoReg, svgCuerpo, zonasRutina, huellaRIR, guardar, pintar, pintarConScroll,
-    abrirCapa, cerrarCapa, abrirHoja, cerrarHoja, destello, esRemix, abrirEjercicio, nombrePlan, K, miles, unoRM, version: () => config.version,
+    abrirCapa, cerrarCapa, abrirHoja, cerrarHoja, destello, esRemix, abrirEjercicio, nombrePlan, K, mejorSerie, miles, unoRM, version: () => config.version,
     enInicio: () => pestanaActual === 'inicio', irInicio: () => { pestanaActual = 'inicio'; cerrarCapa(); }, duracion: duracionTxt,
     editarPerfil: () => { tapaPerfil = false; abrirCapa(vistaEditarPerfil()); },
     fin: () => finEntreno, cerrarFin: () => { finEntreno = null; cerrarCapa(); avisarFinPrueba(); },
