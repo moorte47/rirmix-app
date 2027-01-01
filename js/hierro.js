@@ -23,13 +23,6 @@ export const marcas = (n) => `<i class="marcas" aria-hidden="true">${[0, 1, 2, 3
 const ALTOS = [1, .86, .7, .54, .44, .36], COLORES = ['#F23D3D', '#D62828', '#D62828', '#A32827', '#8F2A2A', '#8F2A2A'];
 const nivel = (k) => Math.min(k, 5);
 
-// Discos vistos de canto, uno por ejercicio de la rutina (como mucho 6). El más alto toca el botón «Comenzar».
-export function discos(n) {
-  const c = Math.max(1, Math.min(6, n)), w = 12, g = 3, W = c * (w + g) + 4, tonos = ['#D62828', '#8F1D1D', '#4A4A47', '#3A3A38', '#30302E', '#2A2A28'], altos = [132, 110, 88, 64, 48, 36];
-  return `<svg class="discos" width="${W}" height="132" viewBox="0 0 ${W} 132" aria-hidden="true"><rect x="0" y="62" width="${W}" height="8" fill="#5A5A57"/>${Array.from({ length: c }, (_, k) =>
-    `<rect x="${W - (k + 1) * (w + g)}" y="${(132 - altos[k]) / 2}" width="${w}" height="${altos[k]}" rx="3" fill="${tonos[k]}"/>`).join('')}</svg>`;
-}
-
 // Barra cargada por los dos lados: cada pareja de discos es un ejercicio. Por dentro y más alto, el de menos RIR medio.
 // medias: RIR medio de cada ejercicio (los que no tienen RIR van por fuera).
 export function barraCargada(medias, alto, ancho, margen) {

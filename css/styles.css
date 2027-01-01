@@ -513,12 +513,12 @@ button:active, .tocable:active, .rutina-card:active, .tarjeta[data-accion]:activ
 .huella .h-sin { background: #5a3434; }
 
 /* Hoy toca */
-.hoy-toca { border: 1px solid var(--coral); background: linear-gradient(135deg, rgba(214,40,40,.22), var(--tarjeta) 60%); }
-.hoy-toca .fila { align-items: center; gap: 12px; }
-.hoy-toca h2 { font-family: 'Bebas Neue', Impact, sans-serif; font-weight: 400; font-size: 38px; margin: 0; letter-spacing: .03em; text-shadow: 0 0 14px rgba(214,40,40,.35); text-transform: uppercase; }
-.hoy-toca p.tenue { margin: 2px 0 0; }
+.hoy-toca { margin: 14px 0 16px; padding: 0 0 14px; background: #1B1B1A; border: 1px solid #30302E; border-radius: 14px; overflow: hidden; }
+.hoy-toca .ent-cab { height: 150px; }
+.hoy-tit { position: absolute; z-index: 1; left: 16px; bottom: 16px; max-width: 62%; } .hoy-tit p { margin: 0 0 6px; color: var(--rojo-txt); font-size: 14px; font-weight: 600; } .hoy-tit small { display: block; margin-top: 5px; color: #B5B3AA; font-size: 14.5px; }
+.hoy-toca h2 { margin: 0; font-size: 25px; font-weight: 800; font-stretch: 108%; line-height: 1.1; letter-spacing: -.01em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.hoy-toca .principal { display: block; width: calc(100% - 28px); height: 50px; margin: 4px 14px 0; padding: 0; border-radius: 12px; font-size: 16px; font-weight: 700; }
 .hoy-pre { margin: 0 0 2px; font-size: 12px; letter-spacing: .1em; color: var(--rojo-txt); font-weight: 700; text-transform: uppercase; }
-.hoy-toca .principal { padding: 12px 18px; flex: 0 0 auto; }
 
 /* Fin de entreno: huella, valoración y logros */
 .huella-fin { text-align: left; border: 1px solid rgba(214,40,40,.75); }
