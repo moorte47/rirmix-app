@@ -7,7 +7,7 @@ import { crearAnalisis, fuerzaReal, diasEntre } from './analisis.js';
 import { leerCSV, emparejar, parecidos, ANTES_ERA, GUIAS } from './importar.js';
 import { crearRemix } from './remix.js';
 import { Idiomorph } from './vendor/idiomorph.esm.js';
-import { HIERRO, marcas, ICONOS_HIERRO, flecha, discos, barraCargada, hoyYUltima, imagenEntrenoHierro, imagenMesHierro } from './hierro.js';
+import { HIERRO, marcas, ICONOS_HIERRO, flecha, barraCargada, hoyYUltima, imagenEntrenoHierro, imagenMesHierro } from './hierro.js';
 import { crearSocial } from './social.js';
 import { crearMedios, prepararMedio, SEGUNDOS_VIDEO } from './medios.js';
 import { crearTarjetas } from './tarjetas.js';
@@ -607,10 +607,11 @@ function hoyToca() {
   if (!r) return '';
   const ultima = (x) => [...estado.historial].reverse().find((h) => h.nombre === x.nombre || h.combina?.includes(x.nombre))?.fecha || '';
   const f = ultima(r), dias = f ? Math.round((Date.parse(hoy()) - Date.parse(f)) / 864e5) : null;
-  const hace = dias == null ? 'nunca la has hecho' : dias === 0 ? 'la hiciste hoy' : dias === 1 ? 'última vez ayer' : `última vez hace ${dias} días`;
-  return `<div class="tarjeta hoy-toca"><p class="hoy-pre">Hoy toca</p><div class="fila"><div class="crece"><h2${HIERRO ? ` style="--n:${Math.max(4, ...r.nombre.split(' ').map((x) => x.length))}"` : ''}>${esc(r.nombre)}</h2>
-    <p class="tenue">${plural(r.ejercicios.length, 'ejercicio', 'ejercicios')} · ${hace}</p></div>${HIERRO ? discos(r.ejercicios.length) : ''}
-    <button class="principal" data-accion="empezar-libre" data-id="${r.id}">Comenzar</button></div></div>`;
+  const hace = dias == null ? 'sin estrenar' : dias === 0 ? 'hecha hoy' : dias === 1 ? 'ayer' : `hace ${dias} días`;
+  const id = r.ejercicios[0];
+  return `<div class="hoy-toca"><div class="ent-cab">${id ? K.escena(id) : ''}<div class="hoy-tit"><p>Hoy toca</p><h2>${esc(r.nombre)}</h2>
+    <small>${plural(r.ejercicios.length, 'ejercicio', 'ejercicios')} · ${hace}</small></div></div>
+    <button class="principal" data-accion="empezar-libre" data-id="${r.id}">Comenzar</button></div>`;
 }
 // Semanas seguidas cumpliendo el objetivo (la actual cuenta si ya está cumplida).
 function rachaSemanas() {

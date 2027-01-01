@@ -9,7 +9,7 @@ body { font-family: 'Archivo', system-ui, -apple-system, "Segoe UI", Roboto, san
 /* Letra: ancha y pesada para títulos y cifras; normal para leer. */
 h1, h2, h3, .cabecera-capa h1, .perfil-nombre { font-stretch: 125%; font-weight: 800; letter-spacing: -.01em; text-wrap: balance; }
 h1 { font-size: 26px; } h2 { font-size: 18px; } h3 { font-size: 16px; } .cabecera-capa h1 { font-size: 21px; }
-.titulo-aura, .hoy-toca h2, .inf-pag h2, .precio-cab h2, .foco-ej { font-family: inherit; font-stretch: 112%; font-weight: 900; letter-spacing: -.01em; text-shadow: none; line-height: 1; overflow-wrap: anywhere; }
+.titulo-aura, .inf-pag h2, .precio-cab h2, .foco-ej { font-family: inherit; font-stretch: 112%; font-weight: 900; letter-spacing: -.01em; text-shadow: none; line-height: 1; overflow-wrap: anywhere; }
 .titulo-aura { font-size: 34px !important; }
 .fin-cifras b, .cifras-mes b, .precision-num, .fila-musc .val b, .ej-musc .val b, .anillo-rec b, .kpi b, .asis-dia b, .precio-fila b, .record .valor, .perfil-cifras b, .mini-cifras b, .inf-cifras b, .foco-paso b, .foco-obj b, .resumen-entreno b, .precios b, .descanso .tiempo, .rueda-num.activo, .fin-valor b, .semana-dias b {
   font-family: inherit; font-stretch: 112%; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
@@ -50,12 +50,9 @@ h2.grupo { border-bottom-color: var(--linea); }
 
 /* Inicio */
 .banner-entreno { background: #1F1413; border-width: 1.5px; }
-.hoy-toca { background: none; border: 0; padding: 4px 0 16px; overflow: visible; }
-.hoy-toca .fila { gap: 12px; min-height: 84px; } .hoy-toca h2 { font-size: clamp(18px, calc((100vw - 212px) / var(--n, 6) / .86), 29px); font-stretch: 108%; }
-.hoy-toca .discos { flex: none; zoom: .64; margin-right: -9px; } .hoy-toca .principal { align-self: center; width: 102px; height: 52px; margin-right: -16px; padding: 0 6px; border-radius: 10px 0 0 10px; font-size: 15px; }
-.entreno-vacio { border: 0; padding: 7px 0; } .hoy-toca + .entreno-vacio { background: var(--barra-h); padding-top: 32px; }
+.entreno-vacio { border: 0; padding: 7px 0; }
 .vacio-mas { width: 44px; height: 44px; border-radius: 6px; background: #262626; color: var(--rojo-txt); font-size: 24px; } .vacio-mas .ico { width: 22px; height: 22px; color: var(--claro); }
-.semana-inicio { background: var(--barra-h); border: 0; margin-top: 16px; padding-top: 34px; }
+.semana-inicio { background: none; border: 0; margin-top: 8px; padding-top: 10px; }
 .semana-inicio .fila h3 { font-size: 18px; } .semana-inicio .fila > .tenue { font-size: 17px; font-stretch: 112%; font-weight: 800; }
 .semana-dias { gap: 8px; margin: 14px -16px 0; padding: 0 16px; background: linear-gradient(#5A5A57, #5A5A57) 0 50% / 100% 5px no-repeat; }
 .semana-dias .dia { height: 63px; padding: 0; justify-content: center; border-radius: 4px; background: #262626; gap: 1px; } .semana-dias i { display: none; }
@@ -145,4 +142,4 @@ h2 + .tarjeta { padding-top: 4px; }
 .cabecera-capa:has(+ .boton-foco) h1 { font-size: 15px; font-stretch: 100%; font-weight: 600; color: #D4D2CA; }
 .marcas { display: flex; justify-content: center; gap: 2px; margin-top: 3px; } .marcas u { width: 5px; height: 9px; border: 1px solid #fff; } .marcas u.si { background: #fff; } .rir-op:not(.saltar) { line-height: 1.1; }
 
-@media (max-width: 370px) { .series.con-anterior th:nth-child(1) { width: 26px; } .series.con-anterior th:nth-child(2) { width: 58px; } .series.con-anterior .ant-celda { white-space: normal; } .series.con-anterior th:nth-child(6) { width: 44px; } .descanso-txt { display: none; } .descanso .anillo { margin-right: auto; } .hoy-toca .principal { width: 96px; font-size: 14px; } .hoy-toca .fila { gap: 8px; } .hoy-ultima b { font-size: 14px; } .hoy-ultima > div + div { padding-left: 10px; } .chip-descanso { font-size: 13px; } }
+@media (max-width: 370px) { .series.con-anterior th:nth-child(1) { width: 26px; } .series.con-anterior th:nth-child(2) { width: 58px; } .series.con-anterior .ant-celda { white-space: normal; } .series.con-anterior th:nth-child(6) { width: 44px; } .descanso-txt { display: none; } .descanso .anillo { margin-right: auto; } .hoy-ultima b { font-size: 14px; } .hoy-ultima > div + div { padding-left: 10px; } .chip-descanso { font-size: 13px; } }
